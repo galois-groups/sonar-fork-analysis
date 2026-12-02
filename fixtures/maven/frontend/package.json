@@ -8,6 +8,6 @@
     "test": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0"
+    "@types/node": "^24.19.4"
   }
 }

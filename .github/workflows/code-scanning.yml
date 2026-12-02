@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
 
       - name: 'Initialize CodeQL'
-        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
           config: |
@@ -39,7 +39,7 @@ jobs:
               - fixtures
 
       - name: 'Perform CodeQL analysis'
-        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.language }}
 
@@ -60,4 +60,4 @@ jobs:
       # Without a version, zizmor is the one this action release pins by digest, so Dependabot's
       # updates of the action update zizmor too.
       - name: 'Run zizmor'
-        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2

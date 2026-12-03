@@ -78,9 +78,11 @@ because this project hasn't checked how it reads the analysis settings or which
 programs it starts.
 
 The action checks every scanner it downloads against SonarSource's signature. It
-gets SonarSource's key from keys.openpgp.org and keyserver.ubuntu.com, so the
-runner must reach at least one of them. Versions before 8.0.1 fail the check
-because SonarSource revoked the key that signed them as compromised.
+gets SonarSource's key from binaries.sonarsource.com, keys.openpgp.org and
+keyserver.ubuntu.com. Sonar's own copy holds only the subkey that signs its
+newest releases. To check an older version, the runner must reach one of the two
+key servers. Versions before 8.0.1 fail the check because SonarSource revoked
+the key that signed them as compromised.
 
 ## Commit statuses and required checks
 
@@ -396,8 +398,9 @@ Tested and untested mean the same as for
   Java on the `PATH`. Alpine images can't run the bundled Java. Projects on a
   newer Java than the scanner's may need `setup-java` and `-Dsonar.java.jdkHome`
   in `build-arguments`.
-- The scanner's signature check needs keys.openpgp.org or keyserver.ubuntu.com.
-  A runner that reaches neither can't analyse.
+- A runner that reaches neither keys.openpgp.org nor keyserver.ubuntu.com can
+  only run scanner versions signed with SonarSource's newest subkey. The action
+  gets that subkey from binaries.sonarsource.com.
 - SonarQube Server needs an edition that supports pull request analysis. The
   action is tested against SonarQube Cloud and the latest SonarQube Community
   Build.

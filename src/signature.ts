@@ -1,14 +1,18 @@
 import * as openpgp from 'openpgp'
 
-// SonarSource's primary key. It only certifies the subkeys that sign the scanner's releases, which
-// change every year.
+// SonarSource's primary key. It only certifies the subkeys that sign the scanner's releases. Since
+// November 2026, SonarSource replaces them every six months.
 export const SONARSOURCE_KEY = '679f1ee92b19609de816fde81db198f93525ec1a'
 
-// Both serve the key with every subkey and revocation. A key server can withhold a revocation, but it
-// can't forge one, nor add a subkey: each needs the primary key's signature.
-export function keyServers(fingerprint: string): string[] {
+// Where the action gets the key. The key servers serve every subkey and revocation, but their copies
+// can lag behind: in November 2026, keys.openpgp.org lacked the subkey that signs 8.5.0. Sonar's own
+// copy holds only the newest subkey, which signs the latest releases. No source can forge a
+// revocation or add a subkey, as each needs the primary key's signature. A source can only leave
+// something out, so the action merges every copy it gets.
+export function keySources(fingerprint: string): string[] {
   const upper = fingerprint.toUpperCase()
   return [
+    'https://binaries.sonarsource.com/sonarsource-public.key',
     `https://keys.openpgp.org/vks/v1/by-fingerprint/${upper}`,
     `https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x${upper}`
   ]
@@ -28,17 +32,17 @@ export async function readSigningKey(
   return key.toPublic()
 }
 
-// One key from both copies, so a revocation in either of them counts. Every signature of either copy
+// One key from all the copies, so a revocation in any of them counts. Every signature of either copy
 // is kept unchecked: OpenPGP.js checks each one when it uses it. Key.update won't do, as it keeps only
 // the newest binding of a subkey: after SonarSource extends a subkey, what it signed before would fail.
 export function mergeKeys(
   first: openpgp.PublicKey,
-  second?: openpgp.PublicKey
+  ...others: openpgp.PublicKey[]
 ): openpgp.PublicKey {
-  if (!second) return first
+  if (others.length === 0) return first
   // Each part of the key, by its bytes: the primary key, a user or a subkey, with its signatures.
   const parts = new Map<string, Map<string, openpgp.AnyPacket>>()
-  for (const key of [first, second]) {
+  for (const key of [first, ...others]) {
     let part: Map<string, openpgp.AnyPacket> | undefined
     for (const packet of key.toPacketList()) {
       const bytes = Buffer.from(packet.write()).toString('base64')

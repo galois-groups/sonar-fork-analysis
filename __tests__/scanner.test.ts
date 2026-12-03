@@ -99,10 +99,14 @@ describe('scannerVersion', () => {
   })
 })
 
-// SonarSource's servers, played by a key of the test's own: the key servers answer with its public
+// SonarSource's servers, played by a key of the test's own: the key sources answer with its public
 // key, the downloads with the zip and its signature.
 describe('scannerZip', () => {
-  const KEY_SERVERS = ['keys.openpgp.org', 'keyserver.ubuntu.com']
+  const KEY_SOURCES = [
+    'binaries.sonarsource.com',
+    'keys.openpgp.org',
+    'keyserver.ubuntu.com'
+  ]
   const zip = Buffer.from('the scanner')
   let key: openpgp.PrivateKey
   let fingerprint: string
@@ -135,7 +139,7 @@ describe('scannerZip', () => {
     signature = await sign(zip)
     keyAnswer = key.toPublic().armor()
     keyServer.mockImplementation(async (url) => {
-      if (!KEY_SERVERS.includes(new URL(url).hostname))
+      if (!KEY_SOURCES.includes(new URL(url).hostname))
         throw new Error(`Unexpected key server ${url}`)
       return [200, keyAnswer]
     })
@@ -199,14 +203,14 @@ describe('scannerZip', () => {
       "Could not get SonarSource's key"
     )
     expect(zipDownloads()).toBe(0)
-    expect(keyServer).toHaveBeenCalledTimes(2)
+    expect(keyServer).toHaveBeenCalledTimes(3)
   })
 
-  it('names the key servers it got the key from', async () => {
+  it('names the key sources it got the key from', async () => {
     await scannerZip('1.0', 'cli', fingerprint)
 
     expect(info).toHaveBeenCalledWith(
-      "Got SonarSource's key from keys.openpgp.org and keyserver.ubuntu.com"
+      "Got SonarSource's key from binaries.sonarsource.com, keys.openpgp.org and keyserver.ubuntu.com"
     )
     expect(warning).not.toHaveBeenCalled()
   })
@@ -234,7 +238,7 @@ describe('scannerZip', () => {
       delays.every((delay) => delay >= 1_000 && delay <= 3_000)
     )
     expect(info).toHaveBeenCalledWith(
-      "Got SonarSource's key from keys.openpgp.org and keyserver.ubuntu.com"
+      "Got SonarSource's key from binaries.sonarsource.com, keys.openpgp.org and keyserver.ubuntu.com"
     )
   })
 
@@ -246,7 +250,7 @@ describe('scannerZip', () => {
     )
 
     expect(await scannerZip('1.0', 'cli', fingerprint)).toEqual(zip)
-    expect(keyServer).toHaveBeenCalledTimes(3)
+    expect(keyServer).toHaveBeenCalledTimes(4)
   })
 
   it('asks again when the answer breaks off', async () => {
@@ -272,12 +276,12 @@ describe('scannerZip', () => {
     })
 
     expect(await scannerZip('1.0', 'cli', fingerprint)).toEqual(zip)
-    expect(keyServer).toHaveBeenCalledTimes(4)
+    expect(keyServer).toHaveBeenCalledTimes(5)
     expect(warning).toHaveBeenLastCalledWith(
       "keys.openpgp.org didn't give SonarSource's key on try 3: Request timeout. Going on without its copy."
     )
     expect(info).toHaveBeenCalledWith(
-      "Got SonarSource's key from keyserver.ubuntu.com"
+      "Got SonarSource's key from binaries.sonarsource.com and keyserver.ubuntu.com"
     )
   })
 
@@ -287,10 +291,23 @@ describe('scannerZip', () => {
     await expect(scannerZip('1.0', 'cli', fingerprint)).rejects.toThrow(
       "Could not get SonarSource's key"
     )
-    expect(keyServer).toHaveBeenCalledTimes(2)
+    expect(keyServer).toHaveBeenCalledTimes(3)
     expect(warning).toHaveBeenCalledWith(
       "keys.openpgp.org didn't give SonarSource's key on try 1: HTTP 404. Going on without its copy."
     )
+  })
+
+  it("checks a release whose subkey only Sonar's own copy has", async () => {
+    const lagging = key.toPublic()
+    lagging.subkeys = []
+    keyServer.mockImplementation(async (url) => [
+      200,
+      new URL(url).hostname === 'binaries.sonarsource.com'
+        ? keyAnswer
+        : lagging.armor()
+    ])
+
+    expect(await scannerZip('1.0', 'cli', fingerprint)).toEqual(zip)
   })
 
   it('points at scanner-version when the version does not exist', async () => {

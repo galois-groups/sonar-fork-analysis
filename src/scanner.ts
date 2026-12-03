@@ -17,7 +17,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import {
   SONARSOURCE_KEY,
   checkSignature,
-  keyServers,
+  keySources,
   mergeKeys,
   message,
   readSigningKey
@@ -124,8 +124,8 @@ async function download(url: string): Promise<Buffer> {
   }
 }
 
-// The key servers' copies can differ: in November 2026 only keyserver.ubuntu.com served the subkey
-// that signs 8.5.0. So the other server is no fallback. A server that fails gets asked again.
+// The copies of the key can differ (see keySources), so no source stands in for another. A source
+// that fails gets asked again.
 const keyClient = new HttpClient('sonar-fork-analysis', undefined, {
   socketTimeout: 30_000
 })
@@ -187,32 +187,33 @@ async function keyCopy(url: string, fingerprint: string): Promise<PublicKey> {
   }
 }
 
-// The key from every key server that answers with it.
+// The key from every source that answers with it.
 export async function signingKey(
   fingerprint: string = SONARSOURCE_KEY
 ): Promise<PublicKey> {
   const copies: PublicKey[] = []
-  const servers: string[] = []
+  const sources: string[] = []
   const failures: string[] = []
   await Promise.all(
-    keyServers(fingerprint).map(async (url) => {
+    keySources(fingerprint).map(async (url) => {
       try {
         copies.push(await keyCopy(url, fingerprint))
-        servers.push(new URL(url).hostname)
+        sources.push(new URL(url).hostname)
       } catch (error) {
         failures.push(`${url}: ${message(error)}`)
       }
     })
   )
-  const [first, second] = copies
+  const [first, ...others] = copies
   if (!first)
     throw new Error(
       `Could not get SonarSource's key to check the scanner's signature. ${failures.join('; ')}`
     )
-  core.info(
-    `Got SonarSource's key from ${servers.toSorted(byCodeUnit).join(' and ')}`
+  const names = new Intl.ListFormat('en-GB').format(
+    sources.toSorted(byCodeUnit)
   )
-  return mergeKeys(first, second)
+  core.info(`Got SonarSource's key from ${names}`)
+  return mergeKeys(first, ...others)
 }
 
 async function signed(

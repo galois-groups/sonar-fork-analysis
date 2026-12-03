@@ -30,6 +30,7 @@ import fs, { accessSync, appendFileSync, constants as constants$1, copyFileSync,
 import fs$1, { realpath } from "fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve as resolve$1, sep } from "node:path";
 import { StringDecoder } from "node:string_decoder";
+import { setTimeout as setTimeout$1 } from "node:timers/promises";
 import { createRequire } from "module";
 // node_modules/@actions/artifact/lib/internal/shared/config.js
 function getUploadChunkSize() {
@@ -109278,25 +109279,48 @@ async function download(url) {
 	}
 }
 var keyClient = new HttpClient("sonar-fork-analysis", void 0, { socketTimeout: 3e4 });
+var KEY_RETRY_DELAYS = [1e3, 3e3];
+var TryAgain = class extends Error {};
+async function askKeyServer(url) {
+	let status;
+	let body;
+	try {
+		const response = await keyClient.get(url);
+		status = response.message.statusCode;
+		body = await response.readBody();
+	} catch (error) {
+		throw new TryAgain(message(error), { cause: error });
+	}
+	if (status === 200) return body;
+	const failure = `HTTP ${String(status)}`;
+	throw status === 408 || status === 429 || (status ?? 0) >= 500 ? new TryAgain(failure) : new Error(failure);
+}
 async function keyCopy(url, fingerprint) {
-	const response = await keyClient.get(url);
-	const body = await response.readBody();
-	if (response.message.statusCode !== 200) throw new Error(`HTTP ${String(response.message.statusCode)}`);
-	return readSigningKey(body, fingerprint);
+	const server = new URL(url).hostname;
+	for (let attempt = 1;; attempt++) try {
+		return await readSigningKey(await askKeyServer(url), fingerprint);
+	} catch (error) {
+		const delay = error instanceof TryAgain && KEY_RETRY_DELAYS[attempt - 1];
+		warn(`${server} didn't give SonarSource's key on try ${String(attempt)}: ${message(error)}. ${delay ? "Trying again." : "Going on without its copy."}`);
+		if (!delay) throw error;
+		await setTimeout$1(delay);
+	}
 }
 async function signingKey(fingerprint = SONARSOURCE_KEY) {
 	const copies = [];
+	const servers = [];
 	const failures = [];
 	await Promise.all(keyServers(fingerprint).map(async (url) => {
 		try {
 			copies.push(await keyCopy(url, fingerprint));
+			servers.push(new URL(url).hostname);
 		} catch (error) {
 			failures.push(`${url}: ${message(error)}`);
 		}
 	}));
 	const [first, second] = copies;
 	if (!first) throw new Error(`Could not get SonarSource's key to check the scanner's signature. ${failures.join("; ")}`);
-	for (const failure of failures) debug$3(`A key server didn't help: ${failure}`);
+	info(`Got SonarSource's key from ${servers.sort().join(" and ")}`);
 	return mergeKeys(first, second);
 }
 async function signed(bytes, signature, key, name) {

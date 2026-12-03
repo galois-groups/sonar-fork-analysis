@@ -13,6 +13,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import {
   SONARSOURCE_KEY,
   checkSignature,
@@ -121,18 +122,49 @@ async function download(url: string): Promise<Buffer> {
   }
 }
 
-// No retries and a short timeout: the other key server is the fallback. A stalled one would hold up
-// every run.
+// The key servers' copies can differ: in November 2026 only keyserver.ubuntu.com served the subkey
+// that signs 8.5.0. So the other server is no fallback. A server that fails gets asked again.
 const keyClient = new HttpClient('sonar-fork-analysis', undefined, {
   socketTimeout: 30_000
 })
 
+// The waits before the second and the third try.
+const KEY_RETRY_DELAYS = [1_000, 3_000]
+
+// A failure that the same server may not repeat.
+class TryAgain extends Error {}
+
+async function askKeyServer(url: string): Promise<string> {
+  let status: number | undefined
+  let body: string
+  try {
+    const response = await keyClient.get(url)
+    status = response.message.statusCode
+    body = await response.readBody()
+  } catch (error) {
+    throw new TryAgain(message(error), { cause: error })
+  }
+  if (status === 200) return body
+  const failure = `HTTP ${String(status)}`
+  const transient = status === 408 || status === 429 || (status ?? 0) >= 500
+  throw transient ? new TryAgain(failure) : new Error(failure)
+}
+
+// Every failed try warns, to show how often each server fails and how often a retry helps.
 async function keyCopy(url: string, fingerprint: string): Promise<PublicKey> {
-  const response = await keyClient.get(url)
-  const body = await response.readBody()
-  if (response.message.statusCode !== 200)
-    throw new Error(`HTTP ${String(response.message.statusCode)}`)
-  return readSigningKey(body, fingerprint)
+  const server = new URL(url).hostname
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await readSigningKey(await askKeyServer(url), fingerprint)
+    } catch (error) {
+      const delay = error instanceof TryAgain && KEY_RETRY_DELAYS[attempt - 1]
+      warn(
+        `${server} didn't give SonarSource's key on try ${String(attempt)}: ${message(error)}. ${delay ? 'Trying again.' : 'Going on without its copy.'}`
+      )
+      if (!delay) throw error
+      await sleep(delay)
+    }
+  }
 }
 
 // The key from every key server that answers with it.
@@ -140,11 +172,13 @@ export async function signingKey(
   fingerprint: string = SONARSOURCE_KEY
 ): Promise<PublicKey> {
   const copies: PublicKey[] = []
+  const servers: string[] = []
   const failures: string[] = []
   await Promise.all(
     keyServers(fingerprint).map(async (url) => {
       try {
         copies.push(await keyCopy(url, fingerprint))
+        servers.push(new URL(url).hostname)
       } catch (error) {
         failures.push(`${url}: ${message(error)}`)
       }
@@ -155,8 +189,7 @@ export async function signingKey(
     throw new Error(
       `Could not get SonarSource's key to check the scanner's signature. ${failures.join('; ')}`
     )
-  for (const failure of failures)
-    core.debug(`A key server didn't help: ${failure}`)
+  core.info(`Got SonarSource's key from ${servers.sort().join(' and ')}`)
   return mergeKeys(first, second)
 }
 

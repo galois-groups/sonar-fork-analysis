@@ -130,8 +130,8 @@ const keyClient = new HttpClient('sonar-fork-analysis', undefined, {
   socketTimeout: 30_000
 })
 
-// Short waits: a run can't start the scanner before the key servers answer.
-const KEY_SERVER_POLICY: RetryPolicy = {
+// Short waits: a run can't start the scanner before the key sources answer.
+const KEY_SOURCE_POLICY: RetryPolicy = {
   attempts: 3,
   minSeconds: 1,
   maxSeconds: 3,
@@ -140,7 +140,7 @@ const KEY_SERVER_POLICY: RetryPolicy = {
 
 type KeyAnswer = { status: number | undefined; body: string }
 
-async function askKeyServer(url: string): Promise<KeyAnswer> {
+async function askKeySource(url: string): Promise<KeyAnswer> {
   const response = await keyClient.get(url)
   return {
     status: response.message.statusCode,
@@ -151,40 +151,55 @@ async function askKeyServer(url: string): Promise<KeyAnswer> {
 const transient = (status: number | undefined): boolean =>
   status === 408 || status === 429 || (status ?? 0) >= 500
 
-// Every failed try warns, to show how often each server fails and how often a retry helps. Only a
-// network error or a transient status gets another try.
+// Only a network error or a transient status gets another try. A source with failed tries warns
+// once and lists them all. So the log shows how often each source fails and how often a retry
+// helps, without filling the 10 warnings GitHub shows for a step.
 async function keyCopy(url: string, fingerprint: string): Promise<PublicKey> {
-  const server = new URL(url).hostname
-  let attempt = 0
-  const failed = (problem: string, last: boolean): void => {
+  const source = new URL(url).hostname
+  const problems: string[] = []
+  const gaveUp = (): void => {
+    const tries =
+      problems.length > 1 ? ` in ${String(problems.length)} tries` : ''
     warn(
-      `${server} didn't give SonarSource's key on try ${String(attempt)}: ${problem}. ${last ? 'Going on without its copy.' : 'Trying again.'}`
+      `${source} didn't give SonarSource's key${tries}: ${problems.join('; ')}. Going on without its copy.`
     )
   }
-  const answer = await retry(async () => {
-    attempt++
-    const last = attempt === KEY_SERVER_POLICY.attempts
-    let result: KeyAnswer
-    try {
-      result = await askKeyServer(url)
-    } catch (error) {
-      failed(message(error), last)
-      throw error
-    }
-    if (!transient(result.status)) return result
-    failed(`HTTP ${String(result.status)}`, last)
-    throw new Error(`HTTP ${String(result.status)}`)
-  }, KEY_SERVER_POLICY)
-  if (answer.status !== 200) {
-    failed(`HTTP ${String(answer.status)}`, true)
-    throw new Error(`HTTP ${String(answer.status)}`)
-  }
+  let answer: KeyAnswer
   try {
-    return await readSigningKey(answer.body, fingerprint)
+    answer = await retry(async () => {
+      let result: KeyAnswer
+      try {
+        result = await askKeySource(url)
+      } catch (error) {
+        problems.push(message(error))
+        throw error
+      }
+      if (!transient(result.status)) return result
+      problems.push(`HTTP ${String(result.status)}`)
+      throw new Error(`HTTP ${String(result.status)}`)
+    }, KEY_SOURCE_POLICY)
   } catch (error) {
-    failed(message(error), true)
+    gaveUp()
     throw error
   }
+  if (answer.status !== 200) {
+    problems.push(`HTTP ${String(answer.status)}`)
+    gaveUp()
+    throw new Error(`HTTP ${String(answer.status)}`)
+  }
+  let key: PublicKey
+  try {
+    key = await readSigningKey(answer.body, fingerprint)
+  } catch (error) {
+    problems.push(message(error))
+    gaveUp()
+    throw error
+  }
+  if (problems.length > 0)
+    warn(
+      `${source} gave SonarSource's key on try ${String(problems.length + 1)}, after: ${problems.join('; ')}.`
+    )
+  return key
 }
 
 // The key from every source that answers with it.

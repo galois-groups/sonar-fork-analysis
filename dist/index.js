@@ -109283,13 +109283,13 @@ async function download(url) {
 	}
 }
 var keyClient = new HttpClient("sonar-fork-analysis", void 0, { socketTimeout: 3e4 });
-var KEY_SERVER_POLICY = {
+var KEY_SOURCE_POLICY = {
 	attempts: 3,
 	minSeconds: 1,
 	maxSeconds: 3,
 	sleep: (seconds) => setTimeout$1(seconds * 1e3)
 };
-async function askKeyServer(url) {
+async function askKeySource(url) {
 	const response = await keyClient.get(url);
 	return {
 		status: response.message.statusCode,
@@ -109298,35 +109298,45 @@ async function askKeyServer(url) {
 }
 var transient = (status) => status === 408 || status === 429 || (status ?? 0) >= 500;
 async function keyCopy(url, fingerprint) {
-	const server = new URL(url).hostname;
-	let attempt = 0;
-	const failed = (problem, last) => {
-		warn(`${server} didn't give SonarSource's key on try ${String(attempt)}: ${problem}. ${last ? "Going on without its copy." : "Trying again."}`);
+	const source = new URL(url).hostname;
+	const problems = [];
+	const gaveUp = () => {
+		const tries = problems.length > 1 ? ` in ${String(problems.length)} tries` : "";
+		warn(`${source} didn't give SonarSource's key${tries}: ${problems.join("; ")}. Going on without its copy.`);
 	};
-	const answer = await retry$2(async () => {
-		attempt++;
-		const last = attempt === KEY_SERVER_POLICY.attempts;
-		let result;
-		try {
-			result = await askKeyServer(url);
-		} catch (error) {
-			failed(message(error), last);
-			throw error;
-		}
-		if (!transient(result.status)) return result;
-		failed(`HTTP ${String(result.status)}`, last);
-		throw new Error(`HTTP ${String(result.status)}`);
-	}, KEY_SERVER_POLICY);
-	if (answer.status !== 200) {
-		failed(`HTTP ${String(answer.status)}`, true);
-		throw new Error(`HTTP ${String(answer.status)}`);
-	}
+	let answer;
 	try {
-		return await readSigningKey(answer.body, fingerprint);
+		answer = await retry$2(async () => {
+			let result;
+			try {
+				result = await askKeySource(url);
+			} catch (error) {
+				problems.push(message(error));
+				throw error;
+			}
+			if (!transient(result.status)) return result;
+			problems.push(`HTTP ${String(result.status)}`);
+			throw new Error(`HTTP ${String(result.status)}`);
+		}, KEY_SOURCE_POLICY);
 	} catch (error) {
-		failed(message(error), true);
+		gaveUp();
 		throw error;
 	}
+	if (answer.status !== 200) {
+		problems.push(`HTTP ${String(answer.status)}`);
+		gaveUp();
+		throw new Error(`HTTP ${String(answer.status)}`);
+	}
+	let key;
+	try {
+		key = await readSigningKey(answer.body, fingerprint);
+	} catch (error) {
+		problems.push(message(error));
+		gaveUp();
+		throw error;
+	}
+	if (problems.length > 0) warn(`${source} gave SonarSource's key on try ${String(problems.length + 1)}, after: ${problems.join("; ")}.`);
+	return key;
 }
 async function signingKey(fingerprint = SONARSOURCE_KEY) {
 	const copies = [];

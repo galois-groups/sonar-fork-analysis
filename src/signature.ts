@@ -32,7 +32,7 @@ export async function readSigningKey(
   return key.toPublic()
 }
 
-// One key from all the copies, so a revocation in any of them counts. Every signature of either copy
+// One key from all the copies, so a revocation in any of them counts. Every signature of every copy
 // is kept unchecked: OpenPGP.js checks each one when it uses it. Key.update won't do, as it keeps only
 // the newest binding of a subkey: after SonarSource extends a subkey, what it signed before would fail.
 export function mergeKeys(

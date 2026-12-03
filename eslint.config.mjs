@@ -86,7 +86,9 @@ export default defineConfig(
       'n/no-deprecated-api': 'error',
       'n/no-unsupported-features/es-builtins': 'error',
       'n/no-unsupported-features/es-syntax': 'error',
-      'n/no-unsupported-features/node-builtins': 'error'
+      'n/no-unsupported-features/node-builtins': 'error',
+      // Vitest can't stop a synchronous call, so a hung process would stall the whole run.
+      'n/require-child-process-timeout': 'error'
     }
   },
   // A later block's options for a rule replace the earlier ones, so each file the bans allow gets the

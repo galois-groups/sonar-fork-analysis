@@ -22,6 +22,8 @@ import {
   message,
   readSigningKey
 } from './signature.js'
+import { type RetryPolicy, retry } from './retry.js'
+import { byCodeUnit } from './settings.js'
 import { warn } from './warnings.js'
 
 // The version that runs unless the workflow names another, and every version the checks run against.
@@ -128,42 +130,60 @@ const keyClient = new HttpClient('sonar-fork-analysis', undefined, {
   socketTimeout: 30_000
 })
 
-// The waits before the second and the third try.
-const KEY_RETRY_DELAYS = [1_000, 3_000]
-
-// A failure that the same server may not repeat.
-class TryAgain extends Error {}
-
-async function askKeyServer(url: string): Promise<string> {
-  let status: number | undefined
-  let body: string
-  try {
-    const response = await keyClient.get(url)
-    status = response.message.statusCode
-    body = await response.readBody()
-  } catch (error) {
-    throw new TryAgain(message(error), { cause: error })
-  }
-  if (status === 200) return body
-  const failure = `HTTP ${String(status)}`
-  const transient = status === 408 || status === 429 || (status ?? 0) >= 500
-  throw transient ? new TryAgain(failure) : new Error(failure)
+// Short waits: a run can't start the scanner before the key servers answer.
+const KEY_SERVER_POLICY: RetryPolicy = {
+  attempts: 3,
+  minSeconds: 1,
+  maxSeconds: 3,
+  sleep: (seconds) => sleep(seconds * 1000)
 }
 
-// Every failed try warns, to show how often each server fails and how often a retry helps.
+type KeyAnswer = { status: number | undefined; body: string }
+
+async function askKeyServer(url: string): Promise<KeyAnswer> {
+  const response = await keyClient.get(url)
+  return {
+    status: response.message.statusCode,
+    body: await response.readBody()
+  }
+}
+
+const transient = (status: number | undefined): boolean =>
+  status === 408 || status === 429 || (status ?? 0) >= 500
+
+// Every failed try warns, to show how often each server fails and how often a retry helps. Only a
+// network error or a transient status gets another try.
 async function keyCopy(url: string, fingerprint: string): Promise<PublicKey> {
   const server = new URL(url).hostname
-  for (let attempt = 1; ; attempt++) {
+  let attempt = 0
+  const failed = (problem: string, last: boolean): void => {
+    warn(
+      `${server} didn't give SonarSource's key on try ${String(attempt)}: ${problem}. ${last ? 'Going on without its copy.' : 'Trying again.'}`
+    )
+  }
+  const answer = await retry(async () => {
+    attempt++
+    const last = attempt === KEY_SERVER_POLICY.attempts
+    let result: KeyAnswer
     try {
-      return await readSigningKey(await askKeyServer(url), fingerprint)
+      result = await askKeyServer(url)
     } catch (error) {
-      const delay = error instanceof TryAgain && KEY_RETRY_DELAYS[attempt - 1]
-      warn(
-        `${server} didn't give SonarSource's key on try ${String(attempt)}: ${message(error)}. ${delay ? 'Trying again.' : 'Going on without its copy.'}`
-      )
-      if (!delay) throw error
-      await sleep(delay)
+      failed(message(error), last)
+      throw error
     }
+    if (!transient(result.status)) return result
+    failed(`HTTP ${String(result.status)}`, last)
+    throw new Error(`HTTP ${String(result.status)}`)
+  }, KEY_SERVER_POLICY)
+  if (answer.status !== 200) {
+    failed(`HTTP ${String(answer.status)}`, true)
+    throw new Error(`HTTP ${String(answer.status)}`)
+  }
+  try {
+    return await readSigningKey(answer.body, fingerprint)
+  } catch (error) {
+    failed(message(error), true)
+    throw error
   }
 }
 
@@ -189,7 +209,9 @@ export async function signingKey(
     throw new Error(
       `Could not get SonarSource's key to check the scanner's signature. ${failures.join('; ')}`
     )
-  core.info(`Got SonarSource's key from ${servers.sort().join(' and ')}`)
+  core.info(
+    `Got SonarSource's key from ${servers.toSorted(byCodeUnit).join(' and ')}`
+  )
   return mergeKeys(first, second)
 }
 

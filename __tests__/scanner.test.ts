@@ -229,7 +229,10 @@ describe('scannerZip', () => {
         "keyserver.ubuntu.com didn't give SonarSource's key on try 2: HTTP 503. Trying again."
       ]
     ])
-    expect(sleep.mock.calls).toEqual([[1_000], [3_000]])
+    expect(sleep).toHaveBeenCalledTimes(2)
+    expect(sleep.mock.calls.flat()).toSatisfy((delays: number[]) =>
+      delays.every((delay) => delay >= 1_000 && delay <= 3_000)
+    )
     expect(info).toHaveBeenCalledWith(
       "Got SonarSource's key from keys.openpgp.org and keyserver.ubuntu.com"
     )

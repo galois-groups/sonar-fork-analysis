@@ -109279,31 +109279,49 @@ async function download(url) {
 	}
 }
 var keyClient = new HttpClient("sonar-fork-analysis", void 0, { socketTimeout: 3e4 });
-var KEY_RETRY_DELAYS = [1e3, 3e3];
-var TryAgain = class extends Error {};
+var KEY_SERVER_POLICY = {
+	attempts: 3,
+	minSeconds: 1,
+	maxSeconds: 3,
+	sleep: (seconds) => setTimeout$1(seconds * 1e3)
+};
 async function askKeyServer(url) {
-	let status;
-	let body;
-	try {
-		const response = await keyClient.get(url);
-		status = response.message.statusCode;
-		body = await response.readBody();
-	} catch (error) {
-		throw new TryAgain(message(error), { cause: error });
-	}
-	if (status === 200) return body;
-	const failure = `HTTP ${String(status)}`;
-	throw status === 408 || status === 429 || (status ?? 0) >= 500 ? new TryAgain(failure) : new Error(failure);
+	const response = await keyClient.get(url);
+	return {
+		status: response.message.statusCode,
+		body: await response.readBody()
+	};
 }
+var transient = (status) => status === 408 || status === 429 || (status ?? 0) >= 500;
 async function keyCopy(url, fingerprint) {
 	const server = new URL(url).hostname;
-	for (let attempt = 1;; attempt++) try {
-		return await readSigningKey(await askKeyServer(url), fingerprint);
+	let attempt = 0;
+	const failed = (problem, last) => {
+		warn(`${server} didn't give SonarSource's key on try ${String(attempt)}: ${problem}. ${last ? "Going on without its copy." : "Trying again."}`);
+	};
+	const answer = await retry$2(async () => {
+		attempt++;
+		const last = attempt === KEY_SERVER_POLICY.attempts;
+		let result;
+		try {
+			result = await askKeyServer(url);
+		} catch (error) {
+			failed(message(error), last);
+			throw error;
+		}
+		if (!transient(result.status)) return result;
+		failed(`HTTP ${String(result.status)}`, last);
+		throw new Error(`HTTP ${String(result.status)}`);
+	}, KEY_SERVER_POLICY);
+	if (answer.status !== 200) {
+		failed(`HTTP ${String(answer.status)}`, true);
+		throw new Error(`HTTP ${String(answer.status)}`);
+	}
+	try {
+		return await readSigningKey(answer.body, fingerprint);
 	} catch (error) {
-		const delay = error instanceof TryAgain && KEY_RETRY_DELAYS[attempt - 1];
-		warn(`${server} didn't give SonarSource's key on try ${String(attempt)}: ${message(error)}. ${delay ? "Trying again." : "Going on without its copy."}`);
-		if (!delay) throw error;
-		await setTimeout$1(delay);
+		failed(message(error), true);
+		throw error;
 	}
 }
 async function signingKey(fingerprint = SONARSOURCE_KEY) {
@@ -109320,7 +109338,7 @@ async function signingKey(fingerprint = SONARSOURCE_KEY) {
 	}));
 	const [first, second] = copies;
 	if (!first) throw new Error(`Could not get SonarSource's key to check the scanner's signature. ${failures.join("; ")}`);
-	info(`Got SonarSource's key from ${servers.sort().join(" and ")}`);
+	info(`Got SonarSource's key from ${servers.toSorted(byCodeUnit).join(" and ")}`);
 	return mergeKeys(first, second);
 }
 async function signed(bytes, signature, key, name) {

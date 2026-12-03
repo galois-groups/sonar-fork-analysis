@@ -17,10 +17,8 @@ permissions: {}
 jobs:
   analysis:
     name: 'Rate supply-chain security'
-    # Scorecard publishes only from the default branch. The other triggers always run there.
-    if:
-      github.event_name != 'workflow_dispatch' || github.ref_name ==
-      github.event.repository.default_branch
+    # Scorecard publishes only from the default branch.
+    if: github.event.repository.default_branch == github.ref_name
     runs-on: ubuntu-latest
     # A public repository needs no read permissions.
     permissions:

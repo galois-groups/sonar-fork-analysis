@@ -256,7 +256,7 @@ export class Probe {
     const listing = execFileSync(
       'javap',
       ['-c', '-p', '-constants', '-classpath', jar, className],
-      { encoding: 'utf8', maxBuffer: 1 << 26 }
+      { encoding: 'utf8', maxBuffer: 1 << 26, timeout: 60_000 }
     ).split('\n')
     const start = listing.findIndex((line) =>
       new RegExp(`\\s${method}\\(`).test(line)
@@ -290,7 +290,7 @@ export class Probe {
         mode,
         input
       ],
-      { encoding: 'utf8', maxBuffer: 1 << 28 }
+      { encoding: 'utf8', maxBuffer: 1 << 28, timeout: 60_000 }
     )
       .split('\n')
       .filter((line) =>

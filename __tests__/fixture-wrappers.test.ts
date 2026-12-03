@@ -40,7 +40,8 @@ describe('the fixture build wrappers', () => {
             // Not a Maven the machine already downloaded.
             MAVEN_USER_HOME: join(directory, 'm2')
           },
-          encoding: 'utf8'
+          encoding: 'utf8',
+          timeout: 60_000
         })
         expect(run.status).not.toBe(0)
         expect(readFileSync(sprung, 'utf8')).not.toBe('')

@@ -38,7 +38,7 @@ function git(cwd: string, ...args: string[]): string {
   return execFileSync(
     'git',
     ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args],
-    { cwd, encoding: 'utf8' }
+    { cwd, encoding: 'utf8', timeout: 60_000 }
   ).trim()
 }
 

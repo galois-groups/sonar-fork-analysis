@@ -13,14 +13,17 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import {
   SONARSOURCE_KEY,
   checkSignature,
-  keyServers,
+  keySources,
   mergeKeys,
   message,
   readSigningKey
 } from './signature.js'
+import { type RetryPolicy, retry } from './retry.js'
+import { byCodeUnit } from './settings.js'
 import { warn } from './warnings.js'
 
 // The version that runs unless the workflow names another, and every version the checks run against.
@@ -121,43 +124,111 @@ async function download(url: string): Promise<Buffer> {
   }
 }
 
-// No retries and a short timeout: the other key server is the fallback. A stalled one would hold up
-// every run.
+// The copies of the key can differ (see keySources), so no source stands in for another. A source
+// that fails gets asked again.
 const keyClient = new HttpClient('sonar-fork-analysis', undefined, {
   socketTimeout: 30_000
 })
 
-async function keyCopy(url: string, fingerprint: string): Promise<PublicKey> {
-  const response = await keyClient.get(url)
-  const body = await response.readBody()
-  if (response.message.statusCode !== 200)
-    throw new Error(`HTTP ${String(response.message.statusCode)}`)
-  return readSigningKey(body, fingerprint)
+// Short waits: a run can't start the scanner before the key sources answer.
+const KEY_SOURCE_POLICY: RetryPolicy = {
+  attempts: 3,
+  minSeconds: 1,
+  maxSeconds: 3,
+  sleep: (seconds) => sleep(seconds * 1000)
 }
 
-// The key from every key server that answers with it.
+type KeyAnswer = { status: number | undefined; body: string }
+
+async function askKeySource(url: string): Promise<KeyAnswer> {
+  const response = await keyClient.get(url)
+  return {
+    status: response.message.statusCode,
+    body: await response.readBody()
+  }
+}
+
+const transient = (status: number | undefined): boolean =>
+  status === 408 || status === 429 || (status ?? 0) >= 500
+
+// Only a network error or a transient status gets another try. A source with failed tries warns
+// once and lists them all. So the log shows how often each source fails and how often a retry
+// helps, without filling the 10 warnings GitHub shows for a step.
+async function keyCopy(url: string, fingerprint: string): Promise<PublicKey> {
+  const source = new URL(url).hostname
+  const problems: string[] = []
+  const gaveUp = (): void => {
+    const tries =
+      problems.length > 1 ? ` in ${String(problems.length)} tries` : ''
+    warn(
+      `${source} didn't give SonarSource's key${tries}: ${problems.join('; ')}. Going on without its copy.`
+    )
+  }
+  let answer: KeyAnswer
+  try {
+    answer = await retry(async () => {
+      let result: KeyAnswer
+      try {
+        result = await askKeySource(url)
+      } catch (error) {
+        problems.push(message(error))
+        throw error
+      }
+      if (!transient(result.status)) return result
+      problems.push(`HTTP ${String(result.status)}`)
+      throw new Error(`HTTP ${String(result.status)}`)
+    }, KEY_SOURCE_POLICY)
+  } catch (error) {
+    gaveUp()
+    throw error
+  }
+  if (answer.status !== 200) {
+    problems.push(`HTTP ${String(answer.status)}`)
+    gaveUp()
+    throw new Error(`HTTP ${String(answer.status)}`)
+  }
+  let key: PublicKey
+  try {
+    key = await readSigningKey(answer.body, fingerprint)
+  } catch (error) {
+    problems.push(message(error))
+    gaveUp()
+    throw error
+  }
+  if (problems.length > 0)
+    warn(
+      `${source} gave SonarSource's key on try ${String(problems.length + 1)}, after: ${problems.join('; ')}.`
+    )
+  return key
+}
+
+// The key from every source that answers with it.
 export async function signingKey(
   fingerprint: string = SONARSOURCE_KEY
 ): Promise<PublicKey> {
   const copies: PublicKey[] = []
+  const sources: string[] = []
   const failures: string[] = []
   await Promise.all(
-    keyServers(fingerprint).map(async (url) => {
+    keySources(fingerprint).map(async (url) => {
       try {
         copies.push(await keyCopy(url, fingerprint))
+        sources.push(new URL(url).hostname)
       } catch (error) {
         failures.push(`${url}: ${message(error)}`)
       }
     })
   )
-  const [first, second] = copies
+  const [first, ...others] = copies
   if (!first)
     throw new Error(
       `Could not get SonarSource's key to check the scanner's signature. ${failures.join('; ')}`
     )
-  for (const failure of failures)
-    core.debug(`A key server didn't help: ${failure}`)
-  return mergeKeys(first, second)
+  const names = new Intl.ListFormat('en-GB').format(
+    sources.toSorted(byCodeUnit)
+  )
+  core.info(`Got SonarSource's key from ${names}`)
+  return mergeKeys(first, ...others)
 }
 
 async function signed(

@@ -251,6 +251,24 @@ describe('mergeKeys', () => {
     ).rejects.toThrow('key compromised')
   })
 
+  it('keeps a revocation only the last of three copies holds', async () => {
+    const ours = await signer()
+    const signature = await sign(ours, data)
+    const withRevocation = await revoked(
+      ours,
+      openpgp.enums.reasonForRevocation.keyCompromised,
+      new Date()
+    )
+    await expect(
+      checkSignature(
+        data,
+        signature,
+        mergeKeys(ours.key.toPublic(), ours.key.toPublic(), withRevocation),
+        'cli'
+      )
+    ).rejects.toThrow('key compromised')
+  })
+
   // After an expiry extension, a subkey has two bindings. The older one vouches for what the subkey
   // signed before the newer one existed.
   it('keeps every binding of a subkey', async () => {

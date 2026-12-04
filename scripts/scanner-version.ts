@@ -88,25 +88,25 @@ if (compare(latest, pinned) <= 0) {
 const {
   SONARSOURCE_KEY,
   checkSignature,
-  keyServers,
+  keySources,
   mergeKeys,
   readSigningKey
 } = await import('../src/signature.ts')
 // The plain build, the smallest: the action checks the one it runs on every download.
 const name = `sonar-scanner-cli-${latest}`
 const copies = await Promise.all(
-  keyServers(SONARSOURCE_KEY).map(async (url) =>
+  keySources(SONARSOURCE_KEY).map(async (url) =>
     readSigningKey(await (await fetched(url)).text(), SONARSOURCE_KEY)
   )
 )
-const [first, second] = copies
+const [first, ...others] = copies
 if (!first) throw new Error("No copy of SonarSource's key")
 await checkSignature(
   new Uint8Array(
     await (await fetched(`${DOWNLOADS}/${name}.zip`)).arrayBuffer()
   ),
   await (await fetched(`${DOWNLOADS}/${name}.zip.asc`)).text(),
-  mergeKeys(first, second),
+  mergeKeys(first, ...others),
   name
 )
 

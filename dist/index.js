@@ -30,6 +30,7 @@ import fs, { accessSync, appendFileSync, constants as constants$1, copyFileSync,
 import fs$1, { realpath } from "fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve as resolve$1, sep } from "node:path";
 import { StringDecoder } from "node:string_decoder";
+import { setTimeout as setTimeout$1 } from "node:timers/promises";
 import { createRequire } from "module";
 // node_modules/@actions/artifact/lib/internal/shared/config.js
 function getUploadChunkSize() {
@@ -109120,9 +109121,13 @@ var index$1 = /*#__PURE__*/ _mergeNamespaces({
 }, [unbzip2StreamExports]);
 // src/signature.ts
 var SONARSOURCE_KEY = "679f1ee92b19609de816fde81db198f93525ec1a";
-function keyServers(fingerprint) {
+function keySources(fingerprint) {
 	const upper = fingerprint.toUpperCase();
-	return [`https://keys.openpgp.org/vks/v1/by-fingerprint/${upper}`, `https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x${upper}`];
+	return [
+		"https://binaries.sonarsource.com/sonarsource-public.key",
+		`https://keys.openpgp.org/vks/v1/by-fingerprint/${upper}`,
+		`https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x${upper}`
+	];
 }
 async function readSigningKey(armored, fingerprint) {
 	const keys = await readKeys({ armoredKeys: armored });
@@ -109133,10 +109138,10 @@ async function readSigningKey(armored, fingerprint) {
 	}
 	return key.toPublic();
 }
-function mergeKeys(first, second) {
-	if (!second) return first;
+function mergeKeys(first, ...others) {
+	if (others.length === 0) return first;
 	const parts = /* @__PURE__ */ new Map();
-	for (const key of [first, second]) {
+	for (const key of [first, ...others]) {
 		let part;
 		for (const packet of key.toPacketList()) {
 			const bytes = Buffer.from(packet.write()).toString("base64");
@@ -109278,26 +109283,78 @@ async function download(url) {
 	}
 }
 var keyClient = new HttpClient("sonar-fork-analysis", void 0, { socketTimeout: 3e4 });
-async function keyCopy(url, fingerprint) {
+var KEY_SOURCE_POLICY = {
+	attempts: 3,
+	minSeconds: 1,
+	maxSeconds: 3,
+	sleep: (seconds) => setTimeout$1(seconds * 1e3)
+};
+async function askKeySource(url) {
 	const response = await keyClient.get(url);
-	const body = await response.readBody();
-	if (response.message.statusCode !== 200) throw new Error(`HTTP ${String(response.message.statusCode)}`);
-	return readSigningKey(body, fingerprint);
+	return {
+		status: response.message.statusCode,
+		body: await response.readBody()
+	};
+}
+var transient = (status) => status === 408 || status === 429 || (status ?? 0) >= 500;
+async function keyCopy(url, fingerprint) {
+	const source = new URL(url).hostname;
+	const problems = [];
+	const gaveUp = () => {
+		const tries = problems.length > 1 ? ` in ${String(problems.length)} tries` : "";
+		warn(`${source} didn't give SonarSource's key${tries}: ${problems.join("; ")}. Going on without its copy.`);
+	};
+	let answer;
+	try {
+		answer = await retry$2(async () => {
+			let result;
+			try {
+				result = await askKeySource(url);
+			} catch (error) {
+				problems.push(message(error));
+				throw error;
+			}
+			if (!transient(result.status)) return result;
+			problems.push(`HTTP ${String(result.status)}`);
+			throw new Error(`HTTP ${String(result.status)}`);
+		}, KEY_SOURCE_POLICY);
+	} catch (error) {
+		gaveUp();
+		throw error;
+	}
+	if (answer.status !== 200) {
+		problems.push(`HTTP ${String(answer.status)}`);
+		gaveUp();
+		throw new Error(`HTTP ${String(answer.status)}`);
+	}
+	let key;
+	try {
+		key = await readSigningKey(answer.body, fingerprint);
+	} catch (error) {
+		problems.push(message(error));
+		gaveUp();
+		throw error;
+	}
+	if (problems.length > 0) warn(`${source} gave SonarSource's key on try ${String(problems.length + 1)}, after: ${problems.join("; ")}.`);
+	return key;
 }
 async function signingKey(fingerprint = SONARSOURCE_KEY) {
 	const copies = [];
+	const sources = [];
 	const failures = [];
-	await Promise.all(keyServers(fingerprint).map(async (url) => {
+	await Promise.all(keySources(fingerprint).map(async (url) => {
 		try {
 			copies.push(await keyCopy(url, fingerprint));
+			sources.push(new URL(url).hostname);
 		} catch (error) {
 			failures.push(`${url}: ${message(error)}`);
 		}
 	}));
-	const [first, second] = copies;
+	const [first, ...others] = copies;
 	if (!first) throw new Error(`Could not get SonarSource's key to check the scanner's signature. ${failures.join("; ")}`);
-	for (const failure of failures) debug$3(`A key server didn't help: ${failure}`);
-	return mergeKeys(first, second);
+	const names = new Intl.ListFormat("en-GB").format(sources.toSorted(byCodeUnit));
+	info(`Got SonarSource's key from ${names}`);
+	return mergeKeys(first, ...others);
 }
 async function signed(bytes, signature, key, name) {
 	try {

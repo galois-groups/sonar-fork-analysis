@@ -1,37 +1,43 @@
-import { A as setSecret, B as require_tunnel, C as error, D as isDebug, E as info, F as which, G as __toCommonJS, H as __esmMin, I as BearerCredentialHandler, K as __toESM, L as HttpClient, M as exec, N as mkdirP, O as notice, P as rmRF, R as HttpCodes, S as debug$3, T as getMultilineInput, U as __exportAll, V as __commonJSMin, W as __require, _ as forgetSecrets, b as retry$2, c as resetWarnings, d as warnedLeftOut, f as warningCount, g as realPath, h as realLocation, i as trackedReporter, j as warning, k as setFailed, l as warn, m as toolEnvironment, o as prepareCheckout, p as jobEnvironment, r as runStatusTarget, s as verifyCheckout, t as noReporter, u as warnLeftOut, v as redacted, w as getInput, x as request$1, y as secret, z as require_undici } from "./shared2.js";
-import os, { EOL } from "os";
+import { A as setSecret, B as require_tunnel, C as error, D as isDebug, E as info, F as which, G as __toCommonJS, H as __esmMin, I as BearerCredentialHandler, K as __toESM, L as HttpClient, M as exec, N as mkdirP, O as notice, P as rmRF, R as HttpCodes, S as debug$3, T as getMultilineInput, U as __exportAll, V as __commonJSMin, _ as forgetSecrets, b as retry$2, c as resetWarnings, d as warnedLeftOut, f as warningCount, g as realPath, h as realLocation, i as trackedReporter, j as warning, k as setFailed, l as warn, m as toolEnvironment, o as prepareCheckout, p as jobEnvironment, r as runStatusTarget, s as verifyCheckout, t as noReporter, u as warnLeftOut, v as redacted, w as getInput, x as request$1, y as secret, z as require_undici } from "./shared2.js";
+import os, { EOL as EOL$1 } from "os";
 import * as crypto$3 from "crypto";
-import * as fs$2 from "fs";
-import { existsSync, readFileSync } from "fs";
 import * as path from "path";
 import { normalize, resolve } from "path";
-import * as http$1 from "http";
-import { Agent } from "https";
+import { Agent as Agent$1 } from "https";
+import * as http from "http";
+import assert$1, { ok } from "assert";
 import * as net from "net";
 import * as tls from "tls";
-import { EventEmitter, once } from "events";
-import assert, { ok } from "assert";
-import * as util$2 from "util";
-import http from "node:http";
-import Stream, { Readable, Transform, finished } from "node:stream";
-import buffer, { isUtf8 } from "node:buffer";
-import util, { inspect, types } from "node:util";
-import zlib from "node:zlib";
-import * as nc from "node:crypto";
-import { createHmac, randomUUID } from "node:crypto";
-import os$1, { EOL as EOL$1, homedir, tmpdir } from "node:os";
-import process$1 from "node:process";
-import https from "node:https";
 import { URL as URL$1 } from "url";
+import { EventEmitter, once as once$1 } from "events";
+import * as util$1 from "util";
+import os$1, { EOL as EOL$2, homedir, tmpdir } from "node:os";
+import util$2, { inspect, types as types$1 } from "node:util";
+import process$1 from "node:process";
+import Stream, { Readable, Transform, finished } from "node:stream";
+import { Buffer as Buffer$4 } from "buffer";
+import * as nc from "node:crypto";
+import { createHmac, randomUUID as randomUUID$2 } from "node:crypto";
+import buffer, { isUtf8 } from "node:buffer";
 import * as stream from "stream";
 import { Readable as Readable$1 } from "stream";
-import { Buffer as Buffer$1 } from "buffer";
-import fs, { accessSync, appendFileSync, constants as constants$1, copyFileSync, cpSync, existsSync as existsSync$1, globSync, lstatSync, mkdirSync, mkdtempSync, readFileSync as readFileSync$1, readdirSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
-import fs$1, { realpath } from "fs/promises";
-import { basename, dirname, isAbsolute, join, relative, resolve as resolve$1, sep } from "node:path";
+import http$1 from "node:http";
+import https from "node:https";
+import zlib$1 from "node:zlib";
+import fs$1, { accessSync, appendFileSync, constants, copyFileSync, cpSync, existsSync, globSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import fs$2, { realpath } from "fs/promises";
+import * as fs from "fs";
+import { existsSync as existsSync$1, readFileSync as readFileSync$1 } from "fs";
+import { basename, dirname, isAbsolute, join, relative, resolve as resolve$1, sep as sep$2 } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { setTimeout as setTimeout$1 } from "node:timers/promises";
 import { createRequire } from "module";
+import { createRequire as __createRequire } from "node:module";
+function __require() {
+	const require = __createRequire(import.meta.url);
+	__require = () => require;
+	return require;
+}
 // node_modules/@actions/artifact/lib/internal/shared/config.js
 function getUploadChunkSize() {
 	return 8388608;
@@ -402,8 +408,8 @@ function int64fromString(dec) {
 */
 function int64toString(bitsLow, bitsHigh) {
 	if (bitsHigh >>> 0 <= 2097151) return "" + (TWO_PWR_32_DBL$1 * bitsHigh + (bitsLow >>> 0));
-	let low = bitsLow & 16777215;
-	let mid = (bitsLow >>> 24 | bitsHigh << 8) >>> 0 & 16777215;
+	let low = bitsLow & 0xffffff;
+	let mid = (bitsLow >>> 24 | bitsHigh << 8) >>> 0 & 0xffffff;
 	let high = bitsHigh >> 16 & 65535;
 	let digitA = low + mid * 6777216 + high * 6710656;
 	let digitB = mid + high * 8147497;
@@ -502,7 +508,7 @@ function assertBi(bi) {
 }
 var RE_DECIMAL_STR = /^-?[0-9]+$/;
 var TWO_PWR_32_DBL = 4294967296;
-var HALF_2_PWR_32 = 2147483648;
+var HALF_2_PWR_32 = 0x80000000;
 var SharedPbLong = class {
 	/**
 	* Create a new instance with the given bits.
@@ -836,14 +842,14 @@ var BinaryReader = class {
 /**
 * assert that condition is true or throw error (with message)
 */
-function assert$1(condition, msg) {
+function assert(condition, msg) {
 	if (!condition) throw new Error(msg);
 }
 var FLOAT32_MAX = 34028234663852886e22;
 var FLOAT32_MIN = -34028234663852886e22;
-var UINT32_MAX = 4294967295;
-var INT32_MAX = 2147483647;
-var INT32_MIN = -2147483648;
+var UINT32_MAX = 0xffffffff;
+var INT32_MAX = 0x7fffffff;
+var INT32_MIN = -0x80000000;
 function assertInt32(arg) {
 	if (typeof arg !== "number") throw new Error("invalid int 32: " + typeof arg);
 	if (!Number.isInteger(arg) || arg > INT32_MAX || arg < INT32_MIN) throw new Error("invalid int 32: " + arg);
@@ -1570,21 +1576,21 @@ var ReflectionJsonReader = class {
 	* google.protobuf.NullValue accepts only JSON `null` (or the old `"NULL_VALUE"`).
 	*/
 	enum(type, json, fieldName, ignoreUnknownFields) {
-		if (type[0] == "google.protobuf.NullValue") assert$1(json === null || json === "NULL_VALUE", `Unable to parse field ${this.info.typeName}#${fieldName}, enum ${type[0]} only accepts null.`);
+		if (type[0] == "google.protobuf.NullValue") assert(json === null || json === "NULL_VALUE", `Unable to parse field ${this.info.typeName}#${fieldName}, enum ${type[0]} only accepts null.`);
 		if (json === null) return 0;
 		switch (typeof json) {
 			case "number":
-				assert$1(Number.isInteger(json), `Unable to parse field ${this.info.typeName}#${fieldName}, enum can only be integral number, got ${json}.`);
+				assert(Number.isInteger(json), `Unable to parse field ${this.info.typeName}#${fieldName}, enum can only be integral number, got ${json}.`);
 				return json;
 			case "string":
 				let localEnumName = json;
 				if (type[2] && json.substring(0, type[2].length) === type[2]) localEnumName = json.substring(type[2].length);
 				let enumNumber = type[1][localEnumName];
 				if (typeof enumNumber === "undefined" && ignoreUnknownFields) return false;
-				assert$1(typeof enumNumber == "number", `Unable to parse field ${this.info.typeName}#${fieldName}, enum ${type[0]} has no value for "${json}".`);
+				assert(typeof enumNumber == "number", `Unable to parse field ${this.info.typeName}#${fieldName}, enum ${type[0]} has no value for "${json}".`);
 				return enumNumber;
 		}
-		assert$1(false, `Unable to parse field ${this.info.typeName}#${fieldName}, cannot parse enum value from ${typeof json}".`);
+		assert(false, `Unable to parse field ${this.info.typeName}#${fieldName}, cannot parse enum value from ${typeof json}".`);
 	}
 	scalar(json, type, longType, fieldName) {
 		let e;
@@ -1654,6 +1660,12 @@ var ReflectionJsonReader = class {
 						e = "extra whitespace";
 						break;
 					}
+					try {
+						encodeURIComponent(json);
+					} catch (e) {
+						e = "invalid UTF8";
+						break;
+					}
 					return json;
 				case ScalarType.BYTES:
 					if (json === null || json === "") return /* @__PURE__ */ new Uint8Array(0);
@@ -1693,7 +1705,7 @@ var ReflectionJsonWriter = class {
 			if (group.oneofKind !== field.localName) continue;
 			const opt = field.kind == "scalar" || field.kind == "enum" ? Object.assign(Object.assign({}, options), { emitDefaultValues: true }) : options;
 			let jsonValue = this.field(field, group[field.localName], opt);
-			assert$1(jsonValue !== void 0);
+			assert(jsonValue !== void 0);
 			json[options.useProtoFieldName ? field.name : field.jsonName] = jsonValue;
 		}
 		return json;
@@ -1701,13 +1713,13 @@ var ReflectionJsonWriter = class {
 	field(field, value, options) {
 		let jsonValue = void 0;
 		if (field.kind == "map") {
-			assert$1(typeof value == "object" && value !== null);
+			assert(typeof value == "object" && value !== null);
 			const jsonObj = {};
 			switch (field.V.kind) {
 				case "scalar":
 					for (const [entryKey, entryValue] of Object.entries(value)) {
 						const val = this.scalar(field.V.T, entryValue, field.name, false, true);
-						assert$1(val !== void 0);
+						assert(val !== void 0);
 						jsonObj[entryKey.toString()] = val;
 					}
 					break;
@@ -1715,37 +1727,37 @@ var ReflectionJsonWriter = class {
 					const messageType = field.V.T();
 					for (const [entryKey, entryValue] of Object.entries(value)) {
 						const val = this.message(messageType, entryValue, field.name, options);
-						assert$1(val !== void 0);
+						assert(val !== void 0);
 						jsonObj[entryKey.toString()] = val;
 					}
 					break;
 				case "enum":
 					const enumInfo = field.V.T();
 					for (const [entryKey, entryValue] of Object.entries(value)) {
-						assert$1(entryValue === void 0 || typeof entryValue == "number");
+						assert(entryValue === void 0 || typeof entryValue == "number");
 						const val = this.enum(enumInfo, entryValue, field.name, false, true, options.enumAsInteger);
-						assert$1(val !== void 0);
+						assert(val !== void 0);
 						jsonObj[entryKey.toString()] = val;
 					}
 			}
 			if (options.emitDefaultValues || Object.keys(jsonObj).length > 0) jsonValue = jsonObj;
 		} else if (field.repeat) {
-			assert$1(Array.isArray(value));
+			assert(Array.isArray(value));
 			const jsonArr = [];
 			switch (field.kind) {
 				case "scalar":
 					for (let i = 0; i < value.length; i++) {
 						const val = this.scalar(field.T, value[i], field.name, field.opt, true);
-						assert$1(val !== void 0);
+						assert(val !== void 0);
 						jsonArr.push(val);
 					}
 					break;
 				case "enum":
 					const enumInfo = field.T();
 					for (let i = 0; i < value.length; i++) {
-						assert$1(value[i] === void 0 || typeof value[i] == "number");
+						assert(value[i] === void 0 || typeof value[i] == "number");
 						const val = this.enum(enumInfo, value[i], field.name, field.opt, true, options.enumAsInteger);
-						assert$1(val !== void 0);
+						assert(val !== void 0);
 						jsonArr.push(val);
 					}
 					break;
@@ -1753,7 +1765,7 @@ var ReflectionJsonWriter = class {
 					const messageType = field.T();
 					for (let i = 0; i < value.length; i++) {
 						const val = this.message(messageType, value[i], field.name, options);
-						assert$1(val !== void 0);
+						assert(val !== void 0);
 						jsonArr.push(val);
 					}
 			}
@@ -1775,12 +1787,12 @@ var ReflectionJsonWriter = class {
 	enum(type, value, fieldName, optional, emitDefaultValues, enumAsInteger) {
 		if (type[0] == "google.protobuf.NullValue") return !emitDefaultValues && !optional ? void 0 : null;
 		if (value === void 0) {
-			assert$1(optional);
+			assert(optional);
 			return;
 		}
 		if (value === 0 && !emitDefaultValues && !optional) return void 0;
-		assert$1(typeof value == "number");
-		assert$1(Number.isInteger(value));
+		assert(typeof value == "number");
+		assert(Number.isInteger(value));
 		if (enumAsInteger || !type[1].hasOwnProperty(value)) return value;
 		if (type[2]) return type[2] + type[1][value];
 		return type[1][value];
@@ -1791,7 +1803,7 @@ var ReflectionJsonWriter = class {
 	}
 	scalar(type, value, fieldName, optional, emitDefaultValues) {
 		if (value === void 0) {
-			assert$1(optional);
+			assert(optional);
 			return;
 		}
 		const ed = emitDefaultValues || optional;
@@ -1810,34 +1822,34 @@ var ReflectionJsonWriter = class {
 			case ScalarType.FLOAT: assertFloat32(value);
 			case ScalarType.DOUBLE:
 				if (value === 0) return ed ? 0 : void 0;
-				assert$1(typeof value == "number");
+				assert(typeof value == "number");
 				if (Number.isNaN(value)) return "NaN";
 				if (value === Number.POSITIVE_INFINITY) return "Infinity";
 				if (value === Number.NEGATIVE_INFINITY) return "-Infinity";
 				return value;
 			case ScalarType.STRING:
 				if (value === "") return ed ? "" : void 0;
-				assert$1(typeof value == "string");
+				assert(typeof value == "string");
 				return value;
 			case ScalarType.BOOL:
 				if (value === false) return ed ? false : void 0;
-				assert$1(typeof value == "boolean");
+				assert(typeof value == "boolean");
 				return value;
 			case ScalarType.UINT64:
 			case ScalarType.FIXED64:
-				assert$1(typeof value == "number" || typeof value == "string" || typeof value == "bigint");
+				assert(typeof value == "number" || typeof value == "string" || typeof value == "bigint");
 				let ulong = PbULong.from(value);
 				if (ulong.isZero() && !ed) return void 0;
 				return ulong.toString();
 			case ScalarType.INT64:
 			case ScalarType.SFIXED64:
 			case ScalarType.SINT64:
-				assert$1(typeof value == "number" || typeof value == "string" || typeof value == "bigint");
+				assert(typeof value == "number" || typeof value == "string" || typeof value == "bigint");
 				let long = PbLong.from(value);
 				if (long.isZero() && !ed) return void 0;
 				return long.toString();
 			case ScalarType.BYTES:
-				assert$1(value instanceof Uint8Array);
+				assert(value instanceof Uint8Array);
 				if (!value.byteLength) return ed ? "" : void 0;
 				return base64encode$1(value);
 		}
@@ -2032,20 +2044,20 @@ var ReflectionBinaryWriter = class {
 				case "enum":
 					let T = field.kind == "enum" ? ScalarType.INT32 : field.T;
 					if (repeated) {
-						assert$1(Array.isArray(value));
+						assert(Array.isArray(value));
 						if (repeated == RepeatType.PACKED) this.packed(writer, T, field.no, value);
 						else for (const item of value) this.scalar(writer, T, field.no, item, true);
-					} else if (value === void 0) assert$1(field.opt);
+					} else if (value === void 0) assert(field.opt);
 					else this.scalar(writer, T, field.no, value, emitDefault || field.opt);
 					break;
 				case "message":
 					if (repeated) {
-						assert$1(Array.isArray(value));
+						assert(Array.isArray(value));
 						for (const item of value) this.message(writer, options, field.T(), field.no, item);
 					} else this.message(writer, options, field.T(), field.no, value);
 					break;
 				case "map":
-					assert$1(typeof value == "object" && value !== null);
+					assert(typeof value == "object" && value !== null);
 					for (const [key, val] of Object.entries(value)) this.mapEntry(writer, options, field, key, val);
 			}
 		}
@@ -2065,7 +2077,7 @@ var ReflectionBinaryWriter = class {
 				keyValue = Number.parseInt(key);
 				break;
 			case ScalarType.BOOL:
-				assert$1(key == "true" || key == "false");
+				assert(key == "true" || key == "false");
 				keyValue = key == "true";
 		}
 		this.scalar(writer, field.K, 1, keyValue, true);
@@ -2100,7 +2112,7 @@ var ReflectionBinaryWriter = class {
 	*/
 	packed(writer, type, fieldNo, value) {
 		if (!value.length) return;
-		assert$1(type !== ScalarType.BYTES && type !== ScalarType.STRING);
+		assert(type !== ScalarType.BYTES && type !== ScalarType.STRING);
 		writer.tag(fieldNo, WireType.LengthDelimited);
 		writer.fork();
 		let [, method] = this.scalarInfo(type);
@@ -4132,9 +4144,9 @@ var package_exports = /* @__PURE__ */ __exportAll({
 	repository: () => repository,
 	scripts: () => scripts,
 	type: () => type,
-	types: () => types$1,
+	types: () => types,
 	version: () => version$2
-}), name, version$2, description, keywords, homepage, type, main, types$1, exports$1, directories, files, publishConfig, repository, scripts, bugs, dependencies, devDependencies, overrides, package_default;
+}), name, version$2, description, keywords, homepage, type, main, types, exports$1, directories, files, publishConfig, repository, scripts, bugs, dependencies, devDependencies, overrides, package_default;
 var init_package = __esmMin((() => {
 	name = "@actions/artifact";
 	version$2 = "6.3.1";
@@ -4147,7 +4159,7 @@ var init_package = __esmMin((() => {
 	homepage = "https://github.com/actions/toolkit/tree/main/packages/artifact";
 	type = "module";
 	main = "lib/artifact.js";
-	types$1 = "lib/artifact.d.ts";
+	types = "lib/artifact.d.ts";
 	exports$1 = { ".": {
 		"types": "./lib/artifact.d.ts",
 		"import": "./lib/artifact.js"
@@ -4210,7 +4222,7 @@ var init_package = __esmMin((() => {
 		license: "MIT",
 		type,
 		main,
-		types: types$1,
+		types,
 		exports: exports$1,
 		directories,
 		files,
@@ -4562,8 +4574,8 @@ function internalArtifactTwirpClient(options) {
 * @param rootDirectory an absolute root directory path common to all input files that that will be trimmed from the final zip structure
 */
 function validateRootDirectory(rootDirectory) {
-	if (!fs$2.existsSync(rootDirectory)) throw new Error(`The provided rootDirectory ${rootDirectory} does not exist`);
-	if (!fs$2.statSync(rootDirectory).isDirectory()) throw new Error(`The provided rootDirectory ${rootDirectory} is not a valid directory`);
+	if (!fs.existsSync(rootDirectory)) throw new Error(`The provided rootDirectory ${rootDirectory} does not exist`);
+	if (!fs.statSync(rootDirectory).isDirectory()) throw new Error(`The provided rootDirectory ${rootDirectory} is not a valid directory`);
 	info(`Root directory input is valid!`);
 }
 /**
@@ -4576,7 +4588,7 @@ function getUploadZipSpecification(filesToZip, rootDirectory) {
 	rootDirectory = normalize(rootDirectory);
 	rootDirectory = resolve(rootDirectory);
 	for (let file of filesToZip) {
-		const stats = fs$2.lstatSync(file, { throwIfNoEntry: false });
+		const stats = fs.lstatSync(file, { throwIfNoEntry: false });
 		if (!stats) throw new Error(`File ${file} does not exist`);
 		if (!stats.isDirectory()) {
 			file = normalize(file);
@@ -4639,7 +4651,7 @@ var AbortError$1 = class extends Error {
 };
 // node_modules/@typespec/ts-http-runtime/dist/esm/logger/log.js
 function log$1(message, ...args) {
-	process$1.stderr.write(`${util.format(message, ...args)}${EOL$1}`);
+	process$1.stderr.write(`${util$2.format(message, ...args)}${EOL$2}`);
 }
 // node_modules/@typespec/ts-http-runtime/dist/esm/env.js
 /**
@@ -4954,7 +4966,7 @@ function createHttpHeaders$1(rawHeaders) {
 *
 * @returns RFC4122 v4 UUID.
 */
-function randomUUID$2() {
+function randomUUID$1() {
 	return globalThis.crypto.randomUUID();
 }
 // node_modules/@typespec/ts-http-runtime/dist/esm/pipelineRequest.js
@@ -4993,7 +5005,7 @@ var PipelineRequestImpl = class {
 		this.abortSignal = options.abortSignal;
 		this.onUploadProgress = options.onUploadProgress;
 		this.onDownloadProgress = options.onDownloadProgress;
-		this.requestId = options.requestId || randomUUID$2();
+		this.requestId = options.requestId || randomUUID$1();
 		this.allowInsecureConnection = options.allowInsecureConnection ?? false;
 		this.enableBrowserStreams = options.enableBrowserStreams ?? false;
 		this.requestOverrides = options.requestOverrides;
@@ -5815,7 +5827,7 @@ function isStreamComplete(stream) {
 	});
 }
 function isArrayBuffer(body) {
-	return types.isArrayBuffer(body) || ArrayBuffer.isView(body);
+	return types$1.isArrayBuffer(body) || ArrayBuffer.isView(body);
 }
 function arrayBufferToBuffer(body) {
 	if (Buffer.isBuffer(body)) return body;
@@ -5866,7 +5878,7 @@ function createRequestLifecycle(request, options, isInsecure, resolve, reject) {
 	};
 	return {
 		createRequest: (onResponseCallback = onResponse) => {
-			clientRequest = isInsecure ? http.request(options, onResponseCallback) : https.request(options, onResponseCallback);
+			clientRequest = isInsecure ? http$1.request(options, onResponseCallback) : https.request(options, onResponseCallback);
 			clientRequest.once("finish", onComplete);
 			clientRequest.once("close", onComplete);
 			return clientRequest;
@@ -6067,8 +6079,8 @@ var NodeHttpClient = class {
 	getOrCreateAgent(request, isInsecure) {
 		const disableKeepAlive = request.disableKeepAlive;
 		if (isInsecure) {
-			if (disableKeepAlive) return http.globalAgent;
-			if (!this.cachedHttpAgent) this.cachedHttpAgent = new http.Agent({ keepAlive: true });
+			if (disableKeepAlive) return http$1.globalAgent;
+			if (!this.cachedHttpAgent) this.cachedHttpAgent = new http$1.Agent({ keepAlive: true });
 			return this.cachedHttpAgent;
 		} else {
 			if (disableKeepAlive && !request.tlsSettings) return https.globalAgent;
@@ -6097,8 +6109,8 @@ function getResponseHeaders(res) {
 }
 function getDecodedResponseStream(stream, headers, abortSignal) {
 	const contentEncoding = headers.get("Content-Encoding");
-	if (contentEncoding === "gzip") return pipeResponseStream(stream, zlib.createGunzip(), abortSignal);
-	else if (contentEncoding === "deflate") return pipeResponseStream(stream, zlib.createInflate(), abortSignal);
+	if (contentEncoding === "gzip") return pipeResponseStream(stream, zlib$1.createGunzip(), abortSignal);
+	else if (contentEncoding === "deflate") return pipeResponseStream(stream, zlib$1.createInflate(), abortSignal);
 	return stream;
 }
 function pipeUploadStream(source, destination, request, onError) {
@@ -7105,8 +7117,8 @@ var require_node$1 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	/**
 	* Module dependencies.
 	*/
-	var tty = __require("tty");
-	var util = __require("util");
+	var tty = (/* @__PURE__ */ __require())("tty");
+	var util = (/* @__PURE__ */ __require())("util");
 	/**
 	* This is the Node.js implementation of `debug()`.
 	*/
@@ -7317,7 +7329,7 @@ var require_src = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 // node_modules/agent-base/dist/index.js
 var INTERNAL = Symbol("AgentBaseInternalState");
-var Agent$1 = class extends http$1.Agent {
+var Agent = class extends http.Agent {
 	constructor(opts) {
 		super(opts);
 		this[INTERNAL] = {};
@@ -7335,7 +7347,7 @@ var Agent$1 = class extends http$1.Agent {
 		return stack.split("\n").some((l) => l.indexOf("(https.js:") !== -1 || l.indexOf("node:https:") !== -1);
 	}
 	incrementSockets(name) {
-		if (this.maxSockets === Infinity && this.maxTotalSockets === Infinity) return null;
+		if (this.maxSockets === 1e400 && this.maxTotalSockets === 1e400) return null;
 		if (!this.sockets[name]) this.sockets[name] = [];
 		const fakeSocket = new net.Socket({ writable: false });
 		this.sockets[name].push(fakeSocket);
@@ -7353,7 +7365,7 @@ var Agent$1 = class extends http$1.Agent {
 		}
 	}
 	getName(options) {
-		if (this.isSecureEndpoint(options)) return Agent.prototype.getName.call(this, options);
+		if (this.isSecureEndpoint(options)) return Agent$1.prototype.getName.call(this, options);
 		return super.getName(options);
 	}
 	createSocket(req, options, cb) {
@@ -7512,7 +7524,7 @@ var setServernameFromNonIpHost = (options) => {
 * `https:` requests have their socket connection upgraded to TLS once
 * the connection to the proxy server has been established.
 */
-var HttpsProxyAgent = class extends Agent$1 {
+var HttpsProxyAgent = class extends Agent {
 	constructor(proxy, opts) {
 		super(opts);
 		this.options = { path: void 0 };
@@ -7591,7 +7603,7 @@ var HttpsProxyAgent = class extends Agent$1 {
 		fakeSocket.readable = true;
 		req.once("socket", (s) => {
 			debug$1("Replaying proxy buffer for failed request");
-			assert(s.listenerCount("data") > 0);
+			assert$1(s.listenerCount("data") > 0);
 			s.push(buffered);
 			s.push(null);
 		});
@@ -7654,7 +7666,7 @@ var debug = (0, import_src.default)("http-proxy-agent");
 * The `HttpProxyAgent` implements an HTTP Agent subclass that connects
 * to the specified "HTTP proxy server" in order to proxy HTTP requests.
 */
-var HttpProxyAgent = class extends Agent$1 {
+var HttpProxyAgent = class extends Agent {
 	constructor(proxy, opts) {
 		super(opts);
 		this.proxy = typeof proxy === "string" ? new URL$1(proxy) : proxy;
@@ -7714,7 +7726,7 @@ var HttpProxyAgent = class extends Agent$1 {
 			debug("Creating `net.Socket`: %o", this.connectOpts);
 			socket = net.connect(this.connectOpts);
 		}
-		await once(socket, "connect");
+		await once$1(socket, "connect");
 		const connect = { socket };
 		req.emit("proxyConnect", connect);
 		this.emit("proxyConnect", connect, req);
@@ -7976,7 +7988,7 @@ async function concat$3(sources) {
 }
 // node_modules/@typespec/ts-http-runtime/dist/esm/policies/multipartPolicy.js
 function generateBoundary() {
-	return `----AzSDKFormBoundary${randomUUID$2()}`;
+	return `----AzSDKFormBoundary${randomUUID$1()}`;
 }
 function encodeHeaders(headers) {
 	let result = "";
@@ -8369,8 +8381,8 @@ function isError(e) {
 *
 * @returns RFC4122 v4 UUID.
 */
-function randomUUID$1() {
-	return randomUUID$2();
+function randomUUID() {
+	return randomUUID$1();
 }
 /**
 * A constant that indicates whether the environment the code is running is a Node.js compatible environment.
@@ -9941,10 +9953,9 @@ function getOperationArgumentValueFromParameter(operationArguments, parameter, f
 	} else {
 		if (parameterMapper.required) value = {};
 		for (const [propertyName, propertyPath] of Object.entries(parameterPath)) {
-			const propertyMapper = parameterMapper.type.modelProperties[propertyName];
 			const propertyValue = getOperationArgumentValueFromParameter(operationArguments, {
 				parameterPath: propertyPath,
-				mapper: propertyMapper
+				mapper: parameterMapper.type.modelProperties[propertyName]
 			}, fallbackObject);
 			if (propertyValue !== void 0) {
 				if (!value) value = {};
@@ -10016,8 +10027,7 @@ function deserializationPolicy(options = {}) {
 }
 function getOperationResponseMap(parsedResponse) {
 	let result;
-	const request = parsedResponse.request;
-	const operationInfo = getOperationRequestInfo(request);
+	const operationInfo = getOperationRequestInfo(parsedResponse.request);
 	const operationSpec = operationInfo?.operationSpec;
 	if (operationSpec) {
 		if (!operationInfo?.operationResponseGetter) result = operationSpec.responses[parsedResponse.status];
@@ -10026,8 +10036,7 @@ function getOperationResponseMap(parsedResponse) {
 	return result;
 }
 function shouldDeserializeResponse(parsedResponse) {
-	const request = parsedResponse.request;
-	const shouldDeserialize = getOperationRequestInfo(request)?.shouldDeserialize;
+	const shouldDeserialize = getOperationRequestInfo(parsedResponse.request)?.shouldDeserialize;
 	let result;
 	if (shouldDeserialize === void 0) result = true;
 	else if (typeof shouldDeserialize === "boolean") result = shouldDeserialize;
@@ -11938,7 +11947,7 @@ function normalizeProcessEntities(value, htmlEntities) {
 		enabled: value,
 		maxEntitySize: 1e4,
 		maxExpansionDepth: 1e4,
-		maxTotalExpansions: Infinity,
+		maxTotalExpansions: 1e400,
 		maxExpandedLength: 1e5,
 		maxEntityCount: 1e3,
 		allowedTags: null,
@@ -11949,7 +11958,7 @@ function normalizeProcessEntities(value, htmlEntities) {
 		enabled: value.enabled !== false,
 		maxEntitySize: Math.max(1, value.maxEntitySize ?? 1e4),
 		maxExpansionDepth: Math.max(1, value.maxExpansionDepth ?? 1e4),
-		maxTotalExpansions: Math.max(1, value.maxTotalExpansions ?? Infinity),
+		maxTotalExpansions: Math.max(1, value.maxTotalExpansions ?? 1e400),
 		maxExpandedLength: Math.max(1, value.maxExpandedLength ?? 1e5),
 		maxEntityCount: Math.max(1, value.maxEntityCount ?? 1e3),
 		allowedTags: value.allowedTags ?? null,
@@ -12631,7 +12640,7 @@ function parse_int(numStr, base) {
 * @returns {string|number|null} based on infinity option
 */
 function handleInfinity(str, num, options) {
-	const isPositive = num === Infinity;
+	const isPositive = num === 1e400;
 	switch (options.infinity.toLowerCase()) {
 		case "null": return null;
 		case "infinity": return num;
@@ -13986,72 +13995,72 @@ var REDOS_PATTERNS = [
 	}
 ];
 // node_modules/is-unsafe/src/contexts/nosql.js
-var sep$2 = "[\"'\\s]*:";
+var sep$1 = "[\"'\\s]*:";
 var NOSQL_PATTERNS = [
 	{
 		id: "nosql-where-operator",
 		description: "$where — executes arbitrary JavaScript server-side in MongoDB",
-		pattern: new RegExp(`\\$where${sep$2}`, "i")
+		pattern: new RegExp(`\\$where${sep$1}`, "i")
 	},
 	{
 		id: "nosql-ne-operator",
 		description: "$ne — \"not equal\" operator used to bypass equality checks",
-		pattern: new RegExp(`\\$ne${sep$2}`, "i")
+		pattern: new RegExp(`\\$ne${sep$1}`, "i")
 	},
 	{
 		id: "nosql-gt-operator",
 		description: "$gt — \"greater than\" used to bypass password/value checks",
-		pattern: new RegExp(`\\$gte?${sep$2}`, "i")
+		pattern: new RegExp(`\\$gte?${sep$1}`, "i")
 	},
 	{
 		id: "nosql-lt-operator",
 		description: "$lt / $lte — \"less than\" bypass variants",
-		pattern: new RegExp(`\\$lte?${sep$2}`, "i")
+		pattern: new RegExp(`\\$lte?${sep$1}`, "i")
 	},
 	{
 		id: "nosql-regex-operator",
 		description: "$regex — can be used to extract data character by character (blind injection)",
-		pattern: new RegExp(`\\$regex${sep$2}`, "i")
+		pattern: new RegExp(`\\$regex${sep$1}`, "i")
 	},
 	{
 		id: "nosql-or-operator",
 		description: "$or — logical OR; used to create always-true conditions",
-		pattern: new RegExp(`\\$or${sep$2}\\s*\\[`, "i")
+		pattern: new RegExp(`\\$or${sep$1}\\s*\\[`, "i")
 	},
 	{
 		id: "nosql-and-operator",
 		description: "$and — logical AND operator injection",
-		pattern: new RegExp(`\\$and${sep$2}\\s*\\[`, "i")
+		pattern: new RegExp(`\\$and${sep$1}\\s*\\[`, "i")
 	},
 	{
 		id: "nosql-nor-operator",
 		description: "$nor — logical NOR operator injection",
-		pattern: new RegExp(`\\$nor${sep$2}\\s*\\[`, "i")
+		pattern: new RegExp(`\\$nor${sep$1}\\s*\\[`, "i")
 	},
 	{
 		id: "nosql-exists-operator",
 		description: "$exists — can enumerate fields to determine schema",
-		pattern: new RegExp(`\\$exists${sep$2}`, "i")
+		pattern: new RegExp(`\\$exists${sep$1}`, "i")
 	},
 	{
 		id: "nosql-in-operator",
 		description: "$in — matches any value in a list; can enumerate values",
-		pattern: new RegExp(`\\$in${sep$2}\\s*\\[`, "i")
+		pattern: new RegExp(`\\$in${sep$1}\\s*\\[`, "i")
 	},
 	{
 		id: "nosql-expr-operator",
 		description: "$expr — allows aggregation expressions in queries (MongoDB 3.6+)",
-		pattern: new RegExp(`\\$expr${sep$2}`, "i")
+		pattern: new RegExp(`\\$expr${sep$1}`, "i")
 	},
 	{
 		id: "nosql-function-operator",
 		description: "$function — executes arbitrary JavaScript in MongoDB 4.4+",
-		pattern: new RegExp(`\\$function${sep$2}`, "i")
+		pattern: new RegExp(`\\$function${sep$1}`, "i")
 	},
 	{
 		id: "nosql-accumulator-operator",
 		description: "$accumulator — custom aggregation with arbitrary JS execution",
-		pattern: new RegExp(`\\$accumulator${sep$2}`, "i")
+		pattern: new RegExp(`\\$accumulator${sep$1}`, "i")
 	},
 	{
 		id: "nosql-proto-pollution",
@@ -15116,7 +15125,7 @@ function resolveName(name, isAttribute, options, matcher, validator) {
 	return isPI ? "?" + result : result;
 }
 // node_modules/fast-xml-builder/src/orderedJs2Xml.js
-var EOL$2 = "\n";
+var EOL = "\n";
 /**
 * Detect XML version from the first element of the ordered array input.
 * The first element must be a ?xml processing instruction with a version attribute.
@@ -15144,7 +15153,7 @@ function detectXmlVersionFromArray(jArray, options) {
 */
 function toXml(jArray, options) {
 	let indentation = "";
-	if (options.format) indentation = EOL$2;
+	if (options.format) indentation = EOL;
 	const stopNodeExpressions = [];
 	if (options.stopNodes && Array.isArray(options.stopNodes)) for (let i = 0; i < options.stopNodes.length; i++) {
 		const node = options.stopNodes[i];
@@ -15189,15 +15198,13 @@ function arrToStr(arr, options, indentation, matcher, stopNodeExpressions, qName
 			continue;
 		} else if (tagName === options.cdataPropName) {
 			if (isPreviousElementTag) xmlStr += indentation;
-			const val = tagObj[rawTagName][0][options.textNodeName];
-			const safeVal = safeCdata(val);
+			const safeVal = safeCdata(tagObj[rawTagName][0][options.textNodeName]);
 			xmlStr += `<![CDATA[${safeVal}]]>`;
 			isPreviousElementTag = false;
 			matcher.pop();
 			continue;
 		} else if (tagName === options.commentPropName) {
-			const val = tagObj[rawTagName][0][options.textNodeName];
-			const safeVal = safeComment(val);
+			const safeVal = safeComment(tagObj[rawTagName][0][options.textNodeName]);
 			xmlStr += indentation + `<!--${safeVal}-->`;
 			isPreviousElementTag = true;
 			matcher.pop();
@@ -16214,7 +16221,7 @@ var NativeCRC64 = (() => {
 				return "[Emscripten Module object]";
 			};
 		} else if (ENVIRONMENT_IS_SHELL) {
-			if (typeof process == "object" && typeof __require === "function" || typeof window == "object" || typeof importScripts == "function") throw new Error("not compiled for this environment (did you build to HTML and try to run it not on the web, or set ENVIRONMENT to something - like node - and run it someplace else - like on the web?)");
+			if (typeof process == "object" && typeof /* @__PURE__ */ __require() === "function" || typeof window == "object" || typeof importScripts == "function") throw new Error("not compiled for this environment (did you build to HTML and try to run it not on the web, or set ENVIRONMENT to something - like node - and run it someplace else - like on the web?)");
 			if (typeof scriptArgs != "undefined") arguments_ = scriptArgs;
 			else if (typeof arguments != "undefined") arguments_ = arguments;
 			if (typeof quit == "function") {}
@@ -16384,8 +16391,8 @@ var NativeCRC64 = (() => {
 			assert((max & 3) == 0);
 			if (max == 0) max += 4;
 			HEAPU32[max >> 2] = 34821223;
-			HEAPU32[max + 4 >> 2] = 2310721022;
-			HEAPU32[0] = 1668509029;
+			HEAPU32[max + 4 >> 2] = 0x89bacdfe;
+			HEAPU32[0] = 0x63736d65;
 		}
 		function checkStackCookie() {
 			if (ABORT) return;
@@ -16393,8 +16400,8 @@ var NativeCRC64 = (() => {
 			if (max == 0) max += 4;
 			var cookie1 = HEAPU32[max >> 2];
 			var cookie2 = HEAPU32[max + 4 >> 2];
-			if (cookie1 != 34821223 || cookie2 != 2310721022) abort("Stack overflow! Stack cookie has been overwritten at " + ptrToString(max) + ", expected hex dwords 0x89BACDFE and 0x2135467, but received " + ptrToString(cookie2) + " " + ptrToString(cookie1));
-			if (HEAPU32[0] !== 1668509029) abort("Runtime error: The application has corrupted its heap memory area (address zero)!");
+			if (cookie1 != 34821223 || cookie2 != 0x89bacdfe) abort("Stack overflow! Stack cookie has been overwritten at " + ptrToString(max) + ", expected hex dwords 0x89BACDFE and 0x2135467, but received " + ptrToString(cookie2) + " " + ptrToString(cookie1));
+			if (HEAPU32[0] !== 0x63736d65) abort("Runtime error: The application has corrupted its heap memory area (address zero)!");
 		}
 		(function() {
 			var h16 = /* @__PURE__ */ new Int16Array(1);
@@ -17263,7 +17270,7 @@ var NativeCRC64 = (() => {
 			abort("native code called abort()");
 		}
 		function getHeapMax() {
-			return 2147483648;
+			return 0x80000000;
 		}
 		function emscripten_realloc_buffer(size) {
 			try {
@@ -17286,7 +17293,7 @@ var NativeCRC64 = (() => {
 			let alignUp = (x, multiple) => x + (multiple - x % multiple) % multiple;
 			for (var cutDown = 1; cutDown <= 4; cutDown *= 2) {
 				var overGrownHeapSize = oldSize * (1 + .2 / cutDown);
-				overGrownHeapSize = Math.min(overGrownHeapSize, requestedSize + 100663296);
+				overGrownHeapSize = Math.min(overGrownHeapSize, requestedSize + 0x6000000);
 				var newSize = Math.min(maxHeapSize, alignUp(Math.max(requestedSize, overGrownHeapSize), 65536));
 				if (emscripten_realloc_buffer(newSize)) return true;
 			}
@@ -17944,8 +17951,7 @@ var NativeCRC64 = (() => {
 		VoidPtr.__cache__ = {};
 		Module["VoidPtr"] = VoidPtr;
 		VoidPtr.prototype["__destroy__"] = VoidPtr.prototype.__destroy__ = function() {
-			var self = this.ptr;
-			_emscripten_bind_VoidPtr___destroy___0(self);
+			_emscripten_bind_VoidPtr___destroy___0(this.ptr);
 		};
 		/** @suppress {undefinedVars, duplicate} @this{Object} */ function Crc64Hash() {
 			this.ptr = _emscripten_bind_Crc64Hash_Crc64Hash_0();
@@ -17970,8 +17976,7 @@ var NativeCRC64 = (() => {
 			_emscripten_bind_Crc64Hash_OnFinal_3(self, data, length, result);
 		};
 		Crc64Hash.prototype["__destroy__"] = Crc64Hash.prototype.__destroy__ = function() {
-			var self = this.ptr;
-			_emscripten_bind_Crc64Hash___destroy___0(self);
+			_emscripten_bind_Crc64Hash___destroy___0(this.ptr);
 		};
 		return NativeCRC64.ready;
 	});
@@ -33978,7 +33983,7 @@ var BlobLeaseClient = class {
 			this._isContainer = false;
 			this._containerOrBlobOperation = clientContext.blob;
 		}
-		if (!leaseId) leaseId = randomUUID$1();
+		if (!leaseId) leaseId = randomUUID();
 		this._leaseId = leaseId;
 	}
 	/**
@@ -35044,7 +35049,7 @@ var AvroReadableFromStream = class extends AvroReadable {
 	_position;
 	_readable;
 	toUint8Array(data) {
-		if (typeof data === "string") return Buffer$1.from(data);
+		if (typeof data === "string") return Buffer$4.from(data);
 		return data;
 	}
 	constructor(readable) {
@@ -36322,7 +36327,7 @@ async function streamToBuffer(stream, buffer, offset, end, encoding) {
 */
 async function readStreamToLocalFile(rs, file) {
 	return new Promise((resolve, reject) => {
-		const ws = fs.createWriteStream(file);
+		const ws = fs$1.createWriteStream(file);
 		rs.on("error", (err) => {
 			reject(err);
 		});
@@ -36338,8 +36343,8 @@ async function readStreamToLocalFile(rs, file) {
 *
 * Promisified version of fs.stat().
 */
-var fsStat = util.promisify(fs.stat);
-var fsCreateReadStream = fs.createReadStream;
+var fsStat = util$2.promisify(fs$1.stat);
+var fsCreateReadStream = fs$1.createReadStream;
 // node_modules/@azure/storage-blob/dist/esm/Clients.js
 /**
 * A BlobClient represents a URL to an Azure Storage blob; the blob may be a block blob,
@@ -37078,15 +37083,14 @@ var BlobClient = class BlobClient extends StorageClient {
 			for (let off = offset; off < offset + count; off = off + blockSize) batch.addOperation(async () => {
 				let chunkEnd = offset + count;
 				if (off + blockSize < chunkEnd) chunkEnd = off + blockSize;
-				const stream = (await this.download(off, chunkEnd - off, {
+				await streamToBuffer((await this.download(off, chunkEnd - off, {
 					abortSignal: options.abortSignal,
 					conditions: options.conditions,
 					maxRetryRequests: options.maxRetryRequestsPerBlock,
 					customerProvidedKey: options.customerProvidedKey,
 					contentChecksumAlgorithm: options.contentChecksumAlgorithm,
 					tracingOptions: updatedOptions.tracingOptions
-				})).readableStreamBody;
-				await streamToBuffer(stream, buffer, off - offset, chunkEnd - offset);
+				})).readableStreamBody, buffer, off - offset, chunkEnd - offset);
 				transferProgress += chunkEnd - off;
 				if (options.onProgress) options.onProgress({ loadedBytes: transferProgress });
 			});
@@ -38059,7 +38063,7 @@ var BlockBlobClient = class BlockBlobClient extends BlobClient {
 		const maxSingleShotSize = options.maxSingleShotSize ?? 268435456;
 		if (maxSingleShotSize < 0 || maxSingleShotSize > 268435456) throw new RangeError(`maxSingleShotSize option must be >= 0 and <= ${BLOCK_BLOB_MAX_UPLOAD_BLOB_BYTES}`);
 		if (blockSize === 0) {
-			if (size > 4194304e3 * 5e4) throw new RangeError(`${size} is too larger to upload to a block blob.`);
+			if (size > 2097152e8) throw new RangeError(`${size} is too larger to upload to a block blob.`);
 			if (size > maxSingleShotSize) {
 				blockSize = Math.ceil(size / BLOCK_BLOB_MAX_BLOCKS);
 				if (blockSize < 4194304) blockSize = DEFAULT_BLOB_DOWNLOAD_BLOCK_BYTES;
@@ -38072,7 +38076,7 @@ var BlockBlobClient = class BlockBlobClient extends BlobClient {
 			const numBlocks = Math.floor((size - 1) / blockSize) + 1;
 			if (numBlocks > 5e4) throw new RangeError(`The buffer's size is too big or the BlockSize is too small;the number of blocks must be <= ${BLOCK_BLOB_MAX_BLOCKS}`);
 			const blockList = [];
-			const blockIDPrefix = randomUUID$1();
+			const blockIDPrefix = randomUUID();
 			let transferProgress = 0;
 			const batch = new Batch(options.concurrency);
 			for (let i = 0; i < numBlocks; i++) batch.addOperation(async () => {
@@ -38113,7 +38117,7 @@ var BlockBlobClient = class BlockBlobClient extends BlobClient {
 			return this.uploadSeekableInternal((offset, count) => {
 				return () => fsCreateReadStream(filePath, {
 					autoClose: true,
-					end: count ? offset + count - 1 : Infinity,
+					end: count ? offset + count - 1 : 1e400,
 					start: offset
 				});
 			}, size, {
@@ -38143,7 +38147,7 @@ var BlockBlobClient = class BlockBlobClient extends BlobClient {
 		if (!options.conditions) options.conditions = {};
 		return tracingClient.withSpan("BlockBlobClient-uploadStream", options, async (updatedOptions) => {
 			let blockNum = 0;
-			const blockIDPrefix = randomUUID$1();
+			const blockIDPrefix = randomUUID();
 			let transferProgress = 0;
 			const blockList = [];
 			await new BufferScheduler(stream, bufferSize, maxConcurrency, async (body, length) => {
@@ -39785,10 +39789,10 @@ var require_minimatch = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 // node_modules/readdir-glob/index.js
 var require_readdir_glob = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = readdirGlob;
-	var fs = __require("fs");
-	var { EventEmitter } = __require("events");
+	var fs = (/* @__PURE__ */ __require())("fs");
+	var { EventEmitter } = (/* @__PURE__ */ __require())("events");
 	var { Minimatch } = require_minimatch();
-	var { resolve } = __require("path");
+	var { resolve } = (/* @__PURE__ */ __require())("path");
 	function readdir(dir, strict) {
 		return new Promise((resolve, reject) => {
 			fs.readdir(dir, { withFileTypes: true }, (err, files) => {
@@ -40282,7 +40286,7 @@ function _asyncMap(eachfn, arr, iteratee, callback) {
 function isArrayLike(value) {
 	return value && typeof value.length === "number" && value.length >= 0 && value.length % 1 === 0;
 }
-function once$1(fn) {
+function once(fn) {
 	function wrapper(...args) {
 		if (fn === null) return;
 		var callFn = fn;
@@ -40414,7 +40418,7 @@ function eachOfLimit(coll, limit, iteratee, callback) {
 	return eachOfLimit$2(limit)(coll, wrapAsync(iteratee), callback);
 }
 function eachOfArrayLike(coll, iteratee, callback) {
-	callback = once$1(callback);
+	callback = once(callback);
 	var index = 0, completed = 0, { length } = coll, canceled = false;
 	if (length === 0) callback(null);
 	function iteratorCallback(err, value) {
@@ -40426,7 +40430,7 @@ function eachOfArrayLike(coll, iteratee, callback) {
 	for (; index < length; index++) iteratee(coll[index], index, onlyOnce(iteratorCallback));
 }
 function eachOfGeneric(coll, iteratee, callback) {
-	return eachOfLimit$1(coll, Infinity, iteratee, callback);
+	return eachOfLimit$1(coll, 1e400, iteratee, callback);
 }
 /**
 * Like [`each`]{@link module:Collections.each}, except that it passes the key (or index) as the second argument
@@ -40864,7 +40868,7 @@ function auto(tasks, concurrency, callback) {
 		callback = concurrency;
 		concurrency = null;
 	}
-	callback = once$1(callback || promiseCallback());
+	callback = once(callback || promiseCallback());
 	var numTasks = Object.keys(tasks).length;
 	if (!numTasks) return callback(null);
 	if (!concurrency) concurrency = numTasks;
@@ -41542,7 +41546,7 @@ function cargo(worker, concurrency, payload) {
 *
 */
 function reduce$2(coll, memo, iteratee, callback) {
-	callback = once$1(callback);
+	callback = once(callback);
 	var _iteratee = wrapAsync(iteratee);
 	return eachOfSeries$1(coll, (x, i, iterCb) => {
 		_iteratee(memo, x, (err, v) => {
@@ -41796,7 +41800,7 @@ function concatLimit(coll, limit, iteratee, callback) {
 *
 */
 function concat$2(coll, iteratee, callback) {
-	return concatLimit$1(coll, Infinity, iteratee, callback);
+	return concatLimit$1(coll, 1e400, iteratee, callback);
 }
 /**
 * The same as [`concat`]{@link module:Collections.concat} but runs only a single async operation at a time.
@@ -42765,7 +42769,7 @@ function groupByLimit(coll, limit, iteratee, callback) {
 *
 */
 function groupBy(coll, iteratee, callback) {
-	return groupByLimit$1(coll, Infinity, iteratee, callback);
+	return groupByLimit$1(coll, 1e400, iteratee, callback);
 }
 /**
 * The same as [`groupBy`]{@link module:Collections.groupBy} but runs only a single async operation at a time.
@@ -42812,7 +42816,7 @@ function groupBySeries(coll, iteratee, callback) {
 * @returns {Promise} a promise, if no callback is passed
 */
 function mapValuesLimit(obj, limit, iteratee, callback) {
-	callback = once$1(callback);
+	callback = once(callback);
 	var newObj = {};
 	var _iteratee = wrapAsync(iteratee);
 	return eachOfLimit$2(limit)(obj, (val, key, next) => {
@@ -42959,7 +42963,7 @@ function mapValuesLimit(obj, limit, iteratee, callback) {
 *
 */
 function mapValues(obj, iteratee, callback) {
-	return mapValuesLimit$1(obj, Infinity, iteratee, callback);
+	return mapValuesLimit$1(obj, 1e400, iteratee, callback);
 }
 /**
 * The same as [`mapValues`]{@link module:Collections.mapValues} but runs only a single async operation at a time.
@@ -43484,7 +43488,7 @@ function priorityQueue(worker, concurrency) {
 * });
 */
 function race(tasks, callback) {
-	callback = once$1(callback);
+	callback = once(callback);
 	if (!Array.isArray(tasks)) return callback(/* @__PURE__ */ new TypeError("First argument to race must be an array of functions"));
 	if (!tasks.length) return callback();
 	for (var i = 0, l = tasks.length; i < l; i++) wrapAsync(tasks[i])(callback);
@@ -44463,7 +44467,7 @@ function timesLimit(count, limit, iteratee, callback) {
 * });
 */
 function times(n, iteratee, callback) {
-	return timesLimit(n, Infinity, iteratee, callback);
+	return timesLimit(n, 1e400, iteratee, callback);
 }
 /**
 * The same as [times]{@link module:ControlFlow.times} but runs only a single async operation at a time.
@@ -44624,7 +44628,7 @@ function transform$1(coll, accumulator, iteratee, callback) {
 		iteratee = accumulator;
 		accumulator = Array.isArray(coll) ? [] : {};
 	}
-	callback = once$1(callback || promiseCallback());
+	callback = once(callback || promiseCallback());
 	var _iteratee = wrapAsync(iteratee);
 	eachOf$1(coll, (v, k, cb) => {
 		_iteratee(accumulator, v, k, cb);
@@ -44854,7 +44858,7 @@ function until(test, iteratee, callback) {
 * }
 */
 function waterfall(tasks, callback) {
-	callback = once$1(callback);
+	callback = once(callback);
 	if (!Array.isArray(tasks)) return callback(/* @__PURE__ */ new Error("First argument to waterfall must be an array of functions"));
 	if (!tasks.length) return callback();
 	var taskIndex = 0;
@@ -44881,7 +44885,7 @@ var init_async = __esmMin((() => {
 	breakLoop = {};
 	eachOfLimit$2 = (limit) => {
 		return (obj, iteratee, callback) => {
-			callback = once$1(callback);
+			callback = once(callback);
 			if (limit <= 0) throw new RangeError("concurrency limit cannot be less than 1");
 			if (!obj) return callback(null);
 			if (isAsyncGenerator(obj)) return asyncEachOfLimit(obj, limit, iteratee, callback);
@@ -45224,7 +45228,7 @@ var init_async = __esmMin((() => {
 }));
 // node_modules/graceful-fs/polyfills.js
 var require_polyfills = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var constants = __require("constants");
+	var constants = (/* @__PURE__ */ __require())("constants");
 	var origCwd = process.cwd;
 	var cwd = null;
 	var platform = process.env.GRACEFUL_FS_PLATFORM || process.platform;
@@ -45475,7 +45479,7 @@ var require_polyfills = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 // node_modules/graceful-fs/legacy-streams.js
 var require_legacy_streams = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var Stream = __require("stream").Stream;
+	var Stream = (/* @__PURE__ */ __require())("stream").Stream;
 	module.exports = legacy;
 	function legacy(fs) {
 		return {
@@ -45502,7 +45506,7 @@ var require_legacy_streams = /* @__PURE__ */ __commonJSMin(((exports, module) =>
 			if (this.encoding) this.setEncoding(this.encoding);
 			if (this.start !== void 0) {
 				if ("number" !== typeof this.start) throw TypeError("start must be a Number");
-				if (this.end === void 0) this.end = Infinity;
+				if (this.end === void 0) this.end = 1e400;
 				else if ("number" !== typeof this.end) throw TypeError("end must be a Number");
 				if (this.start > this.end) throw new Error("start must be <= end");
 				this.pos = this.start;
@@ -45579,11 +45583,11 @@ var require_clone = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 // node_modules/graceful-fs/graceful-fs.js
 var require_graceful_fs = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var fs = __require("fs");
+	var fs = (/* @__PURE__ */ __require())("fs");
 	var polyfills = require_polyfills();
 	var legacy = require_legacy_streams();
 	var clone = require_clone();
-	var util = __require("util");
+	var util = (/* @__PURE__ */ __require())("util");
 	/* istanbul ignore next - node 0.x polyfill */
 	var gracefulQueue;
 	var previousSymbol;
@@ -45630,7 +45634,7 @@ var require_graceful_fs = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		})(fs.closeSync);
 		if (/\bgfs4\b/i.test(process.env.NODE_DEBUG || "")) process.on("exit", function() {
 			debug(fs[gracefulQueue]);
-			__require("assert").equal(fs[gracefulQueue].length, 0);
+			(/* @__PURE__ */ __require())("assert").equal(fs[gracefulQueue].length, 0);
 		});
 	}
 	if (!global[gracefulQueue]) publishQueue(global, fs[gracefulQueue]);
@@ -45980,11 +45984,11 @@ var require_isarray$1 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 // node_modules/lazystream/node_modules/readable-stream/lib/internal/streams/stream.js
 var require_stream$1 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	module.exports = __require("stream");
+	module.exports = (/* @__PURE__ */ __require())("stream");
 }));
 // node_modules/lazystream/node_modules/safe-buffer/index.js
 var require_safe_buffer$1 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var buffer = __require("buffer");
+	var buffer = (/* @__PURE__ */ __require())("buffer");
 	var Buffer = buffer.Buffer;
 	function copyProps(src, dst) {
 		for (var key in src) dst[key] = src[key];
@@ -46079,7 +46083,7 @@ var require_util$3 = /* @__PURE__ */ __commonJSMin(((exports) => {
 		return arg === null || typeof arg === "boolean" || typeof arg === "number" || typeof arg === "string" || typeof arg === "symbol" || typeof arg === "undefined";
 	}
 	exports.isPrimitive = isPrimitive;
-	exports.isBuffer = __require("buffer").Buffer.isBuffer;
+	exports.isBuffer = (/* @__PURE__ */ __require())("buffer").Buffer.isBuffer;
 	function objectToString(o) {
 		return Object.prototype.toString.call(o);
 	}
@@ -46110,7 +46114,7 @@ var require_inherits_browser = /* @__PURE__ */ __commonJSMin(((exports, module) 
 // node_modules/inherits/inherits.js
 var require_inherits = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	try {
-		var util = __require("util");
+		var util = (/* @__PURE__ */ __require())("util");
 		/* istanbul ignore next */
 		if (typeof util.inherits !== "function") throw "";
 		module.exports = util.inherits;
@@ -46125,7 +46129,7 @@ var require_BufferList = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
 	}
 	var Buffer = require_safe_buffer$1().Buffer;
-	var util = __require("util");
+	var util = (/* @__PURE__ */ __require())("util");
 	function copyBuffer(src, target, offset) {
 		src.copy(target, offset);
 	}
@@ -46254,7 +46258,7 @@ var require_node = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	/**
 	* For Node.js, simply re-export the core `util.deprecate` function.
 	*/
-	module.exports = __require("util").deprecate;
+	module.exports = (/* @__PURE__ */ __require())("util").deprecate;
 }));
 // node_modules/lazystream/node_modules/readable-stream/lib/_stream_writable.js
 var require__stream_writable = /* @__PURE__ */ __commonJSMin(((exports, module) => {
@@ -46949,7 +46953,7 @@ var require__stream_readable = /* @__PURE__ */ __commonJSMin(((exports, module) 
 	var isArray = require_isarray$1();
 	var Duplex;
 	Readable.ReadableState = ReadableState;
-	__require("events").EventEmitter;
+	(/* @__PURE__ */ __require())("events").EventEmitter;
 	var EElistenerCount = function(emitter, type) {
 		return emitter.listeners(type).length;
 	};
@@ -46964,7 +46968,7 @@ var require__stream_readable = /* @__PURE__ */ __commonJSMin(((exports, module) 
 	}
 	var util = Object.create(require_util$3());
 	util.inherits = require_inherits();
-	var debugUtil = __require("util");
+	var debugUtil = (/* @__PURE__ */ __require())("util");
 	var debug = void 0;
 	if (debugUtil && debugUtil.debuglog) debug = debugUtil.debuglog("stream");
 	else debug = function() {};
@@ -47680,7 +47684,7 @@ var require__stream_passthrough = /* @__PURE__ */ __commonJSMin(((exports, modul
 }));
 // node_modules/lazystream/node_modules/readable-stream/readable.js
 var require_readable$1 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var Stream = __require("stream");
+	var Stream = (/* @__PURE__ */ __require())("stream");
 	if (process.env.READABLE_STREAM === "disable" && Stream) {
 		module.exports = Stream;
 		exports = module.exports = Stream.Readable;
@@ -47706,7 +47710,7 @@ var require_passthrough$1 = /* @__PURE__ */ __commonJSMin(((exports, module) => 
 }));
 // node_modules/lazystream/lib/lazystream.js
 var require_lazystream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var util = __require("util");
+	var util = (/* @__PURE__ */ __require())("util");
 	var PassThrough = require_passthrough$1();
 	module.exports = {
 		Readable,
@@ -48267,7 +48271,7 @@ var require_eq$1 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 // node_modules/lodash/isLength.js
 var require_isLength = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	/** Used as references for various `Number` constants. */
-	var MAX_SAFE_INTEGER = 9007199254740991;
+	var MAX_SAFE_INTEGER = 0x1fffffffffffff;
 	/**
 	* Checks if `value` is a valid array-like length.
 	*
@@ -48336,7 +48340,7 @@ var require_isArrayLike = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 // node_modules/lodash/_isIndex.js
 var require__isIndex = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	/** Used as references for various `Number` constants. */
-	var MAX_SAFE_INTEGER = 9007199254740991;
+	var MAX_SAFE_INTEGER = 0x1fffffffffffff;
 	/** Used to detect unsigned integer values. */
 	var reIsUint = /^(?:0|[1-9]\d*)$/;
 	/**
@@ -49789,7 +49793,7 @@ var init_abort_controller = __esmMin((() => {
 }));
 // node_modules/readable-stream/lib/ours/util.js
 var require_util$2 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var bufferModule = __require("buffer");
+	var bufferModule = (/* @__PURE__ */ __require())("buffer");
 	var { format, inspect } = require_inspect();
 	var { codes: { ERR_INVALID_ARG_TYPE } } = require_errors$1();
 	var { kResistStopPropagation, AggregateError, SymbolDispose } = require_primordials();
@@ -49856,7 +49860,7 @@ var require_util$2 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		deprecate(fn, message) {
 			return fn;
 		},
-		addAbortListener: __require("events").addAbortListener || function addAbortListener(signal, listener) {
+		addAbortListener: (/* @__PURE__ */ __require())("events").addAbortListener || function addAbortListener(signal, listener) {
 			if (signal === void 0) throw new ERR_INVALID_ARG_TYPE("signal", "AbortSignal", signal);
 			validateAbortSignal(signal, "signal");
 			validateFunction(listener, "listener");
@@ -49962,7 +49966,7 @@ var require_validators = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	* @returns {asserts value is number}
 	*/
 	/** @type {validateInt32} */
-	var validateInt32 = hideStackFrames((value, name, min = -2147483648, max = 2147483647) => {
+	var validateInt32 = hideStackFrames((value, name, min = -0x80000000, max = 0x7fffffff) => {
 		if (typeof value !== "number") throw new ERR_INVALID_ARG_TYPE(name, "number", value);
 		if (!NumberIsInteger(value)) throw new ERR_OUT_OF_RANGE(name, "an integer", value);
 		if (value < min || value > max) throw new ERR_OUT_OF_RANGE(name, `>= ${min} && <= ${max}`, value);
@@ -49979,7 +49983,7 @@ var require_validators = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		if (typeof value !== "number") throw new ERR_INVALID_ARG_TYPE(name, "number", value);
 		if (!NumberIsInteger(value)) throw new ERR_OUT_OF_RANGE(name, "an integer", value);
 		const min = positive ? 1 : 0;
-		const max = 4294967295;
+		const max = 0xffffffff;
 		if (value < min || value > max) throw new ERR_OUT_OF_RANGE(name, `>= ${min} && <= ${max}`, value);
 	});
 	/**
@@ -50826,7 +50830,7 @@ var require_destroy = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 // node_modules/readable-stream/lib/internal/streams/legacy.js
 var require_legacy = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var { ArrayIsArray, ObjectSetPrototypeOf } = require_primordials();
-	var { EventEmitter: EE } = __require("events");
+	var { EventEmitter: EE } = (/* @__PURE__ */ __require())("events");
 	function Stream(opts) {
 		EE.call(this, opts);
 	}
@@ -50930,7 +50934,7 @@ var require_add_abort_signal = /* @__PURE__ */ __commonJSMin(((exports, module) 
 // node_modules/readable-stream/lib/internal/streams/buffer_list.js
 var require_buffer_list = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var { StringPrototypeSlice, SymbolIterator, TypedArrayPrototypeSet, Uint8Array } = require_primordials();
-	var { Buffer } = __require("buffer");
+	var { Buffer } = (/* @__PURE__ */ __require())("buffer");
 	var { inspect } = require_util$2();
 	module.exports = class BufferList {
 		constructor() {
@@ -51103,7 +51107,7 @@ var require_state = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 // node_modules/safe-buffer/index.js
 var require_safe_buffer = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	/*! safe-buffer. MIT License. Feross Aboukhadijeh <https://feross.org/opensource> */
-	var buffer = __require("buffer");
+	var buffer = (/* @__PURE__ */ __require())("buffer");
 	var Buffer = buffer.Buffer;
 	function copyProps(src, dst) {
 		for (var key in src) dst[key] = src[key];
@@ -51367,7 +51371,7 @@ var require_string_decoder = /* @__PURE__ */ __commonJSMin(((exports) => {
 var require_from = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var process = require_process();
 	var { PromisePrototypeThen, SymbolAsyncIterator, SymbolIterator } = require_primordials();
-	var { Buffer } = __require("buffer");
+	var { Buffer } = (/* @__PURE__ */ __require())("buffer");
 	var { ERR_INVALID_ARG_TYPE, ERR_STREAM_NULL_VALUES } = require_errors$1().codes;
 	function from(Readable, iterable, opts) {
 		let iterator;
@@ -51444,9 +51448,9 @@ var require_readable = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var { ArrayPrototypeIndexOf, NumberIsInteger, NumberIsNaN, NumberParseInt, ObjectDefineProperties, ObjectKeys, ObjectSetPrototypeOf, Promise, SafeSet, SymbolAsyncDispose, SymbolAsyncIterator, Symbol } = require_primordials();
 	module.exports = Readable;
 	Readable.ReadableState = ReadableState;
-	var { EventEmitter: EE } = __require("events");
+	var { EventEmitter: EE } = (/* @__PURE__ */ __require())("events");
 	var { Stream, prependListener } = require_legacy();
-	var { Buffer } = __require("buffer");
+	var { Buffer } = (/* @__PURE__ */ __require())("buffer");
 	var { addAbortSignal } = require_add_abort_signal();
 	var eos = require_end_of_stream();
 	var debug = require_util$2().debuglog("stream", (fn) => {
@@ -51655,7 +51659,7 @@ var require_readable = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		this._readableState.length = content.length;
 		return this;
 	};
-	var MAX_HWM = 1073741824;
+	var MAX_HWM = 0x40000000;
 	function computeNewHighWaterMark(n) {
 		if (n > MAX_HWM) throw new ERR_OUT_OF_RANGE("size", "<= 1GiB", n);
 		else {
@@ -52275,9 +52279,9 @@ var require_writable = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var { ArrayPrototypeSlice, Error, FunctionPrototypeSymbolHasInstance, ObjectDefineProperty, ObjectDefineProperties, ObjectSetPrototypeOf, StringPrototypeToLowerCase, Symbol, SymbolHasInstance } = require_primordials();
 	module.exports = Writable;
 	Writable.WritableState = WritableState;
-	var { EventEmitter: EE } = __require("events");
+	var { EventEmitter: EE } = (/* @__PURE__ */ __require())("events");
 	var Stream = require_legacy().Stream;
-	var { Buffer } = __require("buffer");
+	var { Buffer } = (/* @__PURE__ */ __require())("buffer");
 	var destroyImpl = require_destroy();
 	var { addAbortSignal } = require_add_abort_signal();
 	var { getHighWaterMark, getDefaultHighWaterMark } = require_state();
@@ -52789,7 +52793,7 @@ var require_writable = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 // node_modules/readable-stream/lib/internal/streams/duplexify.js
 var require_duplexify = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var process = require_process();
-	var bufferModule = __require("buffer");
+	var bufferModule = (/* @__PURE__ */ __require())("buffer");
 	var { isReadable, isWritable, isIterable, isNodeStream, isReadableNodeStream, isWritableNodeStream, isDuplexNodeStream, isReadableStream, isWritableStream } = require_utils();
 	var eos = require_end_of_stream();
 	var { AbortError, codes: { ERR_INVALID_ARG_TYPE, ERR_INVALID_RETURN_VALUE } } = require_errors$1();
@@ -53957,7 +53961,7 @@ var require_promises = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 // node_modules/readable-stream/lib/stream.js
 var require_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var { Buffer } = __require("buffer");
+	var { Buffer } = (/* @__PURE__ */ __require())("buffer");
 	var { ObjectDefineProperty, ObjectKeys, ReflectApply } = require_primordials();
 	var { promisify: { custom: customPromisify } } = require_util$2();
 	var { streamReturningOperators, promiseReturningOperators } = require_operators();
@@ -54064,7 +54068,7 @@ var require_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 // node_modules/readable-stream/lib/ours/index.js
 var require_ours = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var Stream = __require("stream");
+	var Stream = (/* @__PURE__ */ __require())("stream");
 	if (Stream && process.env.READABLE_STREAM === "disable") {
 		const promises = Stream.promises;
 		module.exports._uint8ArrayToBuffer = Stream._uint8ArrayToBuffer;
@@ -57022,7 +57026,7 @@ var require_commonjs$3 = /* @__PURE__ */ __commonJSMin(((exports) => {
 		* returns `0`. Returns `Infinity` if item is in cache without a defined TTL.
 		*/
 		getRemainingTTL(key) {
-			return this.#keyMap.has(key) ? Infinity : 0;
+			return this.#keyMap.has(key) ? 1e400 : 0;
 		}
 		#initializeTTLTracking() {
 			const ttls = new ZeroArray(this.#max);
@@ -57071,7 +57075,7 @@ var require_commonjs$3 = /* @__PURE__ */ __commonJSMin(((exports) => {
 				if (index === void 0) return 0;
 				const ttl = ttls[index];
 				const start = starts[index];
-				if (!ttl || !start) return Infinity;
+				if (!ttl || !start) return 1e400;
 				return ttl - ((cachedNow || getNow()) - start);
 			};
 			this.#isStale = (index) => {
@@ -57856,9 +57860,9 @@ var require_commonjs$2 = /* @__PURE__ */ __commonJSMin(((exports, module, this$4
 		stdout: null,
 		stderr: null
 	};
-	var node_events_1 = __require("node:events");
-	var node_stream_1 = __importDefault(__require("node:stream"));
-	var node_string_decoder_1 = __require("node:string_decoder");
+	var node_events_1 = (/* @__PURE__ */ __require())("node:events");
+	var node_stream_1 = __importDefault((/* @__PURE__ */ __require())("node:stream"));
+	var node_string_decoder_1 = (/* @__PURE__ */ __require())("node:string_decoder");
 	/**
 	* Return true if the argument is a Minipass stream, Node stream, or something
 	* else that Minipass can interact with.
@@ -58713,12 +58717,12 @@ var require_commonjs$1 = /* @__PURE__ */ __commonJSMin(((exports, module, this$3
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.PathScurry = exports.Path = exports.PathScurryDarwin = exports.PathScurryPosix = exports.PathScurryWin32 = exports.PathScurryBase = exports.PathPosix = exports.PathWin32 = exports.PathBase = exports.ChildrenCache = exports.ResolveCache = void 0;
 	var lru_cache_1 = require_commonjs$3();
-	var node_path_1 = __require("node:path");
-	var node_url_1 = __require("node:url");
-	var fs_1 = __require("fs");
-	var actualFS = __importStar(__require("node:fs"));
+	var node_path_1 = (/* @__PURE__ */ __require())("node:path");
+	var node_url_1 = (/* @__PURE__ */ __require())("node:url");
+	var fs_1 = (/* @__PURE__ */ __require())("fs");
+	var actualFS = __importStar((/* @__PURE__ */ __require())("node:fs"));
 	var realpathSync = fs_1.realpathSync.native;
-	var promises_1 = __require("node:fs/promises");
+	var promises_1 = (/* @__PURE__ */ __require())("node:fs/promises");
 	var minipass_1 = require_commonjs$2();
 	var defaultFS = {
 		lstatSync: fs_1.lstatSync,
@@ -60765,7 +60769,7 @@ var require_walker = /* @__PURE__ */ __commonJSMin(((exports) => {
 				if (!this.includeChildMatches && typeof this.#ignore.add !== "function") throw new Error("cannot ignore child matches, ignore lacks add() method.");
 			}
 			/* c8 ignore start */
-			this.maxDepth = opts.maxDepth || Infinity;
+			this.maxDepth = opts.maxDepth || 1e400;
 			/* c8 ignore stop */
 			if (opts.signal) {
 				this.signal = opts.signal;
@@ -60816,7 +60820,7 @@ var require_walker = /* @__PURE__ */ __commonJSMin(((exports) => {
 			return this.matchCheckTest(s, ifDir);
 		}
 		matchCheckTest(e, ifDir) {
-			return e && (this.maxDepth === Infinity || e.depth() <= this.maxDepth) && (!ifDir || e.canReaddir()) && (!this.opts.nodir || !e.isDirectory()) && (!this.opts.nodir || !this.opts.follow || !e.isSymbolicLink() || !e.realpathCached()?.isDirectory()) && !this.#ignored(e) ? e : void 0;
+			return e && (this.maxDepth === 1e400 || e.depth() <= this.maxDepth) && (!ifDir || e.canReaddir()) && (!this.opts.nodir || !e.isDirectory()) && (!this.opts.nodir || !this.opts.follow || !e.isSymbolicLink() || !e.realpathCached()?.isDirectory()) && !this.#ignored(e) ? e : void 0;
 		}
 		matchCheckSync(e, ifDir) {
 			if (ifDir && this.opts.nodir) return void 0;
@@ -60884,7 +60888,7 @@ var require_walker = /* @__PURE__ */ __commonJSMin(((exports) => {
 				this.match(m, absolute, ifDir).then(() => next());
 			}
 			for (const t of processor.subwalkTargets()) {
-				if (this.maxDepth !== Infinity && t.depth() >= this.maxDepth) continue;
+				if (this.maxDepth !== 1e400 && t.depth() >= this.maxDepth) continue;
 				tasks++;
 				const childrenCached = t.readdirCached();
 				if (t.calledReaddir()) this.walkCB3(t, childrenCached, processor, next);
@@ -60932,7 +60936,7 @@ var require_walker = /* @__PURE__ */ __commonJSMin(((exports) => {
 				this.matchSync(m, absolute, ifDir);
 			}
 			for (const t of processor.subwalkTargets()) {
-				if (this.maxDepth !== Infinity && t.depth() >= this.maxDepth) continue;
+				if (this.maxDepth !== 1e400 && t.depth() >= this.maxDepth) continue;
 				tasks++;
 				const children = t.readdirSync();
 				this.walkCB3Sync(t, children, processor, next);
@@ -61022,7 +61026,7 @@ var require_glob = /* @__PURE__ */ __commonJSMin(((exports) => {
 	Object.defineProperty(exports, "__esModule", { value: true });
 	exports.Glob = void 0;
 	var minimatch_1 = require_commonjs$4();
-	var node_url_1 = __require("node:url");
+	var node_url_1 = (/* @__PURE__ */ __require())("node:url");
 	var path_scurry_1 = require_commonjs$1();
 	var pattern_js_1 = require_pattern();
 	var walker_js_1 = require_walker();
@@ -61099,7 +61103,7 @@ var require_glob = /* @__PURE__ */ __commonJSMin(((exports) => {
 			this.includeChildMatches = opts.includeChildMatches !== false;
 			this.noglobstar = !!opts.noglobstar;
 			this.matchBase = !!opts.matchBase;
-			this.maxDepth = typeof opts.maxDepth === "number" ? opts.maxDepth : Infinity;
+			this.maxDepth = typeof opts.maxDepth === "number" ? opts.maxDepth : 1e400;
 			this.stat = !!opts.stat;
 			this.ignore = opts.ignore;
 			if (this.withFileTypes && this.absolute !== void 0) throw new Error("cannot set absolute and withFileTypes:true");
@@ -61159,7 +61163,7 @@ var require_glob = /* @__PURE__ */ __commonJSMin(((exports) => {
 		async walk() {
 			return [...await new walker_js_1.GlobWalker(this.patterns, this.scurry.cwd, {
 				...this.opts,
-				maxDepth: this.maxDepth !== Infinity ? this.maxDepth + this.scurry.cwd.depth() : Infinity,
+				maxDepth: this.maxDepth !== 1e400 ? this.maxDepth + this.scurry.cwd.depth() : 1e400,
 				platform: this.platform,
 				nocase: this.nocase,
 				includeChildMatches: this.includeChildMatches
@@ -61168,7 +61172,7 @@ var require_glob = /* @__PURE__ */ __commonJSMin(((exports) => {
 		walkSync() {
 			return [...new walker_js_1.GlobWalker(this.patterns, this.scurry.cwd, {
 				...this.opts,
-				maxDepth: this.maxDepth !== Infinity ? this.maxDepth + this.scurry.cwd.depth() : Infinity,
+				maxDepth: this.maxDepth !== 1e400 ? this.maxDepth + this.scurry.cwd.depth() : 1e400,
 				platform: this.platform,
 				nocase: this.nocase,
 				includeChildMatches: this.includeChildMatches
@@ -61177,7 +61181,7 @@ var require_glob = /* @__PURE__ */ __commonJSMin(((exports) => {
 		stream() {
 			return new walker_js_1.GlobStream(this.patterns, this.scurry.cwd, {
 				...this.opts,
-				maxDepth: this.maxDepth !== Infinity ? this.maxDepth + this.scurry.cwd.depth() : Infinity,
+				maxDepth: this.maxDepth !== 1e400 ? this.maxDepth + this.scurry.cwd.depth() : 1e400,
 				platform: this.platform,
 				nocase: this.nocase,
 				includeChildMatches: this.includeChildMatches
@@ -61186,7 +61190,7 @@ var require_glob = /* @__PURE__ */ __commonJSMin(((exports) => {
 		streamSync() {
 			return new walker_js_1.GlobStream(this.patterns, this.scurry.cwd, {
 				...this.opts,
-				maxDepth: this.maxDepth !== Infinity ? this.maxDepth + this.scurry.cwd.depth() : Infinity,
+				maxDepth: this.maxDepth !== 1e400 ? this.maxDepth + this.scurry.cwd.depth() : 1e400,
 				platform: this.platform,
 				nocase: this.nocase,
 				includeChildMatches: this.includeChildMatches
@@ -61339,7 +61343,7 @@ var require_file = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	* https://github.com/archiverjs/node-archiver/blob/master/LICENSE-MIT
 	*/
 	var fs = require_graceful_fs();
-	var path = __require("path");
+	var path = (/* @__PURE__ */ __require())("path");
 	var flatten = require_flatten();
 	var difference = require_difference();
 	var union = require_union();
@@ -61465,12 +61469,12 @@ var require_archiver_utils = /* @__PURE__ */ __commonJSMin(((exports, module) =>
 	* https://github.com/archiverjs/archiver-utils/blob/master/LICENSE
 	*/
 	var fs = require_graceful_fs();
-	var path = __require("path");
+	var path = (/* @__PURE__ */ __require())("path");
 	var isStream = require_is_stream();
 	var lazystream = require_lazystream();
 	var normalizePath = require_normalize_path();
 	var defaults = require_defaults();
-	__require("stream").Stream;
+	(/* @__PURE__ */ __require())("stream").Stream;
 	var PassThrough = require_ours().PassThrough;
 	var utils = module.exports = {};
 	utils.file = require_file();
@@ -61570,7 +61574,7 @@ var require_error = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	* @license [MIT]{@link https://github.com/archiverjs/node-archiver/blob/master/LICENSE}
 	* @copyright (c) 2012-2014 Chris Talkington, contributors.
 	*/
-	var util = __require("util");
+	var util = (/* @__PURE__ */ __require())("util");
 	var ERROR_CODES = {
 		"ABORTED": "archive was aborted",
 		"DIRECTORYDIRPATHREQUIRED": "diretory dirpath argument must be a non-empty string value",
@@ -61607,12 +61611,12 @@ var require_core = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	* @license [MIT]{@link https://github.com/archiverjs/node-archiver/blob/master/LICENSE}
 	* @copyright (c) 2012-2014 Chris Talkington, contributors.
 	*/
-	var fs = __require("fs");
+	var fs = (/* @__PURE__ */ __require())("fs");
 	var glob = require_readdir_glob();
 	var async = (init_async(), __toCommonJS(async_exports));
-	var path = __require("path");
+	var path = (/* @__PURE__ */ __require())("path");
 	var util = require_archiver_utils();
-	var inherits = __require("util").inherits;
+	var inherits = (/* @__PURE__ */ __require())("util").inherits;
 	var ArchiverError = require_error();
 	var Transform = require_ours().Transform;
 	var win32 = process.platform === "win32";
@@ -62389,7 +62393,7 @@ var require_util$1 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		forceLocalTime = forceLocalTime || false;
 		var year = forceLocalTime ? d.getFullYear() : d.getUTCFullYear();
 		if (year < 1980) return 2162688;
-		else if (year >= 2044) return 2141175677;
+		else if (year >= 2044) return 0x7f9fbf7d;
 		var val = {
 			year,
 			month: forceLocalTime ? d.getMonth() : d.getUTCMonth(),
@@ -62422,7 +62426,7 @@ var require_util$1 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	};
 	util.getLongBytes = function(v) {
 		var buf = Buffer.alloc(4);
-		buf.writeUInt32LE((v & 4294967295) >>> 0, 0);
+		buf.writeUInt32LE((v & 0xffffffff) >>> 0, 0);
 		return buf;
 	};
 	util.getLongBytesValue = function(buf, offset) {
@@ -62581,13 +62585,13 @@ var require_constants$2 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		PLATFORM_UNIX: 3,
 		PLATFORM_FAT: 0,
 		SIG_LFH: 67324752,
-		SIG_DD: 134695760,
+		SIG_DD: 0x8074b50,
 		SIG_CFH: 33639248,
-		SIG_EOCD: 101010256,
-		SIG_ZIP64_EOCD: 101075792,
-		SIG_ZIP64_EOCD_LOC: 117853008,
+		SIG_EOCD: 0x6054b50,
+		SIG_ZIP64_EOCD: 0x6064b50,
+		SIG_ZIP64_EOCD_LOC: 0x7064b50,
 		ZIP64_MAGIC_SHORT: 65535,
-		ZIP64_MAGIC: 4294967295,
+		ZIP64_MAGIC: 0xffffffff,
 		ZIP64_EXTRA_ID: 1,
 		ZLIB_NO_COMPRESSION: 0,
 		ZLIB_BEST_SPEED: 1,
@@ -62596,8 +62600,8 @@ var require_constants$2 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		MODE_MASK: 4095,
 		DEFAULT_FILE_MODE: 33188,
 		DEFAULT_DIR_MODE: 16877,
-		EXT_FILE_ATTR_DIR: 1106051088,
-		EXT_FILE_ATTR_FILE: 2175008800,
+		EXT_FILE_ATTR_DIR: 0x41ed0010,
+		EXT_FILE_ATTR_FILE: 0x81a40020,
 		S_IFMT: 61440,
 		S_IFIFO: 4096,
 		S_IFCHR: 8192,
@@ -62623,7 +62627,7 @@ var require_zip_archive_entry = /* @__PURE__ */ __commonJSMin(((exports, module)
 	* Licensed under the MIT license.
 	* https://github.com/archiverjs/node-compress-commons/blob/master/LICENSE-MIT
 	*/
-	var inherits = __require("util").inherits;
+	var inherits = (/* @__PURE__ */ __require())("util").inherits;
 	var normalizePath = require_normalize_path();
 	var ArchiveEntry = require_archive_entry();
 	var GeneralPurposeBit = require_general_purpose_bit();
@@ -62952,7 +62956,7 @@ var require_zip_archive_entry = /* @__PURE__ */ __commonJSMin(((exports, module)
 }));
 // node_modules/compress-commons/lib/util/index.js
 var require_util = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	__require("stream").Stream;
+	(/* @__PURE__ */ __require())("stream").Stream;
 	var PassThrough = require_ours().PassThrough;
 	var isStream = require_is_stream();
 	var util = module.exports = {};
@@ -62976,7 +62980,7 @@ var require_archive_output_stream = /* @__PURE__ */ __commonJSMin(((exports, mod
 	* Licensed under the MIT license.
 	* https://github.com/archiverjs/node-compress-commons/blob/master/LICENSE-MIT
 	*/
-	var inherits = __require("util").inherits;
+	var inherits = (/* @__PURE__ */ __require())("util").inherits;
 	var isStream = require_is_stream();
 	var Transform = require_ours().Transform;
 	var ArchiveEntry = require_archive_entry();
@@ -63047,6 +63051,7 @@ var require_archive_output_stream = /* @__PURE__ */ __commonJSMin(((exports, mod
 }));
 // node_modules/crc-32/crc32.js
 var require_crc32 = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var define;
 	/*! crc32.js (C) 2014-present SheetJS -- http://sheetjs.com */
 	(function(factory) {
 		if (typeof DO_NOT_EXPORT_CRC === "undefined") {
@@ -63181,7 +63186,7 @@ var require_crc32_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 * https://github.com/archiverjs/node-crc32-stream/blob/master/LICENSE-MIT
 */
 var require_deflate_crc32_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var { DeflateRaw } = __require("zlib");
+	var { DeflateRaw } = (/* @__PURE__ */ __require())("zlib");
 	var crc32 = require_crc32();
 	var DeflateCRC32Stream = class extends DeflateRaw {
 		constructor(options) {
@@ -63240,7 +63245,7 @@ var require_zip_archive_output_stream = /* @__PURE__ */ __commonJSMin(((exports,
 	* Licensed under the MIT license.
 	* https://github.com/archiverjs/node-compress-commons/blob/master/LICENSE-MIT
 	*/
-	var inherits = __require("util").inherits;
+	var inherits = (/* @__PURE__ */ __require())("util").inherits;
 	var crc32 = require_crc32();
 	var { CRC32Stream } = require_lib$1();
 	var { DeflateCRC32Stream } = require_lib$1();
@@ -63522,7 +63527,7 @@ var require_zip_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	* @license [MIT]{@link https://github.com/archiverjs/node-zip-stream/blob/master/LICENSE}
 	* @copyright (c) 2014 Chris Talkington, contributors.
 	*/
-	var inherits = __require("util").inherits;
+	var inherits = (/* @__PURE__ */ __require())("util").inherits;
 	var ZipArchiveOutputStream = require_compress_commons().ZipArchiveOutputStream;
 	var ZipArchiveEntry = require_compress_commons().ZipArchiveEntry;
 	var util = require_archiver_utils();
@@ -63755,7 +63760,7 @@ var require_zip = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 */
 // node_modules/events-universal/default.js
 var require_default = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	module.exports = __require("events");
+	module.exports = (/* @__PURE__ */ __require())("events");
 }));
 // node_modules/fast-fifo/fixed-size.js
 var require_fixed_size = /* @__PURE__ */ __commonJSMin(((exports, module) => {
@@ -64308,7 +64313,7 @@ var require_streamx = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var WRITE_NOT_QUEUED = 534773759;
 	var WRITE_NOT_NEXT_TICK = 503316479;
 	var WRITE_NOT_UPDATING = 536346623;
-	var WRITE_NOT_CORKED = 268435455;
+	var WRITE_NOT_CORKED = 0xfffffff;
 	var ACTIVE = 262160;
 	var NOT_ACTIVE = 536608751;
 	var DONE = 8404992;
@@ -64326,17 +64331,17 @@ var require_streamx = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var READ_BACKPRESSURE_STATUS = 17422;
 	var READ_UPDATE_SYNC_STATUS = 32879;
 	var READ_NEXT_TICK_OR_OPENING = 32769;
-	var WRITE_PRIMARY_STATUS = 142606351;
+	var WRITE_PRIMARY_STATUS = 0x880000f;
 	var WRITE_QUEUED_AND_UNDRAINED = 6291456;
 	var WRITE_QUEUED_AND_ACTIVE = 2359296;
 	var WRITE_DRAIN_STATUS = 6553615;
 	var WRITE_STATUS = 270794767;
 	var WRITE_PRIMARY_AND_ACTIVE = 1310720;
 	var WRITE_ACTIVE_AND_WRITING = 67371008;
-	var WRITE_FINISHING_STATUS = 144965647;
-	var WRITE_BACKPRESSURE_STATUS = 146800654;
+	var WRITE_FINISHING_STATUS = 0x8a4000f;
+	var WRITE_BACKPRESSURE_STATUS = 0x8c0000e;
 	var WRITE_UPDATE_SYNC_STATUS = 35127311;
-	var WRITE_DROP_DATA = 142606350;
+	var WRITE_DROP_DATA = 0x880000e;
 	var asyncIterator = Symbol.asyncIterator || Symbol("asyncIterator");
 	var WritableState = class {
 		constructor(stream, { highWaterMark = 16384, map = null, mapWritable, byteLength, byteLengthWritable } = {}) {
@@ -65794,7 +65799,7 @@ var require_constants$1 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		S_IFLNK: 40960
 	};
 	try {
-		module.exports = __require("fs").constants || constants;
+		module.exports = (/* @__PURE__ */ __require())("fs").constants || constants;
 	} catch {
 		module.exports = constants;
 	}
@@ -66033,7 +66038,7 @@ var require_tar = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	* @license [MIT]{@link https://github.com/archiverjs/node-archiver/blob/master/LICENSE}
 	* @copyright (c) 2012-2014 Chris Talkington, contributors.
 	*/
-	var zlib = __require("zlib");
+	var zlib = (/* @__PURE__ */ __require())("zlib");
 	var engine = require_tar_stream();
 	var util = require_archiver_utils();
 	/**
@@ -66163,260 +66168,260 @@ var require_dist = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	}
 	var CRC_TABLE = new Int32Array([
 		0,
-		1996959894,
-		3993919788,
-		2567524794,
-		124634137,
-		1886057615,
-		3915621685,
-		2657392035,
-		249268274,
-		2044508324,
-		3772115230,
-		2547177864,
-		162941995,
-		2125561021,
-		3887607047,
-		2428444049,
+		0x77073096,
+		0xee0e612c,
+		0x990951ba,
+		0x76dc419,
+		0x706af48f,
+		0xe963a535,
+		0x9e6495a3,
+		0xedb8832,
+		0x79dcb8a4,
+		0xe0d5e91e,
+		0x97d2d988,
+		0x9b64c2b,
+		0x7eb17cbd,
+		0xe7b82d07,
+		0x90bf1d91,
 		498536548,
-		1789927666,
-		4089016648,
-		2227061214,
+		0x6ab020f2,
+		0xf3b97148,
+		0x84be41de,
 		450548861,
-		1843258603,
-		4107580753,
-		2211677639,
+		0x6ddde4eb,
+		0xf4d4b551,
+		0x83d385c7,
 		325883990,
-		1684777152,
-		4251122042,
-		2321926636,
+		0x646ba8c0,
+		0xfd62f97a,
+		0x8a65c9ec,
 		335633487,
-		1661365465,
-		4195302755,
-		2366115317,
+		0x63066cd9,
+		0xfa0f3d63,
+		0x8d080df5,
 		997073096,
-		1281953886,
-		3579855332,
-		2724688242,
-		1006888145,
-		1258607687,
-		3524101629,
-		2768942443,
+		0x4c69105e,
+		0xd56041e4,
+		0xa2677172,
+		0x3c03e4d1,
+		0x4b04d447,
+		0xd20d85fd,
+		0xa50ab56b,
 		901097722,
-		1119000684,
-		3686517206,
-		2898065728,
+		0x42b2986c,
+		0xdbbbc9d6,
+		0xacbcf940,
 		853044451,
-		1172266101,
-		3705015759,
-		2882616665,
+		0x45df5c75,
+		0xdcd60dcf,
+		0xabd13d59,
 		651767980,
-		1373503546,
-		3369554304,
-		3218104598,
+		0x51de003a,
+		0xc8d75180,
+		0xbfd06116,
 		565507253,
-		1454621731,
-		3485111705,
-		3099436303,
+		0x56b3c423,
+		0xcfba9599,
+		0xb8bda50f,
 		671266974,
-		1594198024,
-		3322730930,
-		2970347812,
+		0x5f058808,
+		0xc60cd9b2,
+		0xb10be924,
 		795835527,
-		1483230225,
-		3244367275,
-		3060149565,
-		1994146192,
+		0x58684c11,
+		0xc1611dab,
+		0xb6662d3d,
+		0x76dc4190,
 		31158534,
-		2563907772,
-		4023717930,
-		1907459465,
-		112637215,
-		2680153253,
-		3904427059,
-		2013776290,
-		251722036,
-		2517215374,
-		3775830040,
-		2137656763,
-		141376813,
-		2439277719,
-		3865271297,
-		1802195444,
+		0x98d220bc,
+		0xefd5102a,
+		0x71b18589,
+		0x6b6b51f,
+		0x9fbfe4a5,
+		0xe8b8d433,
+		0x7807c9a2,
+		0xf00f934,
+		0x9609a88e,
+		0xe10e9818,
+		0x7f6a0dbb,
+		0x86d3d2d,
+		0x91646c97,
+		0xe6635c01,
+		0x6b6b51f4,
 		476864866,
-		2238001368,
-		4066508878,
-		1812370925,
+		0x856530d8,
+		0xf262004e,
+		0x6c0695ed,
 		453092731,
-		2181625025,
-		4111451223,
-		1706088902,
+		0x8208f4c1,
+		0xf50fc457,
+		0x65b0d9c6,
 		314042704,
-		2344532202,
-		4240017532,
-		1658658271,
+		0x8bbeb8ea,
+		0xfcb9887c,
+		0x62dd1ddf,
 		366619977,
-		2362670323,
-		4224994405,
-		1303535960,
+		0x8cd37cf3,
+		0xfbd44c65,
+		0x4db26158,
 		984961486,
-		2747007092,
-		3569037538,
-		1256170817,
-		1037604311,
-		2765210733,
-		3554079995,
-		1131014506,
+		0xa3bc0074,
+		0xd4bb30e2,
+		0x4adfa541,
+		0x3dd895d7,
+		0xa4d1c46d,
+		0xd3d6f4fb,
+		0x4369e96a,
 		879679996,
-		2909243462,
-		3663771856,
-		1141124467,
+		0xad678846,
+		0xda60b8d0,
+		0x44042d73,
 		855842277,
-		2852801631,
-		3708648649,
-		1342533948,
+		0xaa0a4c5f,
+		0xdd0d7cc9,
+		0x5005713c,
 		654459306,
-		3188396048,
-		3373015174,
-		1466479909,
+		0xbe0b1010,
+		0xc90c2086,
+		0x5768b525,
 		544179635,
-		3110523913,
-		3462522015,
-		1591671054,
+		0xb966d409,
+		0xce61e49f,
+		0x5edef90e,
 		702138776,
-		2966460450,
-		3352799412,
-		1504918807,
+		0xb0d09822,
+		0xc7d7a8b4,
+		0x59b33d17,
 		783551873,
-		3082640443,
-		3233442989,
-		3988292384,
-		2596254646,
+		0xb7bd5c3b,
+		0xc0ba6cad,
+		0xedb88320,
+		0x9abfb3b6,
 		62317068,
-		1957810842,
-		3939845945,
-		2647816111,
+		0x74b1d29a,
+		0xead54739,
+		0x9dd277af,
 		81470997,
-		1943803523,
-		3814918930,
-		2489596804,
-		225274430,
-		2053790376,
-		3826175755,
-		2466906013,
-		167816743,
-		2097651377,
-		4027552580,
-		2265490386,
+		0x73dc1683,
+		0xe3630b12,
+		0x94643b84,
+		0xd6d6a3e,
+		0x7a6a5aa8,
+		0xe40ecf0b,
+		0x9309ff9d,
+		0xa00ae27,
+		0x7d079eb1,
+		0xf00f9344,
+		0x8708a3d2,
 		503444072,
-		1762050814,
-		4150417245,
-		2154129355,
+		0x6906c2fe,
+		0xf762575d,
+		0x806567cb,
 		426522225,
-		1852507879,
-		4275313526,
-		2312317920,
+		0x6e6b06e7,
+		0xfed41b76,
+		0x89d32be0,
 		282753626,
-		1742555852,
-		4189708143,
-		2394877945,
+		0x67dd4acc,
+		0xf9b9df6f,
+		0x8ebeeff9,
 		397917763,
-		1622183637,
-		3604390888,
-		2714866558,
+		0x60b08ed5,
+		0xd6d6a3e8,
+		0xa1d1937e,
 		953729732,
-		1340076626,
-		3518719985,
-		2797360999,
-		1068828381,
-		1219638859,
-		3624741850,
-		2936675148,
+		0x4fdff252,
+		0xd1bb67f1,
+		0xa6bc5767,
+		0x3fb506dd,
+		0x48b2364b,
+		0xd80d2bda,
+		0xaf0a1b4c,
 		906185462,
-		1090812512,
-		3747672003,
-		2825379669,
+		0x41047a60,
+		0xdf60efc3,
+		0xa867df55,
 		829329135,
-		1181335161,
-		3412177804,
-		3160834842,
+		0x4669be79,
+		0xcb61b38c,
+		0xbc66831a,
 		628085408,
-		1382605366,
-		3423369109,
-		3138078467,
+		0x5268e236,
+		0xcc0c7795,
+		0xbb0b4703,
 		570562233,
-		1426400815,
-		3317316542,
-		2998733608,
+		0x5505262f,
+		0xc5ba3bbe,
+		0xb2bd0b28,
 		733239954,
-		1555261956,
-		3268935591,
-		3050360625,
+		0x5cb36a04,
+		0xc2d7ffa7,
+		0xb5d0cf31,
 		752459403,
-		1541320221,
-		2607071920,
-		3965973030,
-		1969922972,
+		0x5bdeae1d,
+		0x9b64c2b0,
+		0xec63f226,
+		0x756aa39c,
 		40735498,
-		2617837225,
-		3943577151,
-		1913087877,
+		0x9c0906a9,
+		0xeb0e363f,
+		0x72076785,
 		83908371,
-		2512341634,
-		3803740692,
-		2075208622,
-		213261112,
-		2463272603,
-		3855990285,
-		2094854071,
-		198958881,
-		2262029012,
-		4057260610,
-		1759359992,
+		0x95bf4a82,
+		0xe2b87a14,
+		0x7bb12bae,
+		0xcb61b38,
+		0x92d28e9b,
+		0xe5d5be0d,
+		0x7cdcefb7,
+		0xbdbdf21,
+		0x86d3d2d4,
+		0xf1d4e242,
+		0x68ddb3f8,
 		534414190,
-		2176718541,
-		4139329115,
-		1873836001,
+		0x81be16cd,
+		0xf6b9265b,
+		0x6fb077e1,
 		414664567,
-		2282248934,
-		4279200368,
-		1711684554,
+		0x88085ae6,
+		0xff0f6a70,
+		0x66063bca,
 		285281116,
-		2405801727,
-		4167216745,
-		1634467795,
+		0x8f659eff,
+		0xf862ae69,
+		0x616bffd3,
 		376229701,
-		2685067896,
-		3608007406,
-		1308918612,
+		0xa00ae278,
+		0xd70dd2ee,
+		0x4e048354,
 		956543938,
-		2808555105,
-		3495958263,
-		1231636301,
-		1047427035,
-		2932959818,
-		3654703836,
-		1088359270,
+		0xa7672661,
+		0xd06016f7,
+		0x4969474d,
+		0x3e6e77db,
+		0xaed16a4a,
+		0xd9d65adc,
+		0x40df0b66,
 		936918e3,
-		2847714899,
-		3736837829,
-		1202900863,
+		0xa9bcae53,
+		0xdebb9ec5,
+		0x47b2cf7f,
 		817233897,
-		3183342108,
-		3401237130,
-		1404277552,
+		0xbdbdf21c,
+		0xcabac28a,
+		0x53b39330,
 		615818150,
-		3134207493,
-		3453421203,
-		1423857449,
+		0xbad03605,
+		0xcdd70693,
+		0x54de5729,
 		601450431,
-		3009837614,
-		3294710456,
-		1567103746,
+		0xb3667a2e,
+		0xc4614ab8,
+		0x5d681b02,
 		711928724,
-		3020668471,
-		3272380065,
-		1510334235,
+		0xb40bbe37,
+		0xc30c8ea1,
+		0x5a05df1b,
 		755167117
 	]);
 	function ensureBuffer(input) {
@@ -66457,7 +66462,7 @@ var require_json = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	* @license [MIT]{@link https://github.com/archiverjs/node-archiver/blob/master/LICENSE}
 	* @copyright (c) 2012-2014 Chris Talkington, contributors.
 	*/
-	var inherits = __require("util").inherits;
+	var inherits = (/* @__PURE__ */ __require())("util").inherits;
 	var Transform = require_ours().Transform;
 	var crc32 = require_dist();
 	var util = require_archiver_utils();
@@ -66639,8 +66644,8 @@ function createRawFileUploadStream(filePath) {
 		const bufferSize = getUploadChunkSize();
 		const uploadStream = new WaterMarkedUploadStream(bufferSize);
 		let sourcePath = filePath;
-		if ((yield fs$2.promises.lstat(filePath)).isSymbolicLink()) sourcePath = yield realpath(filePath);
-		const fileStream = fs$2.createReadStream(sourcePath, { highWaterMark: bufferSize });
+		if ((yield fs.promises.lstat(filePath)).isSymbolicLink()) sourcePath = yield realpath(filePath);
+		const fileStream = fs.createReadStream(sourcePath, { highWaterMark: bufferSize });
 		fileStream.on("error", (error$2) => {
 			error("An error has occurred while reading the file for upload");
 			error(String(error$2));
@@ -66816,7 +66821,7 @@ function uploadArtifact(name, files, rootDirectory, options) {
 		if (options === null || options === void 0 ? void 0 : options.skipArchive) {
 			if (files.length === 0) throw new FilesNotFoundError([]);
 			if (files.length > 1) throw new Error("skipArchive option is only supported when uploading a single file");
-			if (!fs$2.existsSync(files[0])) throw new FilesNotFoundError(files);
+			if (!fs.existsSync(files[0])) throw new FilesNotFoundError(files);
 			artifactFileName = path.basename(files[0]);
 			name = artifactFileName;
 		}
@@ -66874,10 +66879,10 @@ var Context = class {
 		var _a, _b, _c;
 		this.payload = {};
 		if (process.env.GITHUB_EVENT_PATH) {
-			if (existsSync(process.env.GITHUB_EVENT_PATH)) this.payload = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, { encoding: "utf8" }));
+			if (existsSync$1(process.env.GITHUB_EVENT_PATH)) this.payload = JSON.parse(readFileSync$1(process.env.GITHUB_EVENT_PATH, { encoding: "utf8" }));
 			else {
 				const path = process.env.GITHUB_EVENT_PATH;
-				process.stdout.write(`GITHUB_EVENT_PATH ${path} does not exist${EOL}`);
+				process.stdout.write(`GITHUB_EVENT_PATH ${path} does not exist${EOL$1}`);
 			}
 		}
 		this.eventName = process.env.GITHUB_EVENT_NAME;
@@ -66934,8 +66939,7 @@ var require_proxy = /* @__PURE__ */ __commonJSMin(((exports) => {
 	}
 	function checkBypass(reqUrl) {
 		if (!reqUrl.hostname) return false;
-		const reqHost = reqUrl.hostname;
-		if (isLoopbackAddress(reqHost)) return true;
+		if (isLoopbackAddress(reqUrl.hostname)) return true;
 		const noProxy = process.env["no_proxy"] || process.env["NO_PROXY"] || "";
 		if (!noProxy) return false;
 		let reqPort;
@@ -67039,8 +67043,8 @@ var import_lib = /* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((export
 	exports.HttpClient = exports.HttpClientResponse = exports.HttpClientError = exports.MediaTypes = exports.Headers = exports.HttpCodes = void 0;
 	exports.getProxyUrl = getProxyUrl;
 	exports.isHttps = isHttps;
-	var http = __importStar(__require("http"));
-	var https = __importStar(__require("https"));
+	var http = __importStar((/* @__PURE__ */ __require())("http"));
+	var https = __importStar((/* @__PURE__ */ __require())("https"));
 	var pm = __importStar(require_proxy());
 	var tunnel = __importStar(require_tunnel());
 	var undici_1 = require_undici();
@@ -68719,8 +68723,8 @@ function withCustomRequest(customRequest) {
 /* v8 ignore if -- @preserve */
 // node_modules/@octokit/auth-token/dist-bundle/index.js
 var b64url = "(?:[a-zA-Z0-9_-]+)";
-var sep$1 = "\\.";
-var jwtRE = new RegExp(`^${b64url}${sep$1}${b64url}${sep$1}${b64url}$`);
+var sep = "\\.";
+var jwtRE = new RegExp(`^${b64url}${sep}${b64url}${sep}${b64url}$`);
 var isJWT = jwtRE.test.bind(jwtRE);
 async function auth(token) {
 	const isApp = isJWT(token);
@@ -71175,7 +71179,7 @@ var require_set_function_length = /* @__PURE__ */ __commonJSMin(((exports, modul
 	/** @type {import('.')} */
 	module.exports = function setFunctionLength(fn, length) {
 		if (typeof fn !== "function") throw new $TypeError("`fn` is not a function");
-		if (typeof length !== "number" || length < 0 || length > 4294967295 || $floor(length) !== length) throw new $TypeError("`length` must be a positive 32-bit integer");
+		if (typeof length !== "number" || length < 0 || length > 0xffffffff || $floor(length) !== length) throw new $TypeError("`length` must be a positive 32-bit integer");
 		var loose = arguments.length > 2 && !!arguments[2];
 		var functionLengthIsConfigurable = true;
 		var functionLengthIsWritable = true;
@@ -71478,7 +71482,7 @@ var require_define_properties = /* @__PURE__ */ __commonJSMin(((exports, module)
 }));
 // node_modules/object-inspect/util.inspect.js
 var require_util_inspect = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	module.exports = __require("util").inspect;
+	module.exports = (/* @__PURE__ */ __require())("util").inspect;
 }));
 // node_modules/object-inspect/index.js
 var require_object_inspect = /* @__PURE__ */ __commonJSMin(((exports, module) => {
@@ -71516,7 +71520,7 @@ var require_object_inspect = /* @__PURE__ */ __commonJSMin(((exports, module) =>
 		return O.__proto__;
 	} : null);
 	function addNumericSeparator(num, str) {
-		if (num === Infinity || num === -Infinity || num !== num || num && num > -1e3 && num < 1e3 || $test.call(/e/, str)) return str;
+		if (num === 1e400 || num === -1e400 || num !== num || num && num > -1e3 && num < 1e3 || $test.call(/e/, str)) return str;
 		var sepRegex = /[0-9](?=(?:[0-9]{3})+(?![0-9]))/g;
 		if (typeof num === "number") {
 			var int = num < 0 ? -$floor(-num) : $floor(num);
@@ -71544,7 +71548,7 @@ var require_object_inspect = /* @__PURE__ */ __commonJSMin(((exports, module) =>
 	module.exports = function inspect_(obj, options, depth, seen) {
 		var opts = options || {};
 		if (has(opts, "quoteStyle") && !has(quotes, opts.quoteStyle)) throw new TypeError("option \"quoteStyle\" must be \"single\" or \"double\"");
-		if (has(opts, "maxStringLength") && (typeof opts.maxStringLength === "number" ? opts.maxStringLength < 0 && opts.maxStringLength !== Infinity : opts.maxStringLength !== null)) throw new TypeError("option \"maxStringLength\", if provided, must be a positive integer, Infinity, or `null`");
+		if (has(opts, "maxStringLength") && (typeof opts.maxStringLength === "number" ? opts.maxStringLength < 0 && opts.maxStringLength !== 1e400 : opts.maxStringLength !== null)) throw new TypeError("option \"maxStringLength\", if provided, must be a positive integer, Infinity, or `null`");
 		var customInspect = has(opts, "customInspect") ? opts.customInspect : true;
 		if (typeof customInspect !== "boolean" && customInspect !== "symbol") throw new TypeError("option \"customInspect\", if provided, must be `true`, `false`, or `'symbol'`");
 		if (has(opts, "indent") && opts.indent !== null && opts.indent !== "	" && !(parseInt(opts.indent, 10) === opts.indent && opts.indent > 0)) throw new TypeError("option \"indent\" must be \"\\t\", an integer > 0, or `null`");
@@ -71555,7 +71559,7 @@ var require_object_inspect = /* @__PURE__ */ __commonJSMin(((exports, module) =>
 		if (typeof obj === "boolean") return obj ? "true" : "false";
 		if (typeof obj === "string") return inspectString(obj, opts);
 		if (typeof obj === "number") {
-			if (obj === 0) return Infinity / obj > 0 ? "0" : "-0";
+			if (obj === 0) return 1e400 / obj > 0 ? "0" : "-0";
 			var str = String(obj);
 			return numericSeparator ? addNumericSeparator(obj, str) : str;
 		}
@@ -71891,7 +71895,7 @@ var require_isFinite = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var $isNaN = require_isNaN$1();
 	/** @type {import('./isFinite')} */
 	module.exports = function isFinite(x) {
-		return (typeof x === "number" || typeof x === "bigint") && !$isNaN(x) && x !== Infinity && x !== -Infinity;
+		return (typeof x === "number" || typeof x === "bigint") && !$isNaN(x) && x !== 1e400 && x !== -1e400;
 	};
 }));
 // node_modules/math-intrinsics/isInteger.js
@@ -72025,7 +72029,7 @@ var require_bytesAsFloat16 = /* @__PURE__ */ __commonJSMin(((exports, module) =>
 		var exponent = (bits & 31744) >> 10;
 		var mantissa = bits & 1023;
 		if (exponent === 0 && mantissa === 0) return sign === 1 ? 0 : -0;
-		if (exponent === 31 && mantissa === 0) return sign === 1 ? Infinity : -Infinity;
+		if (exponent === 31 && mantissa === 0) return sign === 1 ? 1e400 : -1e400;
 		if (exponent === 31 && mantissa !== 0) return NaN;
 		exponent -= 15;
 		if (exponent === -15) return sign * mantissa * $pow(2, -24);
@@ -72040,7 +72044,7 @@ var require_bytesAsFloat32 = /* @__PURE__ */ __commonJSMin(((exports, module) =>
 		var exponent = (rawBytes[3] & 127) << 1 | rawBytes[2] >> 7;
 		var mantissa = (rawBytes[2] & 127) << 16 | rawBytes[1] << 8 | rawBytes[0];
 		if (exponent === 0 && mantissa === 0) return sign === 1 ? 0 : -0;
-		if (exponent === 255 && mantissa === 0) return sign === 1 ? Infinity : -Infinity;
+		if (exponent === 255 && mantissa === 0) return sign === 1 ? 1e400 : -1e400;
 		if (exponent === 255 && mantissa !== 0) return NaN;
 		exponent -= 127;
 		if (exponent === -127) return sign * mantissa * $pow(2, -149);
@@ -72053,13 +72057,13 @@ var require_bytesAsFloat64 = /* @__PURE__ */ __commonJSMin(((exports, module) =>
 	module.exports = function bytesAsFloat64(rawBytes) {
 		var sign = rawBytes[7] & 128 ? -1 : 1;
 		var exponent = (rawBytes[7] & 127) << 4 | (rawBytes[6] & 240) >> 4;
-		var mantissa = (rawBytes[6] & 15) * 281474976710656 + rawBytes[5] * 1099511627776 + rawBytes[4] * 4294967296 + rawBytes[3] * 16777216 + rawBytes[2] * 65536 + rawBytes[1] * 256 + rawBytes[0];
+		var mantissa = (rawBytes[6] & 15) * 0x1000000000000 + rawBytes[5] * 0x10000000000 + rawBytes[4] * 4294967296 + rawBytes[3] * 16777216 + rawBytes[2] * 65536 + rawBytes[1] * 256 + rawBytes[0];
 		if (exponent === 0 && mantissa === 0) return sign * 0;
 		if (exponent === 2047 && mantissa !== 0) return NaN;
-		if (exponent === 2047 && mantissa === 0) return sign * Infinity;
+		if (exponent === 2047 && mantissa === 0) return sign * 1e400;
 		exponent -= 1023;
 		if (exponent === -1023) return sign * mantissa * 5e-324;
-		return sign * (1 + mantissa / 4503599627370496) * $pow(2, exponent);
+		return sign * (1 + mantissa / 0x10000000000000) * $pow(2, exponent);
 	};
 }));
 // node_modules/es-abstract/helpers/bytesAsInteger.js
@@ -72809,7 +72813,7 @@ var require_ToInt32 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var ToNumber = require_ToNumber();
 	var truncate = require_truncate$1();
 	var isFinite = require_isFinite();
-	var two31 = 2147483648;
+	var two31 = 0x80000000;
 	var two32 = 4294967296;
 	module.exports = function ToInt32(argument) {
 		var number = ToNumber(argument);
@@ -72902,7 +72906,7 @@ var require_ToUint8Clamp = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 var require_isNegativeZero = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	/** @type {import('./isNegativeZero')} */
 	module.exports = function isNegativeZero(x) {
-		return x === 0 && 1 / x === -Infinity;
+		return x === 0 && 1 / x === -1e400;
 	};
 }));
 // node_modules/es-abstract/helpers/valueToFloat16Bytes.js
@@ -73194,8 +73198,7 @@ var require_NumericToRawBytes = /* @__PURE__ */ __commonJSMin(((exports, module)
 		else if (type === "FLOAT32") return valueToFloat32Bytes(value, isLittleEndian);
 		else if (type === "FLOAT64") return valueToFloat64Bytes(value, isLittleEndian);
 		var n = tableTAO.size["$" + type];
-		var convOp = TypeToAO["$" + type];
-		return integerToNBytes(convOp(value), n, isLittleEndian);
+		return integerToNBytes((0, TypeToAO["$" + type])(value), n, isLittleEndian);
 	};
 }));
 // node_modules/es-abstract/helpers/forEach.js
@@ -73841,8 +73844,7 @@ var require_is_document_all = /* @__PURE__ */ __commonJSMin(((exports, module) =
 		return false;
 	};
 	if (typeof document === "object") {
-		var all = document.all;
-		if (toStr(all) === toStr(document.all)) isDDA = (function isDocumentDotAll(value) {
+		if (toStr(document.all) === toStr(document.all)) isDDA = (function isDocumentDotAll(value) {
 			if ((isIE68 || !value) && (typeof value === "undefined" || typeof value === "object")) try {
 				var str = toStr(value);
 				return (str === ddaClass || str === objectClass) && value("") == null;
@@ -74379,12 +74381,12 @@ var require_implementation = /* @__PURE__ */ __commonJSMin(((exports, module) =>
 		var len = O.length;
 		var relativeStart = ToIntegerOrInfinity(start);
 		var k;
-		if (relativeStart === -Infinity) k = 0;
+		if (relativeStart === -1e400) k = 0;
 		else if (relativeStart < 0) k = max(len + relativeStart, 0);
 		else k = min(relativeStart, len);
 		var relativeEnd = typeof end === "undefined" ? len : ToIntegerOrInfinity(end);
 		var final;
-		if (relativeEnd === -Infinity) final = 0;
+		if (relativeEnd === -1e400) final = 0;
 		else if (relativeEnd < 0) final = max(len + relativeEnd, 0);
 		else final = min(relativeEnd, len);
 		var count = max(final - k, 0);
@@ -74526,7 +74528,7 @@ var require_traverse = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		var desc = gopd(object, key);
 		return !desc || !desc.writable;
 	}
-	var maxArrayLength = 4294967295;
+	var maxArrayLength = 0xffffffff;
 	function isIndex(key) {
 		if (typeof key === "symbol") return false;
 		var index = Number(key);
@@ -74900,7 +74902,7 @@ var require_traverse = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 // node_modules/chainsaw/index.js
 var require_chainsaw = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var Traverse = require_traverse();
-	var EventEmitter = __require("events").EventEmitter;
+	var EventEmitter = (/* @__PURE__ */ __require())("events").EventEmitter;
 	module.exports = Chainsaw;
 	function Chainsaw(builder) {
 		var saw = Chainsaw.saw(builder, {});
@@ -75210,10 +75212,10 @@ var require_vars = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 // node_modules/binary/index.js
 var require_binary = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var Chainsaw = require_chainsaw();
-	var EventEmitter = __require("events").EventEmitter;
+	var EventEmitter = (/* @__PURE__ */ __require())("events").EventEmitter;
 	var Buffers = require_buffers();
 	var Vars = require_vars();
-	var Stream = __require("stream").Stream;
+	var Stream = (/* @__PURE__ */ __require())("stream").Stream;
 	exports = module.exports = function(bufOrEm, eventName) {
 		if (Buffer.isBuffer(bufOrEm)) return exports.parse(bufOrEm);
 		var s = exports.stream();
@@ -75488,8 +75490,8 @@ var require_binary = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 // node_modules/unzip-stream/lib/matcher-stream.js
 var require_matcher_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var Transform = __require("stream").Transform;
-	var util = __require("util");
+	var Transform = (/* @__PURE__ */ __require())("stream").Transform;
+	var util = (/* @__PURE__ */ __require())("util");
 	function MatcherStream(patternDesc, matchFn) {
 		if (!(this instanceof MatcherStream)) return new MatcherStream();
 		Transform.call(this);
@@ -75555,8 +75557,8 @@ var require_matcher_stream = /* @__PURE__ */ __commonJSMin(((exports, module) =>
 }));
 // node_modules/unzip-stream/lib/entry.js
 var require_entry = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var stream = __require("stream");
-	var inherits = __require("util").inherits;
+	var stream = (/* @__PURE__ */ __require())("stream");
+	var inherits = (/* @__PURE__ */ __require())("util").inherits;
 	function Entry() {
 		if (!(this instanceof Entry)) return new Entry();
 		stream.PassThrough.call(this);
@@ -75575,9 +75577,9 @@ var require_entry = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 // node_modules/unzip-stream/lib/unzip-stream.js
 var require_unzip_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var binary = require_binary();
-	var stream = __require("stream");
-	var util = __require("util");
-	var zlib = __require("zlib");
+	var stream = (/* @__PURE__ */ __require())("stream");
+	var util = (/* @__PURE__ */ __require())("util");
+	var zlib = (/* @__PURE__ */ __require())("zlib");
 	var MatcherStream = require_matcher_stream();
 	var Entry = require_entry();
 	var states = {
@@ -75600,11 +75602,11 @@ var require_unzip_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	};
 	var FOUR_GIGS = 4294967296;
 	var SIG_LOCAL_FILE_HEADER = 67324752;
-	var SIG_DATA_DESCRIPTOR = 134695760;
+	var SIG_DATA_DESCRIPTOR = 0x8074b50;
 	var SIG_CDIR_RECORD = 33639248;
-	var SIG_CDIR64_RECORD_END = 101075792;
-	var SIG_CDIR64_LOCATOR_END = 117853008;
-	var SIG_CDIR_RECORD_END = 101010256;
+	var SIG_CDIR64_RECORD_END = 0x6064b50;
+	var SIG_CDIR64_LOCATOR_END = 0x7064b50;
+	var SIG_CDIR_RECORD_END = 0x6054b50;
 	function UnzipStream(options) {
 		if (!(this instanceof UnzipStream)) return new UnzipStream(options);
 		stream.Transform.call(this);
@@ -75724,8 +75726,8 @@ var require_unzip_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 				var extra = this._readExtraFields(extraDataBuffer);
 				if (extra && extra.parsed) {
 					if (extra.parsed.path && !isUtf8) entry.path = extra.parsed.path;
-					if (Number.isFinite(extra.parsed.uncompressedSize) && this.parsedEntity.uncompressedSize === 4294967295) this.parsedEntity.uncompressedSize = extra.parsed.uncompressedSize;
-					if (Number.isFinite(extra.parsed.compressedSize) && this.parsedEntity.compressedSize === 4294967295) this.parsedEntity.compressedSize = extra.parsed.compressedSize;
+					if (Number.isFinite(extra.parsed.uncompressedSize) && this.parsedEntity.uncompressedSize === 0xffffffff) this.parsedEntity.uncompressedSize = extra.parsed.uncompressedSize;
+					if (Number.isFinite(extra.parsed.compressedSize) && this.parsedEntity.compressedSize === 0xffffffff) this.parsedEntity.compressedSize = extra.parsed.compressedSize;
 				}
 				this.parsedEntity.extra = extra.parsed || {};
 				if (this.options.debug) {
@@ -76083,8 +76085,8 @@ var require_unzip_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 // node_modules/unzip-stream/lib/parser-stream.js
 var require_parser_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var Transform = __require("stream").Transform;
-	var util = __require("util");
+	var Transform = (/* @__PURE__ */ __require())("stream").Transform;
+	var util = (/* @__PURE__ */ __require())("util");
 	var UnzipStream = require_unzip_stream();
 	function ParserStream(opts) {
 		if (!(this instanceof ParserStream)) return new ParserStream(opts);
@@ -76129,8 +76131,8 @@ var require_parser_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => 
 }));
 // node_modules/mkdirp/index.js
 var require_mkdirp = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var path = __require("path");
-	var fs = __require("fs");
+	var path = (/* @__PURE__ */ __require())("path");
+	var fs = (/* @__PURE__ */ __require())("fs");
 	var _0777 = parseInt("0777", 8);
 	module.exports = mkdirP.mkdirp = mkdirP.mkdirP = mkdirP;
 	function mkdirP(p, opts, f, made) {
@@ -76198,11 +76200,11 @@ var require_mkdirp = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 // node_modules/unzip-stream/lib/extract.js
 var require_extract = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-	var fs = __require("fs");
-	var path = __require("path");
-	var util = __require("util");
+	var fs = (/* @__PURE__ */ __require())("fs");
+	var path = (/* @__PURE__ */ __require())("path");
+	var util = (/* @__PURE__ */ __require())("util");
 	var mkdirp = require_mkdirp();
-	var Transform = __require("stream").Transform;
+	var Transform = (/* @__PURE__ */ __require())("stream").Transform;
 	var UnzipStream = require_unzip_stream();
 	function Extract(opts) {
 		if (!(this instanceof Extract)) return new Extract(opts);
@@ -76314,7 +76316,7 @@ var scrubQueryParameters = (url) => {
 function exists(path) {
 	return __awaiter$7(this, void 0, void 0, function* () {
 		try {
-			yield fs$1.access(path);
+			yield fs$2.access(path);
 			return true;
 		} catch (error) {
 			if (error.code === "ENOENT") return false;
@@ -76383,7 +76385,7 @@ function streamExtractExternal(url_1, directory_1) {
 			if (isZip && !skipDecompress) passThrough.pipe(import_unzip.Extract({ path: directory })).on("close", onClose).on("error", onError);
 			else {
 				const filePath = path.join(directory, fileName);
-				const writeStream = fs$2.createWriteStream(filePath);
+				const writeStream = fs.createWriteStream(filePath);
 				info(`Downloading raw file (non-zip) to: ${filePath}`);
 				passThrough.pipe(writeStream).on("close", onClose).on("error", onError);
 			}
@@ -76472,7 +76474,7 @@ function resolveOrCreateDirectory() {
 	return __awaiter$7(this, arguments, void 0, function* (downloadPath = getGitHubWorkspaceDir()) {
 		if (!(yield exists(downloadPath))) {
 			debug$3(`Artifact destination folder does not exist, creating: ${downloadPath}`);
-			yield fs$1.mkdir(downloadPath, { recursive: true });
+			yield fs$2.mkdir(downloadPath, { recursive: true });
 		} else debug$3(`Artifact destination folder already exists: ${downloadPath}`);
 		return downloadPath;
 	});
@@ -76518,6 +76520,7 @@ function requestLog(octokit) {
 requestLog.VERSION = VERSION$2;
 // node_modules/@octokit/plugin-retry/dist-bundle/index.js
 var import_light = /* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
+	var define;
 	/**
 	* This file contains the Bottleneck library (MIT), compiled to ES2017, and without Clustering support.
 	* https://github.com/SGrondin/bottleneck
@@ -78387,7 +78390,7 @@ async function scannerServer(scanner, args, options, dump) {
 			}
 		});
 		if (exitCode !== 0) throw new ToolFailure(`The Sonar scanner failed with exit code ${exitCode} when asked which server it uses`, errors.end());
-		let host = existsSync$1(dump) ? parseProperties(readFileSync$1(dump, "utf8")).get("sonar.host.url") : void 0;
+		let host = existsSync(dump) ? parseProperties(readFileSync(dump, "utf8")).get("sonar.host.url") : void 0;
 		if (!host) throw new Error("The Sonar scanner didn't name its server in simulation mode, so the action can't tell which languages to turn off");
 		while (host.endsWith("/")) host = host.slice(0, -1);
 		return host;
@@ -78771,11 +78774,11 @@ function recordLink(walk, link) {
 			path: posix(relative(walk.workspace, link)),
 			target: posix(target)
 		});
-		if (!target.split(sep).includes("node_modules")) walk.packages.push(join(walk.realWorkspace, target, "node_modules"));
+		if (!target.split(sep$2).includes("node_modules")) walk.packages.push(join(walk.realWorkspace, target, "node_modules"));
 	}
 }
 function posix(path) {
-	return path.split(sep).join("/");
+	return path.split(sep$2).join("/");
 }
 function linkTarget(link, realWorkspace) {
 	try {
@@ -78795,7 +78798,7 @@ function locate(path, roots) {
 	}
 }
 function token(root, rel) {
-	return rel === "" ? `{${root}}` : `{${root}}/${rel.split(sep).join("/")}`;
+	return rel === "" ? `{${root}}` : `{${root}}/${rel.split(sep$2).join("/")}`;
 }
 function filesUnder(directory) {
 	return readdirSync(directory, {
@@ -78810,7 +78813,7 @@ function stagePaths(key, bareKey, value, base, roots, leftOut) {
 	const located = [];
 	for (const entry of expanded) {
 		const path = resolve$1(base, entry);
-		if (isShipped && !existsSync$1(path)) continue;
+		if (isShipped && !existsSync(path)) continue;
 		const where = locate(path, roots);
 		if (!where) {
 			leftOut.push({
@@ -78833,7 +78836,7 @@ function implicitReports(base, roots) {
 	const located = [];
 	for (const report of IMPLICIT_REPORTS) {
 		const path = join(base, report);
-		const where = existsSync$1(path) && locate(path, roots);
+		const where = existsSync(path) && locate(path, roots);
 		if (where) located.push(where);
 	}
 	return located;
@@ -78890,7 +78893,7 @@ function inside(root, path) {
 	return rel.startsWith("..") || isAbsolute(rel) ? void 0 : resolved;
 }
 function isWithin(path, root) {
-	return path === root || path.startsWith(root + sep);
+	return path === root || path.startsWith(root + sep$2);
 }
 function mapPlaceholder(entry, workspace, home) {
 	if (entry === "{workspace}") return workspace;
@@ -78987,7 +78990,7 @@ function moduleBases(kept, tree, places) {
 	for (const prefix of tree.prefixes) {
 		const base = kept.get(tree.keyOf(prefix, "sonar.projectBaseDir") ?? "");
 		const mapped = base === void 0 && prefix === "" ? places.workspace : base && mapPlaceholder(base, places.workspace, places.home);
-		if (!mapped || mapped.includes(",") || WILDCARD.test(mapped) || REREAD_PATH.test(mapped) || !existsSync$1(mapped) || !isWithin(realPath(mapped), places.realWorkspace) || relative(places.realWorkspace, realPath(mapped)).split(sep).some(isGitDirectory)) {
+		if (!mapped || mapped.includes(",") || WILDCARD.test(mapped) || REREAD_PATH.test(mapped) || !existsSync(mapped) || !isWithin(realPath(mapped), places.realWorkspace) || relative(places.realWorkspace, realPath(mapped)).split(sep$2).some(isGitDirectory)) {
 			const subject = prefix ? `module ${prefix.slice(0, -1)}` : "the project";
 			throw new Error(`The artifact gives ${subject} no base directory in the checkout`);
 		}
@@ -79021,7 +79024,7 @@ function acceptedPath(entry, bareKey, base, places) {
 	const path = mapEntry(entry, base, places.workspace, places.home);
 	if (!path || WILDCARD.test(path) || REREAD_PATH.test(path)) return void 0;
 	const shipped = isShippedPath(bareKey);
-	if (!existsSync$1(path) && !shipped && !OUTPUT_PATH_KEYS.has(bareKey)) return void 0;
+	if (!existsSync(path) && !shipped && !OUTPUT_PATH_KEYS.has(bareKey)) return void 0;
 	const real = realLocation(path);
 	return real !== void 0 && (isWithin(real, places.realWorkspace) || shipped && isWithin(real, places.realHome)) ? path : void 0;
 }
@@ -79052,7 +79055,7 @@ function isGitDirectory(segment) {
 	return /^(?:\.git|git~\d+)$/i.test(segment.slice(0, end));
 }
 function isPackageTypeFile(rel) {
-	return rel.split(sep).includes("node_modules") && isTypeInformation(basename(rel));
+	return rel.split(sep$2).includes("node_modules") && isTypeInformation(basename(rel));
 }
 function mayJoinSources(rel, real, reports) {
 	return reports.includes(real) || isPackageTypeFile(rel);
@@ -79066,7 +79069,7 @@ function identity(path, followLinks = false) {
 }
 function insideAny(workspace, rel, roots) {
 	let directory = workspace;
-	const segments = dirname(rel).split(sep).filter((segment) => segment !== ".");
+	const segments = dirname(rel).split(sep$2).filter((segment) => segment !== ".");
 	for (let i = 0;; i++) {
 		const id = identity(directory, i === 0);
 		if (id === void 0) return false;
@@ -79078,14 +79081,14 @@ function insideAny(workspace, rel, roots) {
 }
 function unpackFile(source, rel, workspace, protectedRoots, reports) {
 	const target = join(workspace, rel);
-	if (rel.split(sep).some(isGitDirectory)) return "inside .git";
+	if (rel.split(sep$2).some(isGitDirectory)) return "inside .git";
 	if (basename(rel).toLowerCase() === "sonar-project.properties") return "the scanner would read it as settings";
 	const real = join(realPath(workspace), rel);
 	if (insideAny(workspace, rel, protectedRoots) && !mayJoinSources(rel, real, reports)) return "inside the sources";
-	const refused = makeDirectories(workspace, dirname(rel).split(sep).filter((s) => s !== "."));
+	const refused = makeDirectories(workspace, dirname(rel).split(sep$2).filter((s) => s !== "."));
 	if (refused) return refused;
 	if (lstatSync(target, { throwIfNoEntry: false })) return isPackageTypeFile(rel) ? void 0 : "it already exists in the checkout";
-	copyFileSync(source, target, constants$1.COPYFILE_EXCL);
+	copyFileSync(source, target, constants.COPYFILE_EXCL);
 }
 function makeDirectories(workspace, segments) {
 	let directory = workspace;
@@ -79098,7 +79101,7 @@ function makeDirectories(workspace, segments) {
 }
 function unpackWorkspace(from, workspace, protectedRoots, reports = []) {
 	const leftOut = [];
-	if (!existsSync$1(from)) return leftOut;
+	if (!existsSync(from)) return leftOut;
 	const roots = new Set(protectedRoots.map((root) => identity(root, true)).filter((id) => id !== void 0));
 	for (const source of walk(from)) {
 		if (!lstatSync(source).isFile()) continue;
@@ -79179,9 +79182,9 @@ function recreateLink(workspace, realWorkspace, path, target) {
 	if (!at.slice(0, -1).includes("node_modules")) return "it is not in a node_modules directory";
 	if (at.some((segment) => segment.toLowerCase() === "sonar-project.properties")) return "it makes a sonar-project.properties";
 	const destination = join(workspace, ...to);
-	const real = existsSync$1(destination) ? realPath(destination) : void 0;
+	const real = existsSync(destination) ? realPath(destination) : void 0;
 	const directory = real === void 0 ? void 0 : identity(real);
-	if (real === void 0 || directory === void 0 || real === realWorkspace || !isWithin(real, realWorkspace) || relative(realWorkspace, real).split(sep).some(isGitDirectory) || insideAny(workspace, join(...at), /* @__PURE__ */ new Set([directory]))) return "it does not lead to a directory in the checkout";
+	if (real === void 0 || directory === void 0 || real === realWorkspace || !isWithin(real, realWorkspace) || relative(realWorkspace, real).split(sep$2).some(isGitDirectory) || insideAny(workspace, join(...at), /* @__PURE__ */ new Set([directory]))) return "it does not lead to a directory in the checkout";
 	const refused = makeDirectories(workspace, at.slice(0, -1));
 	if (refused) return refused;
 	const location = join(workspace, ...at);
@@ -79190,7 +79193,7 @@ function recreateLink(workspace, realWorkspace, path, target) {
 	else symlinkSync(relative(join(realWorkspace, ...at.slice(0, -1)), real), location, "dir");
 }
 function removeProjectSettings(workspace) {
-	const directories = entriesUnder(workspace).filter((entry) => entry.isDirectory()).map((entry) => join(entry.parentPath, entry.name)).filter((directory) => !relative(workspace, directory).split(sep).some(isGitDirectory));
+	const directories = entriesUnder(workspace).filter((entry) => entry.isDirectory()).map((entry) => join(entry.parentPath, entry.name)).filter((directory) => !relative(workspace, directory).split(sep$2).some(isGitDirectory));
 	for (const directory of [workspace, ...directories]) rmSync(join(directory, "sonar-project.properties"), {
 		force: true,
 		recursive: true
@@ -79233,7 +79236,7 @@ var GRADLE_BUILD_FILES = [
 ];
 function isExecutable(path) {
 	try {
-		accessSync(path, constants$1.X_OK);
+		accessSync(path, constants.X_OK);
 		return true;
 	} catch {
 		return false;
@@ -79252,7 +79255,7 @@ function detectBuildTool(directory, requested = "auto") {
 		prefix: ["--yes", "@sonar/scan"]
 	};
 	const wrapper = name === "maven" ? "mvnw" : "gradlew";
-	if (!existsSync$1(join(directory, wrapper))) return {
+	if (!existsSync(join(directory, wrapper))) return {
 		name,
 		executable: name === "maven" ? "mvn" : "gradle",
 		prefix: []
@@ -79272,13 +79275,13 @@ function checked(requested) {
 	throw new Error(`Unknown build tool '${requested}', expected one of: auto, maven, gradle, npm, scanner`);
 }
 function detectName(directory) {
-	const maven = existsSync$1(join(directory, "pom.xml"));
-	const gradle = GRADLE_BUILD_FILES.some((file) => existsSync$1(join(directory, file)));
+	const maven = existsSync(join(directory, "pom.xml"));
+	const gradle = GRADLE_BUILD_FILES.some((file) => existsSync(join(directory, file)));
 	if (maven && gradle) throw new Error(`Both Maven and Gradle build files found in '${directory}', set the build-tool input`);
 	if (maven) return "maven";
 	if (gradle) return "gradle";
-	if (existsSync$1(join(directory, "package.json"))) return "npm";
-	if (existsSync$1(join(directory, "sonar-project.properties"))) return "scanner";
+	if (existsSync(join(directory, "package.json"))) return "npm";
+	if (existsSync(join(directory, "sonar-project.properties"))) return "scanner";
 	throw new Error(`No Maven or Gradle build, package.json or sonar-project.properties found in '${directory}', set the working-directory input`);
 }
 // src/direct.ts
@@ -79344,7 +79347,7 @@ var require_constants = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		MAX_SAFE_COMPONENT_LENGTH: 16,
 		MAX_SAFE_BUILD_LENGTH: 250,
 		MAX_SAFE_INTEGER: Number.MAX_SAFE_INTEGER || 
-		/* istanbul ignore next */ 9007199254740991,
+		/* istanbul ignore next */ 0x1fffffffffffff,
 		WHITESPACE_CHARACTERS: [
 			"	",
 			"\n",
@@ -79915,8 +79918,7 @@ var require_coerce = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 			coerceRtlRegex.lastIndex = -1;
 		}
 		if (match === null) return null;
-		const major = match[2];
-		return parse(`${major}.${match[3] || "0"}.${match[4] || "0"}${options.includePrerelease && match[5] ? `-${match[5]}` : ""}${options.includePrerelease && match[6] ? `+${match[6]}` : ""}`, options);
+		return parse(`${match[2]}.${match[3] || "0"}.${match[4] || "0"}${options.includePrerelease && match[5] ? `-${match[5]}` : ""}${options.includePrerelease && match[6] ? `+${match[6]}` : ""}`, options);
 	};
 	module.exports = coerce;
 }));
@@ -81177,7 +81179,7 @@ function downloadTool(url, dest, auth, headers) {
 }
 function downloadToolAttempt(url, dest, auth, headers) {
 	return __awaiter(this, void 0, void 0, function* () {
-		if (fs$2.existsSync(dest)) throw new Error(`Destination file path ${dest} already exists`);
+		if (fs.existsSync(dest)) throw new Error(`Destination file path ${dest} already exists`);
 		const http = new HttpClient(userAgent, [], { allowRetries: false });
 		if (auth) {
 			debug$3("set auth");
@@ -81190,11 +81192,11 @@ function downloadToolAttempt(url, dest, auth, headers) {
 			debug$3(`Failed to download from "${url}". Code(${response.message.statusCode}) Message(${response.message.statusMessage})`);
 			throw err;
 		}
-		const pipeline = util$2.promisify(stream.pipeline);
+		const pipeline = util$1.promisify(stream.pipeline);
 		const readStream = _getGlobal("TEST_DOWNLOAD_TOOL_RESPONSE_MESSAGE_FACTORY", () => response.message)();
 		let succeeded = false;
 		try {
-			yield pipeline(readStream, fs$2.createWriteStream(dest));
+			yield pipeline(readStream, fs.createWriteStream(dest));
 			debug$3("download complete");
 			succeeded = true;
 			return dest;
@@ -82033,7 +82035,7 @@ function overwrite(input, clone) {
 * @param {ReadableStream|Uint8array|String} input
 * @returns {ReadableStream|Uint8array|String} clone
 */
-function slice(input, begin = 0, end = Infinity) {
+function slice(input, begin = 0, end = 1e400) {
 	if (isArrayStream(input)) throw new Error("Not implemented");
 	if (isStream(input)) {
 		if (begin >= 0 && end >= 0) {
@@ -82073,7 +82075,7 @@ function slice(input, begin = 0, end = Infinity) {
 				}
 			}, { highWaterMark: 0 });
 		}
-		if (begin < 0 && (end < 0 || end === Infinity)) {
+		if (begin < 0 && (end < 0 || end === 1e400)) {
 			let lastBytes = [];
 			return transform(input, (value) => {
 				if (value.length >= -begin) lastBytes = [value];
@@ -82095,7 +82097,7 @@ function slice(input, begin = 0, end = Infinity) {
 		return fromAsync(async () => slice(await readToEnd(input), begin, end));
 	}
 	if (input[externalBuffer]) input = concat(input[externalBuffer].concat([input]));
-	if (isUint8Array(input)) return input.subarray(begin, end === Infinity ? input.length : end);
+	if (isUint8Array(input)) return input.subarray(begin, end === 1e400 ? input.length : end);
 	return input.slice(begin, end);
 }
 /**
@@ -82867,7 +82869,7 @@ var config = {
 	* @memberof module:config
 	* @property {Integer} maxDecompressedMessageSize
 	*/
-	maxDecompressedMessageSize: Infinity,
+	maxDecompressedMessageSize: 1e400,
 	/**
 	* Contains notatations that are considered "known". Known notations do not trigger
 	* validation error when the notation is marked as critical.
@@ -82930,7 +82932,7 @@ var debugMode = (() => {
 	} catch {}
 	return false;
 })();
-var util$1 = {
+var util = {
 	isString: function(data) {
 		return typeof data === "string" || data instanceof String;
 	},
@@ -82975,15 +82977,15 @@ var util$1 = {
 		return b;
 	},
 	readDate: function(bytes) {
-		const n = util$1.readNumber(bytes);
+		const n = util.readNumber(bytes);
 		return /* @__PURE__ */ new Date(n * 1e3);
 	},
 	writeDate: function(time) {
 		const numeric = Math.floor(time.getTime() / 1e3);
-		return util$1.writeNumber(numeric, 4);
+		return util.writeNumber(numeric, 4);
 	},
 	normalizeDate: function(time = Date.now()) {
-		return time === null || time === Infinity ? time : /* @__PURE__ */ new Date(Math.floor(+time / 1e3) * 1e3);
+		return time === null || time === 1e400 ? time : /* @__PURE__ */ new Date(Math.floor(+time / 1e3) * 1e3);
 	},
 	/**
 	* Read one MPI from bytes in input
@@ -82992,7 +82994,7 @@ var util$1 = {
 	*/
 	readMPI: function(bytes) {
 		const bytelen = (bytes[0] << 8 | bytes[1]) + 7 >>> 3;
-		return util$1.readExactSubarray(bytes, 2, 2 + bytelen);
+		return util.readExactSubarray(bytes, 2, 2 + bytelen);
 	},
 	/**
 	* Read exactly `end - start` bytes from input.
@@ -83024,11 +83026,11 @@ var util$1 = {
 	* @returns {Uint8Array} MPI-formatted Uint8Array.
 	*/
 	uint8ArrayToMPI: function(bin) {
-		const bitSize = util$1.uint8ArrayBitLength(bin);
+		const bitSize = util.uint8ArrayBitLength(bin);
 		if (bitSize === 0) throw new Error("Zero MPI");
 		const stripped = bin.subarray(bin.length - Math.ceil(bitSize / 8));
 		const prefix = new Uint8Array([(bitSize & 65280) >> 8, bitSize & 255]);
-		return util$1.concatUint8Array([prefix, stripped]);
+		return util.concatUint8Array([prefix, stripped]);
 	},
 	/**
 	* Return bit length of the input data
@@ -83040,7 +83042,7 @@ var util$1 = {
 		for (; i < bin.length; i++) if (bin[i] !== 0) break;
 		if (i === bin.length) return 0;
 		const stripped = bin.subarray(i);
-		return (stripped.length - 1) * 8 + util$1.nbits(stripped[0]);
+		return (stripped.length - 1) * 8 + util.nbits(stripped[0]);
 	},
 	/**
 	* Convert a hex string to an array of 8-bit integers
@@ -83072,7 +83074,7 @@ var util$1 = {
 	*/
 	stringToUint8Array: function(str) {
 		return transform(str, (str) => {
-			if (!util$1.isString(str)) throw new Error("stringToUint8Array: Data must be in the form of a string");
+			if (!util.isString(str)) throw new Error("stringToUint8Array: Data must be in the form of a string");
 			const result = new Uint8Array(str.length);
 			for (let i = 0; i < str.length; i++) result[i] = str.charCodeAt(i);
 			return result;
@@ -83135,7 +83137,7 @@ var util$1 = {
 	* @returns {Boolean} Equality.
 	*/
 	equalsUint8Array: function(array1, array2) {
-		if (!util$1.isUint8Array(array1) || !util$1.isUint8Array(array2)) throw new Error("Data must be in the form of a Uint8Array");
+		if (!util.isUint8Array(array1) || !util.isUint8Array(array2)) throw new Error("Data must be in the form of a Uint8Array");
 		if (array1.length !== array2.length) return false;
 		for (let i = 0; i < array1.length; i++) if (array1[i] !== array2[i]) return false;
 		return true;
@@ -83172,7 +83174,7 @@ var util$1 = {
 	writeChecksum: function(text) {
 		let s = 0;
 		for (let i = 0; i < text.length; i++) s = s + text[i] & 65535;
-		return util$1.writeNumber(s, 2);
+		return util.writeNumber(s, 2);
 	},
 	/**
 	* Helper function to print a debug message. Debug
@@ -83292,7 +83294,7 @@ var util$1 = {
 	* e.g. based on the W3C HTML spec (https://html.spec.whatwg.org/multipage/input.html#email-state-(type=email)).
 	*/
 	isEmailAddress: function(data) {
-		if (!util$1.isString(data)) return false;
+		if (!util.isString(data)) return false;
 		return /^[^\p{C}\p{Z}@<>\\]+@[^\p{C}\p{Z}@<>\\]+[^\p{C}\p{Z}\p{P}]$/u.test(data);
 	},
 	/**
@@ -83304,7 +83306,7 @@ var util$1 = {
 		const LF = 10;
 		let carryOverCR = false;
 		return transform(data, (bytes) => {
-			if (carryOverCR) bytes = util$1.concatUint8Array([new Uint8Array([CR]), bytes]);
+			if (carryOverCR) bytes = util.concatUint8Array([new Uint8Array([CR]), bytes]);
 			if (bytes[bytes.length - 1] === CR) {
 				carryOverCR = true;
 				bytes = bytes.subarray(0, -1);
@@ -83341,7 +83343,7 @@ var util$1 = {
 		const LF = 10;
 		let carryOverCR = false;
 		return transform(data, (bytes) => {
-			if (carryOverCR && bytes[0] !== LF) bytes = util$1.concatUint8Array([new Uint8Array([CR]), bytes]);
+			if (carryOverCR && bytes[0] !== LF) bytes = util.concatUint8Array([new Uint8Array([CR]), bytes]);
 			else bytes = new Uint8Array(bytes);
 			if (bytes[bytes.length - 1] === CR) {
 				carryOverCR = true;
@@ -83458,7 +83460,7 @@ var util$1 = {
 * @module encoding/base64
 * @access private
 */
-var Buffer$3 = util$1.getNodeBuffer();
+var Buffer$3 = util.getNodeBuffer();
 var encodeChunk;
 var decodeChunk;
 if (Buffer$3) {
@@ -83468,8 +83470,8 @@ if (Buffer$3) {
 		return new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
 	};
 } else {
-	encodeChunk = (buf) => btoa(util$1.uint8ArrayToString(buf));
-	decodeChunk = (str) => util$1.stringToUint8Array(atob(str));
+	encodeChunk = (buf) => btoa(util.uint8ArrayToString(buf));
+	decodeChunk = (str) => util.stringToUint8Array(atob(str));
 }
 /**
 * Convert binary array to radix-64
@@ -83480,7 +83482,7 @@ if (Buffer$3) {
 function encode$1(data) {
 	let buf = /* @__PURE__ */ new Uint8Array();
 	return transform(data, (value) => {
-		buf = util$1.concatUint8Array([buf, value]);
+		buf = util.concatUint8Array([buf, value]);
 		const r = [];
 		const bytesPerLine = 45;
 		const lines = Math.floor(buf.length / bytesPerLine);
@@ -83602,7 +83604,7 @@ var crc_table = [
 for (let i = 0; i <= 255; i++) {
 	let crc = i << 16;
 	for (let j = 0; j < 8; j++) crc = crc << 1 ^ ((crc & 8388608) !== 0 ? 8801531 : 0);
-	crc_table[0][i] = (crc & 16711680) >> 16 | crc & 65280 | (crc & 255) << 16;
+	crc_table[0][i] = (crc & 0xff0000) >> 16 | crc & 65280 | (crc & 255) << 16;
 }
 for (let i = 0; i <= 255; i++) crc_table[1][i] = crc_table[0][i] >> 8 ^ crc_table[0][crc_table[0][i] & 255];
 for (let i = 0; i <= 255; i++) crc_table[2][i] = crc_table[1][i] >> 8 ^ crc_table[0][crc_table[1][i] & 255];
@@ -83619,7 +83621,7 @@ var isLittleEndian$1 = function() {
 * @private
 */
 function createcrc24(input) {
-	let crc = 13501623;
+	let crc = 0xce04b7;
 	return transform(input, (value) => {
 		const len32 = isLittleEndian$1 ? Math.floor(value.length / 4) : 0;
 		const arr32 = new Uint32Array(value.buffer, value.byteOffset, len32);
@@ -83644,8 +83646,8 @@ function createcrc24(input) {
 */
 function verifyHeaders$1(headers) {
 	for (let i = 0; i < headers.length; i++) {
-		if (!/^([^\s:]|[^\s:][^:]*[^\s:]): .+$/.test(headers[i])) util$1.printDebugError(/* @__PURE__ */ new Error("Improperly formatted armor header: " + headers[i]));
-		if (!/^(Version|Comment|MessageID|Hash|Charset): .+$/.test(headers[i])) util$1.printDebugError(/* @__PURE__ */ new Error("Unknown header: " + headers[i]));
+		if (!/^([^\s:]|[^\s:][^:]*[^\s:]): .+$/.test(headers[i])) util.printDebugError(/* @__PURE__ */ new Error("Improperly formatted armor header: " + headers[i]));
+		if (!/^(Version|Comment|MessageID|Hash|Charset): .+$/.test(headers[i])) util.printDebugError(/* @__PURE__ */ new Error("Unknown header: " + headers[i]));
 	}
 }
 /**
@@ -83686,7 +83688,7 @@ function unarmor(input) {
 					while (true) {
 						let line = await reader.readLine();
 						if (line === void 0) throw new Error("Misformed armored text");
-						line = util$1.removeTrailingSpaces(line.replace(/[\r\n]/g, ""));
+						line = util.removeTrailingSpaces(line.replace(/[\r\n]/g, ""));
 						if (!type) {
 							if (reSplit.test(line)) type = getType(line);
 						} else if (!headersDone) {
@@ -83732,7 +83734,7 @@ function unarmor(input) {
 							let remainder = await reader.readToEnd();
 							if (!remainder.length) remainder = "";
 							remainder = line + remainder;
-							remainder = util$1.removeTrailingSpaces(remainder.replace(/\r/g, ""));
+							remainder = util.removeTrailingSpaces(remainder.replace(/\r/g, ""));
 							const parts = remainder.split(reSplit);
 							if (parts.length === 1) throw new Error("Misformed armored text");
 							const body = removeChecksum(parts[0].slice(0, -1));
@@ -83830,7 +83832,7 @@ function armor(messageType, body, partIndex, partTotal, customComment, emitCheck
 			maybeBodyClone && result.push("=", getCheckSum(maybeBodyClone));
 			result.push("-----END PGP SIGNATURE-----\n");
 	}
-	return util$1.concat(result);
+	return util.concat(result);
 }
 /**
 * @module biginteger
@@ -84016,7 +84018,7 @@ function bigIntToUint8Array(x, endian = "be", length) {
 * @module crypto/random
 * @access private
 */
-var nodeCrypto$8 = util$1.getNodeCrypto();
+var nodeCrypto$8 = util.getNodeCrypto();
 /**
 * Retrieve secure random byte array of the specified length
 * @param {Integer} length - Length in bytes to generate
@@ -84831,8 +84833,8 @@ function millerRabin(n, k, rand) {
 * @module crypto/hash
 * @access private
 */
-var webCrypto$8 = util$1.getWebCrypto();
-var nodeCrypto$7 = util$1.getNodeCrypto();
+var webCrypto$8 = util.getWebCrypto();
+var nodeCrypto$7 = util.getNodeCrypto();
 var nodeCryptoHashes = nodeCrypto$7 && nodeCrypto$7.getHashes();
 function nodeHash(type) {
 	if (!nodeCrypto$7 || !nodeCryptoHashes.includes(type)) return;
@@ -84854,7 +84856,7 @@ function nobleHash(nobleHashName, webCryptoHashName) {
 	};
 	return async function(data) {
 		if (isArrayStream(data)) data = await readToEnd(data);
-		if (util$1.isStream(data)) {
+		if (util.isStream(data)) {
 			const hashInstance = (await getNobleHash()).create();
 			return transform(data, (value) => {
 				hashInstance.update(value);
@@ -85154,7 +85156,7 @@ function emeDecode(encoded, randomPayload) {
 	const psLen = offset - 2;
 	const payload = encoded.subarray(offset + 1);
 	const isValidPadding = encoded[0] === 0 & encoded[1] === 2 & psLen >= 8 & !separatorNotFound;
-	if (randomPayload) return util$1.selectUint8Array(isValidPadding, payload, randomPayload);
+	if (randomPayload) return util.selectUint8Array(isValidPadding, payload, randomPayload);
 	if (isValidPadding) return payload;
 	throw new Error("Decryption error");
 }
@@ -85186,8 +85188,8 @@ function emsaEncode(algo, hashed, emLen) {
 * @module crypto/public_key/rsa
 * @access private
 */
-var webCrypto$7 = util$1.getWebCrypto();
-var nodeCrypto$6 = util$1.getNodeCrypto();
+var webCrypto$7 = util.getWebCrypto();
+var nodeCrypto$6 = util.getNodeCrypto();
 var _1n$a = BigInt(1);
 /** Create signature
 * @param {module:enums.hash} hashAlgo - Hash algorithm
@@ -85204,13 +85206,13 @@ var _1n$a = BigInt(1);
 */
 async function sign$6(hashAlgo, data, n, e, d, p, q, u, hashed) {
 	if (getHashByteLength(hashAlgo) >= n.length) throw new Error("Digest size cannot exceed key modulus size");
-	if (data && !util$1.isStream(data)) {
-		if (util$1.getWebCrypto()) try {
+	if (data && !util.isStream(data)) {
+		if (util.getWebCrypto()) try {
 			return await webSign$1(enums.read(enums.webHash, hashAlgo), data, n, e, d, p, q, u);
 		} catch (err) {
-			util$1.printDebugError(err);
+			util.printDebugError(err);
 		}
-		else if (util$1.getNodeCrypto()) return nodeSign$1(hashAlgo, data, n, e, d, p, q, u);
+		else if (util.getNodeCrypto()) return nodeSign$1(hashAlgo, data, n, e, d, p, q, u);
 	}
 	return bnSign(hashAlgo, n, d, hashed);
 }
@@ -85226,13 +85228,13 @@ async function sign$6(hashAlgo, data, n, e, d, p, q, u, hashed) {
 * @async
 */
 async function verify$6(hashAlgo, data, s, n, e, hashed) {
-	if (data && !util$1.isStream(data)) {
-		if (util$1.getWebCrypto()) try {
+	if (data && !util.isStream(data)) {
+		if (util.getWebCrypto()) try {
 			return await webVerify$1(enums.read(enums.webHash, hashAlgo), data, s, n, e);
 		} catch (err) {
-			util$1.printDebugError(err);
+			util.printDebugError(err);
 		}
-		else if (util$1.getNodeCrypto()) return nodeVerify$1(hashAlgo, data, s, n, e);
+		else if (util.getNodeCrypto()) return nodeVerify$1(hashAlgo, data, s, n, e);
 	}
 	return bnVerify(hashAlgo, s, n, e, hashed);
 }
@@ -85245,7 +85247,7 @@ async function verify$6(hashAlgo, data, s, n, e, hashed) {
 * @async
 */
 async function encrypt$6(data, n, e) {
-	if (util$1.getNodeCrypto()) return nodeEncrypt$1(data, n, e);
+	if (util.getNodeCrypto()) return nodeEncrypt$1(data, n, e);
 	return bnEncrypt(data, n, e);
 }
 /**
@@ -85264,10 +85266,10 @@ async function encrypt$6(data, n, e) {
 * @async
 */
 async function decrypt$6(data, n, e, d, p, q, u, randomPayload) {
-	if (util$1.getNodeCrypto() && !randomPayload) try {
+	if (util.getNodeCrypto() && !randomPayload) try {
 		return nodeDecrypt$1(data, n, e, d, p, q, u);
 	} catch (err) {
-		util$1.printDebugError(err);
+		util.printDebugError(err);
 	}
 	return bnDecrypt(data, n, e, d, p, q, u, randomPayload);
 }
@@ -85286,7 +85288,7 @@ async function decrypt$6(data, n, e, d, p, q, u, randomPayload) {
 */
 async function generate$4(bits, e) {
 	e = BigInt(e);
-	if (util$1.getWebCrypto()) {
+	if (util.getWebCrypto()) {
 		const keyGenOpt = {
 			name: "RSASSA-PKCS1-v1_5",
 			modulusLength: bits,
@@ -85295,7 +85297,7 @@ async function generate$4(bits, e) {
 		};
 		const keyPair = await webCrypto$7.generateKey(keyGenOpt, true, ["sign", "verify"]);
 		return jwkToPrivate(await webCrypto$7.exportKey("jwk", keyPair.privateKey), e);
-	} else if (util$1.getNodeCrypto()) {
+	} else if (util.getNodeCrypto()) {
 		const opts = {
 			modulusLength: bits,
 			publicExponent: bigIntToNumber(e),
@@ -85400,7 +85402,7 @@ function bnVerify(hashAlgo, s, n, e, hashed) {
 	if (s >= n) throw new Error("Signature size cannot exceed modulus size");
 	const EM1 = bigIntToUint8Array(modExp(s, e, n), "be", byteLength(n));
 	const EM2 = emsaEncode(hashAlgo, hashed, byteLength(n));
-	return util$1.equalsUint8Array(EM1, EM2);
+	return util.equalsUint8Array(EM1, EM2);
 }
 async function webVerify$1(hashName, data, s, n, e) {
 	const jwk = publicToJWK(n, e);
@@ -85654,7 +85656,7 @@ var knownOIDs = {
 var OID = class OID {
 	constructor(oid) {
 		if (oid instanceof OID) this.oid = oid.oid;
-		else if (util$1.isArray(oid) || util$1.isUint8Array(oid)) {
+		else if (util.isArray(oid) || util.isUint8Array(oid)) {
 			oid = new Uint8Array(oid);
 			if (oid[0] === 6) {
 				if (oid[1] !== oid.length - 2) throw new Error("Length mismatch in DER encoded oid");
@@ -85683,14 +85685,14 @@ var OID = class OID {
 	* @returns {Uint8Array} Array with the serialized value the OID.
 	*/
 	write() {
-		return util$1.concatUint8Array([new Uint8Array([this.oid.length]), this.oid]);
+		return util.concatUint8Array([new Uint8Array([this.oid.length]), this.oid]);
 	}
 	/**
 	* Serialize an OID object as a hex string
 	* @returns {string} String with the hex value of the OID.
 	*/
 	toHex() {
-		return util$1.uint8ArrayToHex(this.oid);
+		return util.uint8ArrayToHex(this.oid);
 	}
 	/**
 	* If a known curve object identifier, return the canonical name of the curve
@@ -85719,7 +85721,7 @@ function readSimpleLength(bytes) {
 		len = (bytes[0] - 192 << 8) + bytes[1] + 192;
 		offset = 2;
 	} else if (type === 255) {
-		len = util$1.readNumber(bytes.subarray(1, 5));
+		len = util.readNumber(bytes.subarray(1, 5));
 		offset = 5;
 	}
 	return {
@@ -85737,7 +85739,7 @@ function readSimpleLength(bytes) {
 function writeSimpleLength(length) {
 	if (length < 192) return new Uint8Array([length]);
 	else if (length > 191 && length < 8384) return new Uint8Array([(length - 192 >> 8) + 192, length - 192 & 255]);
-	return util$1.concatUint8Array([new Uint8Array([255]), util$1.writeNumber(length, 4)]);
+	return util.concatUint8Array([new Uint8Array([255]), util.writeNumber(length, 4)]);
 }
 function writePartialLength(power) {
 	if (power < 0 || power > 30) throw new Error("Partial Length power must be between 1 and 30");
@@ -85755,7 +85757,7 @@ function writeTag(tag_type) {
 * @returns {String} String of the header.
 */
 function writeHeader(tag_type, length) {
-	return util$1.concatUint8Array([writeTag(tag_type), writeSimpleLength(length)]);
+	return util.concatUint8Array([writeTag(tag_type), writeSimpleLength(length)]);
 }
 /**
 * Whether the packet type supports partial lengths per RFC4880
@@ -85825,7 +85827,7 @@ async function readPacket(reader, useStreamType, callback) {
 				case 2:
 					packetLength = (await reader.readByte() << 24 | await reader.readByte() << 16 | await reader.readByte() << 8 | await reader.readByte()) >>> 0;
 					break;
-				default: packetLength = Infinity;
+				default: packetLength = 1e400;
 			}
 			else {
 				const lengthByte = await reader.readByte();
@@ -85844,10 +85846,10 @@ async function readPacket(reader, useStreamType, callback) {
 					if (writer) await writer.ready;
 					const { done, value } = await reader.read();
 					if (done) {
-						if (packetLength === Infinity) break;
+						if (packetLength === 1e400) break;
 						throw new Error("Unexpected end of packet");
 					}
-					const chunk = packetLength === Infinity ? value : value.subarray(0, packetLength - bytesRead);
+					const chunk = packetLength === 1e400 ? value : value.subarray(0, packetLength - bytesRead);
 					if (writer) await writer.write(chunk);
 					else packet.push(chunk);
 					bytesRead += value.length;
@@ -85862,7 +85864,7 @@ async function readPacket(reader, useStreamType, callback) {
 			await writer.ready;
 			await writer.close();
 		} else {
-			packet = util$1.concatUint8Array(packet);
+			packet = util.concatUint8Array(packet);
 			await callback({
 				tag,
 				packet
@@ -85920,7 +85922,7 @@ var UnparseablePacket = class {
 async function generate$3(algo) {
 	switch (algo) {
 		case enums.publicKey.ed25519: try {
-			const webCrypto = util$1.getWebCrypto();
+			const webCrypto = util.getWebCrypto();
 			const webCryptoKey = await webCrypto.generateKey("Ed25519", true, ["sign", "verify"]).catch((err) => {
 				if (err.name === "OperationError") {
 					const newErr = /* @__PURE__ */ new Error("Unexpected key generation issue");
@@ -85948,7 +85950,7 @@ async function generate$3(algo) {
 			};
 		}
 		case enums.publicKey.ed448: {
-			const { secretKey: seed, publicKey: A } = (await util$1.getNobleCurve(enums.publicKey.ed448)).keygen();
+			const { secretKey: seed, publicKey: A } = (await util.getNobleCurve(enums.publicKey.ed448)).keygen();
 			return {
 				A,
 				seed
@@ -85974,7 +85976,7 @@ async function sign$5(algo, hashAlgo, message, publicKey, privateKey, hashed) {
 	if (getHashByteLength(hashAlgo) < getHashByteLength(getPreferredHashAlgo$2(algo))) throw new Error("Hash algorithm too weak for EdDSA.");
 	switch (algo) {
 		case enums.publicKey.ed25519: try {
-			const webCrypto = util$1.getWebCrypto();
+			const webCrypto = util.getWebCrypto();
 			const jwk = privateKeyToJWK$1(algo, publicKey, privateKey);
 			const key = await webCrypto.importKey("jwk", jwk, "Ed25519", false, ["sign"]);
 			return { RS: new Uint8Array(await webCrypto.sign("Ed25519", key, hashed)) };
@@ -85983,10 +85985,10 @@ async function sign$5(algo, hashAlgo, message, publicKey, privateKey, hashed) {
 			const { default: ed25519 } = await Promise.resolve().then(function() {
 				return naclFast;
 			});
-			const secretKey = util$1.concatUint8Array([privateKey, publicKey]);
+			const secretKey = util.concatUint8Array([privateKey, publicKey]);
 			return { RS: ed25519.sign.detached(hashed, secretKey) };
 		}
-		case enums.publicKey.ed448: return { RS: (await util$1.getNobleCurve(enums.publicKey.ed448)).sign(hashed, privateKey) };
+		case enums.publicKey.ed448: return { RS: (await util.getNobleCurve(enums.publicKey.ed448)).sign(hashed, privateKey) };
 		default: throw new Error("Unsupported EdDSA algorithm");
 	}
 }
@@ -86005,7 +86007,7 @@ async function verify$5(algo, hashAlgo, { RS }, m, publicKey, hashed) {
 	if (getHashByteLength(hashAlgo) < getHashByteLength(getPreferredHashAlgo$2(algo))) throw new Error("Hash algorithm too weak for EdDSA.");
 	switch (algo) {
 		case enums.publicKey.ed25519: try {
-			const webCrypto = util$1.getWebCrypto();
+			const webCrypto = util.getWebCrypto();
 			const jwk = publicKeyToJWK$1(algo, publicKey);
 			const key = await webCrypto.importKey("jwk", jwk, "Ed25519", false, ["verify"]);
 			return await webCrypto.verify("Ed25519", key, RS, hashed);
@@ -86016,7 +86018,7 @@ async function verify$5(algo, hashAlgo, { RS }, m, publicKey, hashed) {
 			});
 			return ed25519.sign.detached.verify(hashed, RS, publicKey);
 		}
-		case enums.publicKey.ed448: return (await util$1.getNobleCurve(enums.publicKey.ed448)).verify(RS, hashed, publicKey);
+		case enums.publicKey.ed448: return (await util.getNobleCurve(enums.publicKey.ed448)).verify(RS, hashed, publicKey);
 		default: throw new Error("Unsupported EdDSA algorithm");
 	}
 }
@@ -86032,7 +86034,7 @@ async function verify$5(algo, hashAlgo, { RS }, m, publicKey, hashed) {
 async function validateParams$7(algo, A, seed) {
 	switch (algo) {
 		case enums.publicKey.ed25519: try {
-			const webCrypto = util$1.getWebCrypto();
+			const webCrypto = util.getWebCrypto();
 			const jwkPrivate = privateKeyToJWK$1(algo, A, seed);
 			const jwkPublic = publicKeyToJWK$1(algo, A);
 			const privateCryptoKey = await webCrypto.importKey("jwk", jwkPrivate, "Ed25519", false, ["sign"]);
@@ -86046,11 +86048,11 @@ async function validateParams$7(algo, A, seed) {
 				return naclFast;
 			});
 			const { publicKey } = ed25519.sign.keyPair.fromSeed(seed);
-			return util$1.equalsUint8Array(A, publicKey);
+			return util.equalsUint8Array(A, publicKey);
 		}
 		case enums.publicKey.ed448: {
-			const publicKey = (await util$1.getNobleCurve(enums.publicKey.ed448)).getPublicKey(seed);
-			return util$1.equalsUint8Array(A, publicKey);
+			const publicKey = (await util.getNobleCurve(enums.publicKey.ed448)).getPublicKey(seed);
+			return util.equalsUint8Array(A, publicKey);
 		}
 		default: return false;
 	}
@@ -86257,7 +86259,7 @@ function getOutput(expectedLength, out, onlyAligned = true) {
 function setBigUint64$1(view, byteOffset, value, isLE) {
 	if (typeof view.setBigUint64 === "function") return view.setBigUint64(byteOffset, value, isLE);
 	const _32n = BigInt(32);
-	const _u32_max = BigInt(4294967295);
+	const _u32_max = BigInt(0xffffffff);
 	const wh = Number(value >> _32n & _u32_max);
 	const wl = Number(value & _u32_max);
 	const h = 0;
@@ -86537,7 +86539,7 @@ var sbox = /* @__PURE__ */ (() => {
 var invSbox = /* @__PURE__ */ sbox.map((_, j) => sbox.indexOf(j));
 var rotr32_8 = (n) => n << 24 | n >>> 8;
 var rotl32_8 = (n) => n << 8 | n >>> 24;
-var byteSwap$1 = (word) => word << 24 & 4278190080 | word << 8 & 16711680 | word >>> 8 & 65280 | word >>> 24 & 255;
+var byteSwap$1 = (word) => word << 24 & 0xff000000 | word << 8 & 0xff0000 | word >>> 8 & 65280 | word >>> 24 & 255;
 function genTtable(sbox, fn) {
 	if (sbox.length !== 256) throw new Error("Wrong sbox length");
 	const T0 = (/* @__PURE__ */ new Uint32Array(256)).map((_, j) => fn(sbox[j]));
@@ -87163,7 +87165,7 @@ function getCipherParams(algo) {
 * @module crypto/aes_kw
 * @access private
 */
-var webCrypto$6 = util$1.getWebCrypto();
+var webCrypto$6 = util.getWebCrypto();
 /**
 * AES key wrap
 * @param {enums.symmetric.aes128|enums.symmetric.aes256|enums.symmetric.aes192} algo - AES algo
@@ -87173,7 +87175,7 @@ var webCrypto$6 = util$1.getWebCrypto();
 */
 async function wrap(algo, key, dataToWrap) {
 	const { keySize } = getCipherParams(algo);
-	if (!util$1.isAES(algo) || key.length !== keySize) throw new Error("Unexpected algorithm or key size");
+	if (!util.isAES(algo) || key.length !== keySize) throw new Error("Unexpected algorithm or key size");
 	try {
 		const wrappingKey = await webCrypto$6.importKey("raw", key, { name: "AES-KW" }, false, ["wrapKey"]);
 		const keyToWrap = await webCrypto$6.importKey("raw", dataToWrap, {
@@ -87184,7 +87186,7 @@ async function wrap(algo, key, dataToWrap) {
 		return new Uint8Array(wrapped);
 	} catch (err) {
 		if (err.name !== "NotSupportedError" && !(key.length === 24 && err.name === "OperationError")) throw err;
-		util$1.printDebugError("Browser did not support operation: " + err.message);
+		util.printDebugError("Browser did not support operation: " + err.message);
 	}
 	return aeskw(key).encrypt(dataToWrap);
 }
@@ -87197,13 +87199,13 @@ async function wrap(algo, key, dataToWrap) {
 */
 async function unwrap(algo, key, wrappedData) {
 	const { keySize } = getCipherParams(algo);
-	if (!util$1.isAES(algo) || key.length !== keySize) throw new Error("Unexpected algorithm or key size");
+	if (!util.isAES(algo) || key.length !== keySize) throw new Error("Unexpected algorithm or key size");
 	let wrappingKey;
 	try {
 		wrappingKey = await webCrypto$6.importKey("raw", key, { name: "AES-KW" }, false, ["unwrapKey"]);
 	} catch (err) {
 		if (err.name !== "NotSupportedError" && !(key.length === 24 && err.name === "OperationError")) throw err;
-		util$1.printDebugError("Browser did not support operation: " + err.message);
+		util.printDebugError("Browser did not support operation: " + err.message);
 		return aeskw(key).decrypt(wrappedData);
 	}
 	try {
@@ -87223,7 +87225,7 @@ async function unwrap(algo, key, wrappedData) {
 * @access private
 */
 async function computeHKDF(hashAlgo, inputKey, salt, info, outLen) {
-	const webCrypto = util$1.getWebCrypto();
+	const webCrypto = util.getWebCrypto();
 	const hash = enums.read(enums.webHash, hashAlgo);
 	if (!hash) throw new Error("Hash algo not supported with HKDF");
 	const importedKey = await webCrypto.importKey("raw", inputKey, "HKDF", false, ["deriveBits"]);
@@ -87241,8 +87243,8 @@ async function computeHKDF(hashAlgo, inputKey, salt, info, outLen) {
 * @access private
 */
 var HKDF_INFO = {
-	x25519: util$1.encodeUTF8("OpenPGP X25519"),
-	x448: util$1.encodeUTF8("OpenPGP X448")
+	x25519: util.encodeUTF8("OpenPGP X25519"),
+	x448: util.encodeUTF8("OpenPGP X448")
 };
 /**
 * Generate ECDH key for Montgomery curves
@@ -87252,7 +87254,7 @@ var HKDF_INFO = {
 async function generate$2(algo) {
 	switch (algo) {
 		case enums.publicKey.x25519: try {
-			const webCrypto = util$1.getWebCrypto();
+			const webCrypto = util.getWebCrypto();
 			const webCryptoKey = await webCrypto.generateKey("X25519", true, ["deriveKey", "deriveBits"]).catch((err) => {
 				if (err.name === "OperationError") {
 					const newErr = /* @__PURE__ */ new Error("Unexpected key generation issue");
@@ -87284,7 +87286,7 @@ async function generate$2(algo) {
 			};
 		}
 		case enums.publicKey.x448: {
-			const { secretKey: k, publicKey: A } = (await util$1.getNobleCurve(enums.publicKey.x448)).keygen();
+			const { secretKey: k, publicKey: A } = (await util.getNobleCurve(enums.publicKey.x448)).keygen();
 			return {
 				A,
 				k
@@ -87306,7 +87308,7 @@ async function validateParams$6(algo, A, k) {
 		case enums.publicKey.x25519: try {
 			const { ephemeralPublicKey, sharedSecret } = await generateEphemeralEncryptionMaterial(algo, A);
 			const recomputedSharedSecret = await recomputeSharedSecret(algo, ephemeralPublicKey, A, k);
-			return util$1.equalsUint8Array(sharedSecret, recomputedSharedSecret);
+			return util.equalsUint8Array(sharedSecret, recomputedSharedSecret);
 		} catch {
 			return false;
 		}
@@ -87315,8 +87317,8 @@ async function validateParams$6(algo, A, k) {
 			* Derive public point A' from private key
 			* and expect A == A'
 			*/
-			const publicKey = (await util$1.getNobleCurve(enums.publicKey.x448)).getPublicKey(k);
-			return util$1.equalsUint8Array(A, publicKey);
+			const publicKey = (await util.getNobleCurve(enums.publicKey.x448)).getPublicKey(k);
+			return util.equalsUint8Array(A, publicKey);
 		}
 		default: return false;
 	}
@@ -87335,7 +87337,7 @@ async function validateParams$6(algo, A, k) {
 */
 async function encrypt$3(algo, data, recipientA) {
 	const { ephemeralPublicKey, sharedSecret } = await generateEphemeralEncryptionMaterial(algo, recipientA);
-	const hkdfInput = util$1.concatUint8Array([
+	const hkdfInput = util.concatUint8Array([
 		ephemeralPublicKey,
 		recipientA,
 		sharedSecret
@@ -87373,7 +87375,7 @@ async function encrypt$3(algo, data, recipientA) {
 */
 async function decrypt$3(algo, ephemeralPublicKey, wrappedKey, A, k) {
 	const sharedSecret = await recomputeSharedSecret(algo, ephemeralPublicKey, A, k);
-	const hkdfInput = util$1.concatUint8Array([
+	const hkdfInput = util.concatUint8Array([
 		ephemeralPublicKey,
 		A,
 		sharedSecret
@@ -87407,7 +87409,7 @@ function getPayloadSize(algo) {
 async function generateEphemeralEncryptionMaterial(algo, recipientA) {
 	switch (algo) {
 		case enums.publicKey.x25519: try {
-			const webCrypto = util$1.getWebCrypto();
+			const webCrypto = util.getWebCrypto();
 			const ephemeralKeyPair = await webCrypto.generateKey("X25519", true, ["deriveKey", "deriveBits"]).catch((err) => {
 				if (err.name === "OperationError") {
 					const newErr = /* @__PURE__ */ new Error("Unexpected key generation issue");
@@ -87446,7 +87448,7 @@ async function generateEphemeralEncryptionMaterial(algo, recipientA) {
 			};
 		}
 		case enums.publicKey.x448: {
-			const x448 = await util$1.getNobleCurve(enums.publicKey.x448);
+			const x448 = await util.getNobleCurve(enums.publicKey.x448);
 			const { secretKey: ephemeralSecretKey, publicKey: ephemeralPublicKey } = x448.keygen();
 			const sharedSecret = x448.getSharedSecret(ephemeralSecretKey, recipientA);
 			assertNonZeroArray(sharedSecret);
@@ -87461,7 +87463,7 @@ async function generateEphemeralEncryptionMaterial(algo, recipientA) {
 async function recomputeSharedSecret(algo, ephemeralPublicKey, A, k) {
 	switch (algo) {
 		case enums.publicKey.x25519: try {
-			const webCrypto = util$1.getWebCrypto();
+			const webCrypto = util.getWebCrypto();
 			const privateKeyJWK = privateKeyToJWK(algo, A, k);
 			const ephemeralPublicKeyJWK = publicKeyToJWK(algo, ephemeralPublicKey);
 			const privateKey = await webCrypto.importKey("jwk", privateKeyJWK, "X25519", false, ["deriveKey", "deriveBits"]);
@@ -87481,7 +87483,7 @@ async function recomputeSharedSecret(algo, ephemeralPublicKey, A, k) {
 			return sharedSecret;
 		}
 		case enums.publicKey.x448: {
-			const sharedSecret = (await util$1.getNobleCurve(enums.publicKey.x448)).getSharedSecret(k, ephemeralPublicKey);
+			const sharedSecret = (await util.getNobleCurve(enums.publicKey.x448)).getSharedSecret(k, ephemeralPublicKey);
 			assertNonZeroArray(sharedSecret);
 			return sharedSecret;
 		}
@@ -87535,8 +87537,8 @@ var ecdh_x = /*#__PURE__*/ Object.freeze({
 * @module crypto/public_key/elliptic/curve
 * @access private
 */
-var webCrypto$5 = util$1.getWebCrypto();
-var nodeCrypto$5 = util$1.getNodeCrypto();
+var webCrypto$5 = util.getWebCrypto();
+var nodeCrypto$5 = util.getNodeCrypto();
 var webCurves = {
 	[enums.curve.nistP256]: "P-256",
 	[enums.curve.nistP384]: "P-384",
@@ -87755,8 +87757,8 @@ var CurveWithOID = class {
 		this.payloadSize = params.payloadSize;
 		this.sharedSize = params.sharedSize;
 		this.wireFormatLeadingByte = params.wireFormatLeadingByte;
-		if (this.web && util$1.getWebCrypto()) this.type = "web";
-		else if (this.node && util$1.getNodeCrypto()) this.type = "node";
+		if (this.web && util.getWebCrypto()) this.type = "web";
+		else if (this.node && util.getNodeCrypto()) this.type = "node";
 		else if (this.name === enums.curve.curve25519Legacy) this.type = "curve25519Legacy";
 		else if (this.name === enums.curve.ed25519Legacy) this.type = "ed25519Legacy";
 	}
@@ -87765,7 +87767,7 @@ var CurveWithOID = class {
 			case "web": try {
 				return await webGenKeyPair(this.name, this.wireFormatLeadingByte);
 			} catch (err) {
-				util$1.printDebugError("Browser did not support generating ec key " + err.message);
+				util.printDebugError("Browser did not support generating ec key " + err.message);
 				return jsGenKeyPair(this.name);
 			}
 			case "node": return nodeGenKeyPair(this.name);
@@ -87775,14 +87777,14 @@ var CurveWithOID = class {
 				privateKey[0] = privateKey[0] & 127 | 64;
 				privateKey[31] &= 248;
 				return {
-					publicKey: util$1.concatUint8Array([new Uint8Array([this.wireFormatLeadingByte]), A]),
+					publicKey: util.concatUint8Array([new Uint8Array([this.wireFormatLeadingByte]), A]),
 					privateKey
 				};
 			}
 			case "ed25519Legacy": {
 				const { seed: privateKey, A } = await generate$3(enums.publicKey.ed25519);
 				return {
-					publicKey: util$1.concatUint8Array([new Uint8Array([this.wireFormatLeadingByte]), A]),
+					publicKey: util.concatUint8Array([new Uint8Array([this.wireFormatLeadingByte]), A]),
 					privateKey
 				};
 			}
@@ -87797,7 +87799,7 @@ async function generate$1(curveName) {
 	return {
 		oid,
 		Q: keyPair.publicKey,
-		secret: util$1.leftPad(keyPair.privateKey, curve.payloadSize),
+		secret: util.leftPad(keyPair.privateKey, curve.payloadSize),
 		hash,
 		cipher
 	};
@@ -87838,8 +87840,8 @@ async function validateStandardParams(algo, oid, Q, d) {
 		if (Q.length < 1 || Q[0] !== 64) return false;
 		return validateParams$6(enums.publicKey.x25519, Q.subarray(1), dLittleEndian);
 	}
-	const dG = (await util$1.getNobleCurve(enums.publicKey.ecdsa, curveName)).getPublicKey(d, false);
-	if (!util$1.equalsUint8Array(dG, Q)) return false;
+	const dG = (await util.getNobleCurve(enums.publicKey.ecdsa, curveName)).getPublicKey(d, false);
+	if (!util.equalsUint8Array(dG, Q)) return false;
 	return true;
 }
 /**
@@ -87852,7 +87854,7 @@ function checkPublicPointEnconding(curve, V) {
 	if (V[0] !== wireFormatLeadingByte || V.length !== pointSize + 1) throw new Error("Invalid point encoding");
 }
 async function jsGenKeyPair(name) {
-	const nobleCurve = await util$1.getNobleCurve(enums.publicKey.ecdsa, name);
+	const nobleCurve = await util.getNobleCurve(enums.publicKey.ecdsa, name);
 	const { secretKey: privateKey } = nobleCurve.keygen();
 	return {
 		publicKey: nobleCurve.getPublicKey(privateKey, false),
@@ -87929,8 +87931,8 @@ function privateToJWK(payloadSize, name, publicKey, privateKey) {
 * @module crypto/public_key/elliptic/ecdsa
 * @access private
 */
-var webCrypto$4 = util$1.getWebCrypto();
-var nodeCrypto$4 = util$1.getNodeCrypto();
+var webCrypto$4 = util.getWebCrypto();
+var nodeCrypto$4 = util.getNodeCrypto();
 /**
 * Sign a message using the provided key
 * @param {module:type/oid} oid - Elliptic curve object identifier
@@ -87948,7 +87950,7 @@ var nodeCrypto$4 = util$1.getNodeCrypto();
 async function sign$4(oid, hashAlgo, message, publicKey, privateKey, hashed) {
 	const curve = new CurveWithOID(oid);
 	checkPublicPointEnconding(curve, publicKey);
-	if (message && !util$1.isStream(message)) {
+	if (message && !util.isStream(message)) {
 		const keyPair = {
 			publicKey,
 			privateKey
@@ -87959,13 +87961,13 @@ async function sign$4(oid, hashAlgo, message, publicKey, privateKey, hashed) {
 					return await webSign(curve, hashAlgo, message, keyPair);
 				} catch (err) {
 					if (curve.name !== "nistP521" && (err.name === "DataError" || err.name === "OperationError")) throw err;
-					util$1.printDebugError("Browser did not support signing: " + err.message);
+					util.printDebugError("Browser did not support signing: " + err.message);
 				}
 				break;
 			case "node": return nodeSign(curve, hashAlgo, message, privateKey);
 		}
 	}
-	const signature = (await util$1.getNobleCurve(enums.publicKey.ecdsa, curve.name)).sign(hashed, privateKey, { lowS: false });
+	const signature = (await util.getNobleCurve(enums.publicKey.ecdsa, curve.name)).sign(hashed, privateKey, { lowS: false });
 	return {
 		r: bigIntToUint8Array(signature.r, "be", curve.payloadSize),
 		s: bigIntToUint8Array(signature.s, "be", curve.payloadSize)
@@ -87987,13 +87989,13 @@ async function verify$4(oid, hashAlgo, signature, message, publicKey, hashed) {
 	const curve = new CurveWithOID(oid);
 	checkPublicPointEnconding(curve, publicKey);
 	const tryFallbackVerificationForOldBug = async () => hashed[0] === 0 ? jsVerify(curve, signature, hashed.subarray(1), publicKey) : false;
-	if (message && !util$1.isStream(message)) switch (curve.type) {
+	if (message && !util.isStream(message)) switch (curve.type) {
 		case "web":
 			try {
 				return await webVerify(curve, hashAlgo, signature, message, publicKey) || tryFallbackVerificationForOldBug();
 			} catch (err) {
 				if (curve.name !== "nistP521" && (err.name === "DataError" || err.name === "OperationError")) throw err;
-				util$1.printDebugError("Browser did not support verifying: " + err.message);
+				util.printDebugError("Browser did not support verifying: " + err.message);
 			}
 			break;
 		case "node": return nodeVerify(curve, hashAlgo, signature, message, publicKey) || tryFallbackVerificationForOldBug();
@@ -88031,7 +88033,7 @@ async function validateParams$5(oid, Q, d) {
 * To be used if no native implementation is available for the given curve/operation.
 */
 async function jsVerify(curve, signature, hashed, publicKey) {
-	return (await util$1.getNobleCurve(enums.publicKey.ecdsa, curve.name)).verify(util$1.concatUint8Array([signature.r, signature.s]), hashed, publicKey, { lowS: false });
+	return (await util.getNobleCurve(enums.publicKey.ecdsa, curve.name)).verify(util.concatUint8Array([signature.r, signature.s]), hashed, publicKey, { lowS: false });
 }
 async function webSign(curve, hashAlgo, message, keyPair) {
 	const len = curve.payloadSize;
@@ -88058,7 +88060,7 @@ async function webVerify(curve, hashAlgo, { r, s }, message, publicKey) {
 		"namedCurve": webCurves[curve.name],
 		"hash": { name: enums.read(enums.webHash, curve.hash) }
 	}, false, ["verify"]);
-	const signature = util$1.concatUint8Array([r, s]).buffer;
+	const signature = util.concatUint8Array([r, s]).buffer;
 	return webCrypto$4.verify({
 		"name": "ECDSA",
 		"namedCurve": webCurves[curve.name],
@@ -88066,8 +88068,8 @@ async function webVerify(curve, hashAlgo, { r, s }, message, publicKey) {
 	}, key, signature, message);
 }
 function nodeSign(curve, hashAlgo, message, privateKey) {
-	const ecKeyUtils = util$1.nodeRequire("eckey-utils");
-	const nodeBuffer = util$1.getNodeBuffer();
+	const ecKeyUtils = util.nodeRequire("eckey-utils");
+	const nodeBuffer = util.getNodeBuffer();
 	const { privateKey: derPrivateKey } = ecKeyUtils.generateDer({
 		curveName: nodeCurves[curve.name],
 		privateKey: nodeBuffer.from(privateKey)
@@ -88088,8 +88090,8 @@ function nodeSign(curve, hashAlgo, message, privateKey) {
 	};
 }
 function nodeVerify(curve, hashAlgo, { r, s }, message, publicKey) {
-	const ecKeyUtils = util$1.nodeRequire("eckey-utils");
-	const nodeBuffer = util$1.getNodeBuffer();
+	const ecKeyUtils = util.nodeRequire("eckey-utils");
+	const nodeBuffer = util.getNodeBuffer();
 	const { publicKey: derPublicKey } = ecKeyUtils.generateDer({
 		curveName: nodeCurves[curve.name],
 		publicKey: nodeBuffer.from(publicKey)
@@ -88097,7 +88099,7 @@ function nodeVerify(curve, hashAlgo, { r, s }, message, publicKey) {
 	const verify = nodeCrypto$4.createVerify(enums.read(enums.hash, hashAlgo));
 	verify.write(message);
 	verify.end();
-	const signature = util$1.concatUint8Array([r, s]);
+	const signature = util.concatUint8Array([r, s]);
 	try {
 		return verify.verify({
 			key: derPublicKey,
@@ -88159,7 +88161,7 @@ s: Uint8Array}}   signature Signature to verify the message
 async function verify$3(oid, hashAlgo, { r, s }, m, publicKey, hashed) {
 	checkPublicPointEnconding(new CurveWithOID(oid), publicKey);
 	if (getHashByteLength(hashAlgo) < getHashByteLength(enums.hash.sha256)) throw new Error("Hash algorithm too weak for EdDSA.");
-	const RS = util$1.concatUint8Array([r, s]);
+	const RS = util.concatUint8Array([r, s]);
 	return verify$5(enums.publicKey.ed25519, hashAlgo, { RS }, m, publicKey.subarray(1), hashed);
 }
 /**
@@ -88210,7 +88212,7 @@ function decode(message) {
 		if (c >= 1) {
 			const provided = message.subarray(len - c);
 			const computed = new Uint8Array(c).fill(c);
-			if (util$1.equalsUint8Array(provided, computed)) return message.subarray(0, len - c);
+			if (util.equalsUint8Array(provided, computed)) return message.subarray(0, len - c);
 		}
 	}
 	throw new Error("Invalid padding");
@@ -88232,11 +88234,11 @@ async function validateParams$3(oid, Q, d) {
 	return validateStandardParams(enums.publicKey.ecdh, oid, Q, d);
 }
 function buildEcdhParam(public_algo, oid, kdfParams, fingerprint) {
-	return util$1.concatUint8Array([
+	return util.concatUint8Array([
 		oid.write(),
 		new Uint8Array([public_algo]),
 		kdfParams.write(),
-		util$1.stringToUint8Array("Anonymous Sender    "),
+		util.stringToUint8Array("Anonymous Sender    "),
 		fingerprint
 	]);
 }
@@ -88250,7 +88252,7 @@ async function kdf(hashAlgo, X, length, param, stripLeading = false, stripTraili
 		for (i = X.length - 1; i >= 0 && X[i] === 0; i--);
 		X = X.subarray(0, i + 1);
 	}
-	return (await computeDigest(hashAlgo, util$1.concatUint8Array([
+	return (await computeDigest(hashAlgo, util.concatUint8Array([
 		new Uint8Array([
 			0,
 			0,
@@ -88274,15 +88276,15 @@ async function genPublicEphemeralKey(curve, Q) {
 		case "curve25519Legacy": {
 			const { sharedSecret: sharedKey, ephemeralPublicKey } = await generateEphemeralEncryptionMaterial(enums.publicKey.x25519, Q.subarray(1));
 			return {
-				publicKey: util$1.concatUint8Array([new Uint8Array([curve.wireFormatLeadingByte]), ephemeralPublicKey]),
+				publicKey: util.concatUint8Array([new Uint8Array([curve.wireFormatLeadingByte]), ephemeralPublicKey]),
 				sharedKey
 			};
 		}
 		case "web":
-			if (curve.web && util$1.getWebCrypto()) try {
+			if (curve.web && util.getWebCrypto()) try {
 				return await webPublicEphemeralKey(curve, Q);
 			} catch (err) {
-				util$1.printDebugError(err);
+				util.printDebugError(err);
 				return jsPublicEphemeralKey(curve, Q);
 			}
 			break;
@@ -88339,10 +88341,10 @@ async function genPrivateEphemeralKey(curve, V, Q, d) {
 			};
 		}
 		case "web":
-			if (curve.web && util$1.getWebCrypto()) try {
+			if (curve.web && util.getWebCrypto()) try {
 				return await webPrivateEphemeralKey(curve, V, Q, d);
 			} catch (err) {
-				util$1.printDebugError(err);
+				util.printDebugError(err);
 				return jsPrivateEphemeralKey(curve, V, d);
 			}
 			break;
@@ -88382,11 +88384,11 @@ async function decrypt$2(oid, kdfParams, V, C, Q, d, fingerprint) {
 async function jsPrivateEphemeralKey(curve, V, d) {
 	return {
 		secretKey: d,
-		sharedKey: (await util$1.getNobleCurve(enums.publicKey.ecdh, curve.name)).getSharedSecret(d, V).subarray(1)
+		sharedKey: (await util.getNobleCurve(enums.publicKey.ecdh, curve.name)).getSharedSecret(d, V).subarray(1)
 	};
 }
 async function jsPublicEphemeralKey(curve, Q) {
-	const nobleCurve = await util$1.getNobleCurve(enums.publicKey.ecdh, curve.name);
+	const nobleCurve = await util.getNobleCurve(enums.publicKey.ecdh, curve.name);
 	const { publicKey: V, privateKey: v } = await curve.genKeyPair();
 	return {
 		publicKey: V,
@@ -88404,7 +88406,7 @@ async function jsPublicEphemeralKey(curve, Q) {
 * @async
 */
 async function webPrivateEphemeralKey(curve, V, Q, d) {
-	const webCrypto = util$1.getWebCrypto();
+	const webCrypto = util.getWebCrypto();
 	const recipient = privateToJWK(curve.payloadSize, curve.web, Q, d);
 	let privateKey = webCrypto.importKey("jwk", recipient, {
 		name: "ECDH",
@@ -88438,7 +88440,7 @@ async function webPrivateEphemeralKey(curve, V, Q, d) {
 * @async
 */
 async function webPublicEphemeralKey(curve, Q) {
-	const webCrypto = util$1.getWebCrypto();
+	const webCrypto = util.getWebCrypto();
 	const jwk = rawPublicToJWK(curve.payloadSize, curve.web, Q);
 	let keyPair = webCrypto.generateKey({
 		name: "ECDH",
@@ -88472,7 +88474,7 @@ async function webPublicEphemeralKey(curve, Q) {
 * @async
 */
 function nodePrivateEphemeralKey(curve, V, d) {
-	const recipient = util$1.getNodeCrypto().createECDH(curve.node);
+	const recipient = util.getNodeCrypto().createECDH(curve.node);
 	recipient.setPrivateKey(d);
 	const sharedKey = new Uint8Array(recipient.computeSecret(V));
 	return {
@@ -88489,7 +88491,7 @@ function nodePrivateEphemeralKey(curve, V, d) {
 * @async
 */
 function nodePublicEphemeralKey(curve, Q) {
-	const sender = util$1.getNodeCrypto().createECDH(curve.node);
+	const sender = util.getNodeCrypto().createECDH(curve.node);
 	sender.generateKeys();
 	const sharedKey = new Uint8Array(sender.computeSecret(Q));
 	return {
@@ -88588,13 +88590,13 @@ async function verify$2(hashAlgo, r, s, hashed, g, p, q, y) {
 	g = uint8ArrayToBigInt(g);
 	y = uint8ArrayToBigInt(y);
 	if (r <= _0n$7 || r >= q || s <= _0n$7 || s >= q) {
-		util$1.printDebug("invalid DSA Signature");
+		util.printDebug("invalid DSA Signature");
 		return false;
 	}
 	const h = mod$1(uint8ArrayToBigInt(hashed.subarray(0, byteLength(q))), q);
 	const w = modInv(s, q);
 	if (w === _0n$7) {
-		util$1.printDebug("invalid DSA Signature");
+		util.printDebug("invalid DSA Signature");
 		return false;
 	}
 	g = mod$1(g, p);
@@ -88676,7 +88678,7 @@ var ECDHSymmetricKey = class {
 	* @returns  {Uint8Array} Serialised data
 	*/
 	write() {
-		return util$1.concatUint8Array([new Uint8Array([this.data.length]), this.data]);
+		return util.concatUint8Array([new Uint8Array([this.data.length]), this.data]);
 	}
 };
 /** @access private */
@@ -88755,7 +88757,7 @@ var ECDHXSymmetricKey = class ECDHXSymmetricKey {
 		let followLength = bytes[read++];
 		this.algorithm = followLength % 2 ? bytes[read++] : null;
 		followLength -= followLength % 2;
-		this.wrappedKey = util$1.readExactSubarray(bytes, read, read + followLength);
+		this.wrappedKey = util.readExactSubarray(bytes, read, read + followLength);
 		read += followLength;
 	}
 	/**
@@ -88763,7 +88765,7 @@ var ECDHXSymmetricKey = class ECDHXSymmetricKey {
 	* @returns  {Uint8Array} Serialised data
 	*/
 	write() {
-		return util$1.concatUint8Array([this.algorithm ? new Uint8Array([this.wrappedKey.length + 1, this.algorithm]) : new Uint8Array([this.wrappedKey.length]), this.wrappedKey]);
+		return util.concatUint8Array([this.algorithm ? new Uint8Array([this.wrappedKey.length + 1, this.algorithm]) : new Uint8Array([this.wrappedKey.length]), this.wrappedKey]);
 	}
 };
 /**
@@ -88804,7 +88806,7 @@ async function publicKeyEncrypt(keyAlgo, symmetricAlgo, publicParams, data, fing
 		}
 		case enums.publicKey.x25519:
 		case enums.publicKey.x448: {
-			if (symmetricAlgo && !util$1.isAES(symmetricAlgo)) throw new Error("X25519 and X448 keys can only encrypt AES session keys");
+			if (symmetricAlgo && !util.isAES(symmetricAlgo)) throw new Error("X25519 and X448 keys can only encrypt AES session keys");
 			const { A } = publicParams;
 			const { ephemeralPublicKey, wrappedKey } = await encrypt$3(keyAlgo, data, A);
 			return {
@@ -88843,9 +88845,7 @@ async function publicKeyDecrypt(algo, publicKeyParams, privateKeyParams, session
 		}
 		case enums.publicKey.elgamal: {
 			const { c1, c2 } = sessionKeyParams;
-			const p = publicKeyParams.p;
-			const x = privateKeyParams.x;
-			return decrypt$5(c1, c2, p, x, randomPayload);
+			return decrypt$5(c1, c2, publicKeyParams.p, privateKeyParams.x, randomPayload);
 		}
 		case enums.publicKey.ecdh: {
 			const { oid, Q, kdfParams } = publicKeyParams;
@@ -88858,7 +88858,7 @@ async function publicKeyDecrypt(algo, publicKeyParams, privateKeyParams, session
 			const { A } = publicKeyParams;
 			const { k } = privateKeyParams;
 			const { ephemeralPublicKey, C } = sessionKeyParams;
-			if (C.algorithm !== null && !util$1.isAES(C.algorithm)) throw new Error("AES session key expected");
+			if (C.algorithm !== null && !util.isAES(C.algorithm)) throw new Error("AES session key expected");
 			return decrypt$3(algo, ephemeralPublicKey, C.wrappedKey, A, k);
 		}
 		default: throw new Error("Unknown public key encryption algorithm.");
@@ -88876,9 +88876,9 @@ function parsePublicKeyParams(algo, bytes) {
 		case enums.publicKey.rsaEncrypt:
 		case enums.publicKey.rsaEncryptSign:
 		case enums.publicKey.rsaSign: {
-			const n = util$1.readMPI(bytes.subarray(read));
+			const n = util.readMPI(bytes.subarray(read));
 			read += n.length + 2;
-			const e = util$1.readMPI(bytes.subarray(read));
+			const e = util.readMPI(bytes.subarray(read));
 			read += e.length + 2;
 			return {
 				read,
@@ -88889,13 +88889,13 @@ function parsePublicKeyParams(algo, bytes) {
 			};
 		}
 		case enums.publicKey.dsa: {
-			const p = util$1.readMPI(bytes.subarray(read));
+			const p = util.readMPI(bytes.subarray(read));
 			read += p.length + 2;
-			const q = util$1.readMPI(bytes.subarray(read));
+			const q = util.readMPI(bytes.subarray(read));
 			read += q.length + 2;
-			const g = util$1.readMPI(bytes.subarray(read));
+			const g = util.readMPI(bytes.subarray(read));
 			read += g.length + 2;
-			const y = util$1.readMPI(bytes.subarray(read));
+			const y = util.readMPI(bytes.subarray(read));
 			read += y.length + 2;
 			return {
 				read,
@@ -88908,11 +88908,11 @@ function parsePublicKeyParams(algo, bytes) {
 			};
 		}
 		case enums.publicKey.elgamal: {
-			const p = util$1.readMPI(bytes.subarray(read));
+			const p = util.readMPI(bytes.subarray(read));
 			read += p.length + 2;
-			const g = util$1.readMPI(bytes.subarray(read));
+			const g = util.readMPI(bytes.subarray(read));
 			read += g.length + 2;
-			const y = util$1.readMPI(bytes.subarray(read));
+			const y = util.readMPI(bytes.subarray(read));
 			read += y.length + 2;
 			return {
 				read,
@@ -88927,7 +88927,7 @@ function parsePublicKeyParams(algo, bytes) {
 			const oid = new OID();
 			read += oid.read(bytes);
 			checkSupportedCurve(oid);
-			const Q = util$1.readMPI(bytes.subarray(read));
+			const Q = util.readMPI(bytes.subarray(read));
 			read += Q.length + 2;
 			return {
 				read,
@@ -88942,9 +88942,9 @@ function parsePublicKeyParams(algo, bytes) {
 			read += oid.read(bytes);
 			checkSupportedCurve(oid);
 			if (oid.getName() !== enums.curve.ed25519Legacy) throw new Error("Unexpected OID for eddsaLegacy");
-			let Q = util$1.readMPI(bytes.subarray(read));
+			let Q = util.readMPI(bytes.subarray(read));
 			read += Q.length + 2;
-			Q = util$1.leftPad(Q, 33);
+			Q = util.leftPad(Q, 33);
 			return {
 				read,
 				publicParams: {
@@ -88957,7 +88957,7 @@ function parsePublicKeyParams(algo, bytes) {
 			const oid = new OID();
 			read += oid.read(bytes);
 			checkSupportedCurve(oid);
-			const Q = util$1.readMPI(bytes.subarray(read));
+			const Q = util.readMPI(bytes.subarray(read));
 			read += Q.length + 2;
 			const kdfParams = new KDFParams();
 			read += kdfParams.read(bytes.subarray(read));
@@ -88974,7 +88974,7 @@ function parsePublicKeyParams(algo, bytes) {
 		case enums.publicKey.ed448:
 		case enums.publicKey.x25519:
 		case enums.publicKey.x448: {
-			const A = util$1.readExactSubarray(bytes, read, read + getCurvePayloadSize(algo));
+			const A = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(algo));
 			read += A.length;
 			return {
 				read,
@@ -88997,13 +88997,13 @@ function parsePrivateKeyParams(algo, bytes, publicParams) {
 		case enums.publicKey.rsaEncrypt:
 		case enums.publicKey.rsaEncryptSign:
 		case enums.publicKey.rsaSign: {
-			const d = util$1.readMPI(bytes.subarray(read));
+			const d = util.readMPI(bytes.subarray(read));
 			read += d.length + 2;
-			const p = util$1.readMPI(bytes.subarray(read));
+			const p = util.readMPI(bytes.subarray(read));
 			read += p.length + 2;
-			const q = util$1.readMPI(bytes.subarray(read));
+			const q = util.readMPI(bytes.subarray(read));
 			read += q.length + 2;
-			const u = util$1.readMPI(bytes.subarray(read));
+			const u = util.readMPI(bytes.subarray(read));
 			read += u.length + 2;
 			return {
 				read,
@@ -89017,7 +89017,7 @@ function parsePrivateKeyParams(algo, bytes, publicParams) {
 		}
 		case enums.publicKey.dsa:
 		case enums.publicKey.elgamal: {
-			const x = util$1.readMPI(bytes.subarray(read));
+			const x = util.readMPI(bytes.subarray(read));
 			read += x.length + 2;
 			return {
 				read,
@@ -89027,9 +89027,9 @@ function parsePrivateKeyParams(algo, bytes, publicParams) {
 		case enums.publicKey.ecdsa:
 		case enums.publicKey.ecdh: {
 			const payloadSize = getCurvePayloadSize(algo, publicParams.oid);
-			let d = util$1.readMPI(bytes.subarray(read));
+			let d = util.readMPI(bytes.subarray(read));
 			read += d.length + 2;
-			d = util$1.leftPad(d, payloadSize);
+			d = util.leftPad(d, payloadSize);
 			return {
 				read,
 				privateParams: { d }
@@ -89038,9 +89038,9 @@ function parsePrivateKeyParams(algo, bytes, publicParams) {
 		case enums.publicKey.eddsaLegacy: {
 			const payloadSize = getCurvePayloadSize(algo, publicParams.oid);
 			if (publicParams.oid.getName() !== enums.curve.ed25519Legacy) throw new Error("Unexpected OID for eddsaLegacy");
-			let seed = util$1.readMPI(bytes.subarray(read));
+			let seed = util.readMPI(bytes.subarray(read));
 			read += seed.length + 2;
-			seed = util$1.leftPad(seed, payloadSize);
+			seed = util.leftPad(seed, payloadSize);
 			return {
 				read,
 				privateParams: { seed }
@@ -89049,7 +89049,7 @@ function parsePrivateKeyParams(algo, bytes, publicParams) {
 		case enums.publicKey.ed25519:
 		case enums.publicKey.ed448: {
 			const payloadSize = getCurvePayloadSize(algo);
-			const seed = util$1.readExactSubarray(bytes, read, read + payloadSize);
+			const seed = util.readExactSubarray(bytes, read, read + payloadSize);
 			read += seed.length;
 			return {
 				read,
@@ -89059,7 +89059,7 @@ function parsePrivateKeyParams(algo, bytes, publicParams) {
 		case enums.publicKey.x25519:
 		case enums.publicKey.x448: {
 			const payloadSize = getCurvePayloadSize(algo);
-			const k = util$1.readExactSubarray(bytes, read, read + payloadSize);
+			const k = util.readExactSubarray(bytes, read, read + payloadSize);
 			read += k.length;
 			return {
 				read,
@@ -89078,17 +89078,17 @@ function parseEncSessionKeyParams(algo, bytes) {
 	let read = 0;
 	switch (algo) {
 		case enums.publicKey.rsaEncrypt:
-		case enums.publicKey.rsaEncryptSign: return { c: util$1.readMPI(bytes.subarray(read)) };
+		case enums.publicKey.rsaEncryptSign: return { c: util.readMPI(bytes.subarray(read)) };
 		case enums.publicKey.elgamal: {
-			const c1 = util$1.readMPI(bytes.subarray(read));
+			const c1 = util.readMPI(bytes.subarray(read));
 			read += c1.length + 2;
 			return {
 				c1,
-				c2: util$1.readMPI(bytes.subarray(read))
+				c2: util.readMPI(bytes.subarray(read))
 			};
 		}
 		case enums.publicKey.ecdh: {
-			const V = util$1.readMPI(bytes.subarray(read));
+			const V = util.readMPI(bytes.subarray(read));
 			read += V.length + 2;
 			const C = new ECDHSymmetricKey();
 			C.read(bytes.subarray(read));
@@ -89100,7 +89100,7 @@ function parseEncSessionKeyParams(algo, bytes) {
 		case enums.publicKey.x25519:
 		case enums.publicKey.x448: {
 			const pointSize = getCurvePayloadSize(algo);
-			const ephemeralPublicKey = util$1.readExactSubarray(bytes, read, read + pointSize);
+			const ephemeralPublicKey = util.readExactSubarray(bytes, read, read + pointSize);
 			read += ephemeralPublicKey.length;
 			const C = new ECDHXSymmetricKey();
 			C.read(bytes.subarray(read));
@@ -89127,10 +89127,10 @@ function serializeParams(algo, params) {
 	]);
 	const orderedParams = Object.keys(params).map((name) => {
 		const param = params[name];
-		if (!util$1.isUint8Array(param)) return param.write();
-		return algosWithNativeRepresentation.has(algo) ? param : util$1.uint8ArrayToMPI(param);
+		if (!util.isUint8Array(param)) return param.write();
+		return algosWithNativeRepresentation.has(algo) ? param : util.uint8ArrayToMPI(param);
 	});
-	return util$1.concatUint8Array(orderedParams);
+	return util.concatUint8Array(orderedParams);
 }
 /**
 * Generate algorithm-specific key parameters
@@ -89308,8 +89308,8 @@ function getPreferredCurveHashAlgo(algo, oid) {
 * @module crypto/mode/cfb
 * @access private
 */
-var webCrypto$3 = util$1.getWebCrypto();
-var nodeCrypto$3 = util$1.getNodeCrypto();
+var webCrypto$3 = util.getWebCrypto();
+var nodeCrypto$3 = util.getNodeCrypto();
 var knownAlgos = nodeCrypto$3 ? nodeCrypto$3.getCiphers() : [];
 var nodeAlgos = {
 	idea: knownAlgos.includes("idea-cfb") ? "idea-cfb" : void 0,
@@ -89330,7 +89330,7 @@ function getPrefixRandom(algo) {
 	const { blockSize } = getCipherParams(algo);
 	const prefixrandom = getRandomBytes(blockSize);
 	const repeat = new Uint8Array([prefixrandom[prefixrandom.length - 2], prefixrandom[prefixrandom.length - 1]]);
-	return util$1.concat([prefixrandom, repeat]);
+	return util.concat([prefixrandom, repeat]);
 }
 /**
 * CFB encryption
@@ -89343,14 +89343,14 @@ function getPrefixRandom(algo) {
 */
 async function encrypt$1(algo, key, plaintext, iv, config) {
 	const algoName = enums.read(enums.symmetric, algo);
-	if (util$1.getNodeCrypto() && nodeAlgos[algoName]) return nodeEncrypt(algo, key, plaintext, iv);
-	if (util$1.isAES(algo)) return aesEncrypt(algo, key, plaintext, iv);
+	if (util.getNodeCrypto() && nodeAlgos[algoName]) return nodeEncrypt(algo, key, plaintext, iv);
+	if (util.isAES(algo)) return aesEncrypt(algo, key, plaintext, iv);
 	const cipherfn = new (await (getLegacyCipher(algo)))(key);
 	const block_size = cipherfn.blockSize;
 	const blockc = iv.slice();
 	let pt = /* @__PURE__ */ new Uint8Array();
 	const process = (chunk) => {
-		if (chunk) pt = util$1.concatUint8Array([pt, chunk]);
+		if (chunk) pt = util.concatUint8Array([pt, chunk]);
 		const ciphertext = new Uint8Array(pt.length);
 		let i;
 		let j = 0;
@@ -89377,13 +89377,13 @@ async function encrypt$1(algo, key, plaintext, iv, config) {
 async function decrypt$1(algo, key, ciphertext, iv) {
 	const algoName = enums.read(enums.symmetric, algo);
 	if (nodeCrypto$3 && nodeAlgos[algoName]) return nodeDecrypt(algo, key, ciphertext, iv);
-	if (util$1.isAES(algo)) return aesDecrypt(algo, key, ciphertext, iv);
+	if (util.isAES(algo)) return aesDecrypt(algo, key, ciphertext, iv);
 	const cipherfn = new (await (getLegacyCipher(algo)))(key);
 	const block_size = cipherfn.blockSize;
 	let blockp = iv;
 	let ct = /* @__PURE__ */ new Uint8Array();
 	const process = (chunk) => {
-		if (chunk) ct = util$1.concatUint8Array([ct, chunk]);
+		if (chunk) ct = util.concatUint8Array([ct, chunk]);
 		const plaintext = new Uint8Array(ct.length);
 		let i;
 		let j = 0;
@@ -89430,8 +89430,8 @@ var WebCryptoEncryptor = class {
 		this.nextBlock.set(added, this.i);
 		if (this.i + value.length >= 2 * this.blockSize) {
 			const leftover = (value.length - missing) % this.blockSize;
-			const plaintext = util$1.concatUint8Array([this.nextBlock, value.subarray(missing, value.length - leftover)]);
-			const toEncrypt = util$1.concatUint8Array([this.prevBlock, plaintext.subarray(0, plaintext.length - this.blockSize)]);
+			const plaintext = util.concatUint8Array([this.nextBlock, value.subarray(missing, value.length - leftover)]);
+			const toEncrypt = util.concatUint8Array([this.prevBlock, plaintext.subarray(0, plaintext.length - this.blockSize)]);
 			const encryptedBlocks = await this._runCBC(toEncrypt);
 			xorMut$1(encryptedBlocks, plaintext);
 			this.prevBlock = encryptedBlocks.slice(-this.blockSize);
@@ -89473,7 +89473,7 @@ var WebCryptoEncryptor = class {
 		this.key = null;
 	}
 	async encrypt(plaintext) {
-		const ct = (await this._runCBC(util$1.concatUint8Array([new Uint8Array(this.blockSize), plaintext]), this.iv)).subarray(0, plaintext.length);
+		const ct = (await this._runCBC(util.concatUint8Array([new Uint8Array(this.blockSize), plaintext]), this.iv)).subarray(0, plaintext.length);
 		xorMut$1(ct, plaintext);
 		this.clearSensitiveData();
 		return ct;
@@ -89510,7 +89510,7 @@ var NobleStreamProcessor = class {
 		this.nextBlock.set(added, this.i);
 		if (this.i + value.length >= 2 * this.blockSize) {
 			const leftover = (value.length - missing) % this.blockSize;
-			const toProcess = util$1.concatUint8Array([this.nextBlock, value.subarray(missing, value.length - leftover)]);
+			const toProcess = util.concatUint8Array([this.nextBlock, value.subarray(missing, value.length - leftover)]);
 			const processedBlocks = this._runCFB(toProcess);
 			if (leftover > 0) this.nextBlock.set(value.subarray(-leftover));
 			this.i = leftover;
@@ -89543,15 +89543,15 @@ var NobleStreamProcessor = class {
 async function aesEncrypt(algo, key, pt, iv) {
 	if (webCrypto$3 && await WebCryptoEncryptor.isSupported(algo)) {
 		const cfb = new WebCryptoEncryptor(algo, key, iv);
-		return util$1.isStream(pt) ? transformAsync(pt, (value) => cfb.encryptChunk(value), () => cfb.finish()) : cfb.encrypt(pt);
-	} else if (util$1.isStream(pt)) {
+		return util.isStream(pt) ? transformAsync(pt, (value) => cfb.encryptChunk(value), () => cfb.finish()) : cfb.encrypt(pt);
+	} else if (util.isStream(pt)) {
 		const cfb = new NobleStreamProcessor(true, algo, key, iv);
 		return transformAsync(pt, (value) => cfb.processChunk(value), () => cfb.finish());
 	}
 	return cfb(key, iv).encrypt(pt);
 }
 function aesDecrypt(algo, key, ct, iv) {
-	if (util$1.isStream(ct)) {
+	if (util.isStream(ct)) {
 		const cfb = new NobleStreamProcessor(false, algo, key, iv);
 		return transformAsync(ct, (value) => cfb.processChunk(value), () => cfb.finish());
 	}
@@ -89578,8 +89578,8 @@ function nodeDecrypt(algo, key, ct, iv) {
 * @module crypto/cmac
 * @access private
 */
-var webCrypto$2 = util$1.getWebCrypto();
-var nodeCrypto$2 = util$1.getNodeCrypto();
+var webCrypto$2 = util.getWebCrypto();
+var nodeCrypto$2 = util.getNodeCrypto();
 /**
 * This implementation of CMAC is based on the description of OMAC in
 * http://web.cs.ucdavis.edu/~rogaway/papers/eax.pdf. As per that
@@ -89616,18 +89616,18 @@ function pad(data, padding, padding2) {
 var zeroBlock$1 = new Uint8Array(blockLength$3);
 async function CMAC(key) {
 	const cbc = await CBC(key);
-	const padding = util$1.double(await cbc(zeroBlock$1));
-	const padding2 = util$1.double(padding);
+	const padding = util.double(await cbc(zeroBlock$1));
+	const padding2 = util.double(padding);
 	return async function(data) {
 		return (await cbc(pad(data, padding, padding2))).subarray(-16);
 	};
 }
 async function CBC(key) {
-	if (util$1.getNodeCrypto()) return async function(pt) {
+	if (util.getNodeCrypto()) return async function(pt) {
 		const ct = new nodeCrypto$2.createCipheriv("aes-" + key.length * 8 + "-cbc", key, zeroBlock$1).update(pt);
 		return new Uint8Array(ct);
 	};
-	if (util$1.getWebCrypto()) try {
+	if (util.getWebCrypto()) try {
 		key = await webCrypto$2.importKey("raw", key, {
 			name: "AES-CBC",
 			length: key.length * 8
@@ -89642,7 +89642,7 @@ async function CBC(key) {
 		};
 	} catch (err) {
 		if (err.name !== "NotSupportedError" && !(key.length === 24 && err.name === "OperationError")) throw err;
-		util$1.printDebugError("Browser did not support operation: " + err.message);
+		util.printDebugError("Browser did not support operation: " + err.message);
 	}
 	return async function(pt) {
 		return cbc(key, zeroBlock$1, { disablePadding: true }).encrypt(pt);
@@ -89654,9 +89654,9 @@ async function CBC(key) {
 * @module crypto/mode/eax
 * @access private
 */
-var webCrypto$1 = util$1.getWebCrypto();
-var nodeCrypto$1 = util$1.getNodeCrypto();
-var Buffer$2 = util$1.getNodeBuffer();
+var webCrypto$1 = util.getWebCrypto();
+var nodeCrypto$1 = util.getNodeCrypto();
+var Buffer$2 = util.getNodeBuffer();
 var blockLength$2 = 16;
 var ivLength$2 = blockLength$2;
 var tagLength$2 = blockLength$2;
@@ -89668,16 +89668,16 @@ two[15] = 2;
 async function OMAC(key) {
 	const cmac = await CMAC(key);
 	return function(t, message) {
-		return cmac(util$1.concatUint8Array([t, message]));
+		return cmac(util.concatUint8Array([t, message]));
 	};
 }
 async function CTR(key) {
-	if (util$1.getNodeCrypto()) return async function(pt, iv) {
+	if (util.getNodeCrypto()) return async function(pt, iv) {
 		const en = new nodeCrypto$1.createCipheriv("aes-" + key.length * 8 + "-ctr", key, iv);
 		const ct = Buffer$2.concat([en.update(pt), en.final()]);
 		return new Uint8Array(ct);
 	};
-	if (util$1.getWebCrypto()) try {
+	if (util.getWebCrypto()) try {
 		const keyRef = await webCrypto$1.importKey("raw", key, {
 			name: "AES-CTR",
 			length: key.length * 8
@@ -89692,7 +89692,7 @@ async function CTR(key) {
 		};
 	} catch (err) {
 		if (err.name !== "NotSupportedError" && !(key.length === 24 && err.name === "OperationError")) throw err;
-		util$1.printDebugError("Browser did not support operation: " + err.message);
+		util.printDebugError("Browser did not support operation: " + err.message);
 	}
 	return async function(pt, iv) {
 		return ctr(key, iv).encrypt(pt);
@@ -89719,7 +89719,7 @@ async function EAX(cipher, key) {
 			const ciphered = await ctr(plaintext, omacNonce);
 			const tag = await omac(two, ciphered);
 			for (let i = 0; i < tagLength$2; i++) tag[i] ^= omacAdata[i] ^ omacNonce[i];
-			return util$1.concatUint8Array([ciphered, tag]);
+			return util.concatUint8Array([ciphered, tag]);
 		},
 		/**
 		* Decrypt ciphertext input.
@@ -89739,7 +89739,7 @@ async function EAX(cipher, key) {
 			]);
 			const tag = omacCiphered;
 			for (let i = 0; i < tagLength$2; i++) tag[i] ^= omacAdata[i] ^ omacNonce[i];
-			if (!util$1.timingSafeEqualsUint8Array(ctTag, tag)) throw new Error("Authentication tag mismatch");
+			if (!util.timingSafeEqualsUint8Array(ctTag, tag)) throw new Error("Authentication tag mismatch");
 			return await ctr(ciphered, omacNonce);
 		}
 	};
@@ -89786,7 +89786,7 @@ var one = new Uint8Array([1]);
 */
 async function OCB(cipher, key) {
 	const { keySize } = getCipherParams(cipher);
-	if (!util$1.isAES(cipher) || key.length !== keySize) throw new Error("Unexpected algorithm or key size");
+	if (!util.isAES(cipher) || key.length !== keySize) throw new Error("Unexpected algorithm or key size");
 	let maxNtz = 0;
 	const encipher = (block) => cbc(key, zeroBlock, { disablePadding: true }).encrypt(block);
 	const decipher = (block) => cbc(key, zeroBlock, { disablePadding: true }).decrypt(block);
@@ -89794,15 +89794,15 @@ async function OCB(cipher, key) {
 	constructKeyVariables();
 	function constructKeyVariables() {
 		const mask_x = encipher(zeroBlock);
-		const mask_$ = util$1.double(mask_x);
+		const mask_$ = util.double(mask_x);
 		mask = [];
-		mask[0] = util$1.double(mask_$);
+		mask[0] = util.double(mask_$);
 		mask.x = mask_x;
 		mask.$ = mask_$;
 	}
 	function extendKeyVariables(text, adata) {
-		const newMaxNtz = util$1.nbits(Math.max(text.length, adata.length) / blockLength$1 | 0) - 1;
-		for (let i = maxNtz + 1; i <= newMaxNtz; i++) mask[i] = util$1.double(mask[i - 1]);
+		const newMaxNtz = util.nbits(Math.max(text.length, adata.length) / blockLength$1 | 0) - 1;
+		for (let i = maxNtz + 1; i <= newMaxNtz; i++) mask[i] = util.double(mask[i - 1]);
 		maxNtz = newMaxNtz;
 	}
 	function hash(adata) {
@@ -89836,7 +89836,7 @@ async function OCB(cipher, key) {
 	function crypt(fn, text, nonce, adata) {
 		const m = text.length / blockLength$1 | 0;
 		extendKeyVariables(text, adata);
-		const paddedNonce = util$1.concatUint8Array([
+		const paddedNonce = util.concatUint8Array([
 			zeroBlock.subarray(0, ivLength$1 - nonce.length),
 			one,
 			nonce
@@ -89844,8 +89844,8 @@ async function OCB(cipher, key) {
 		const bottom = paddedNonce[15] & 63;
 		paddedNonce[15] &= 192;
 		const kTop = encipher(paddedNonce);
-		const stretched = util$1.concatUint8Array([kTop, xor(kTop.subarray(0, 8), kTop.subarray(1, 9))]);
-		const offset = util$1.shiftRight(stretched.subarray(0 + (bottom >> 3), 17 + (bottom >> 3)), 8 - (bottom & 7)).subarray(1);
+		const stretched = util.concatUint8Array([kTop, xor(kTop.subarray(0, 8), kTop.subarray(1, 9))]);
+		const offset = util.shiftRight(stretched.subarray(bottom >> 3, 17 + (bottom >> 3)), 8 - (bottom & 7)).subarray(1);
 		const checksum = new Uint8Array(blockLength$1);
 		const ct = new Uint8Array(text.length + tagLength$1);
 		let i;
@@ -89894,7 +89894,7 @@ async function OCB(cipher, key) {
 			const tag = ciphertext.subarray(-16);
 			ciphertext = ciphertext.subarray(0, -16);
 			const crypted = crypt(decipher, ciphertext, nonce, adata);
-			if (util$1.timingSafeEqualsUint8Array(tag, crypted.subarray(-16))) return crypted.subarray(0, -16);
+			if (util.timingSafeEqualsUint8Array(tag, crypted.subarray(-16))) return crypted.subarray(0, -16);
 			throw new Error("Authentication tag mismatch");
 		}
 	};
@@ -89918,9 +89918,9 @@ OCB.tagLength = tagLength$1;
 * @module crypto/mode/gcm
 * @access private
 */
-var webCrypto = util$1.getWebCrypto();
-var nodeCrypto = util$1.getNodeCrypto();
-var Buffer$1$1 = util$1.getNodeBuffer();
+var webCrypto = util.getWebCrypto();
+var nodeCrypto = util.getNodeCrypto();
+var Buffer$1 = util.getNodeBuffer();
 var blockLength = 16;
 var ivLength = 12;
 var tagLength = 16;
@@ -89932,11 +89932,11 @@ var ALGO = "AES-GCM";
 */
 async function GCM(cipher, key) {
 	if (cipher !== enums.symmetric.aes128 && cipher !== enums.symmetric.aes192 && cipher !== enums.symmetric.aes256) throw new Error("GCM mode supports only AES cipher");
-	if (util$1.getNodeCrypto()) return {
+	if (util.getNodeCrypto()) return {
 		encrypt: async function(pt, iv, adata = /* @__PURE__ */ new Uint8Array()) {
 			const en = new nodeCrypto.createCipheriv("aes-" + key.length * 8 + "-gcm", key, iv);
 			en.setAAD(adata);
-			const ct = Buffer$1$1.concat([
+			const ct = Buffer$1.concat([
 				en.update(pt),
 				en.final(),
 				en.getAuthTag()
@@ -89947,11 +89947,11 @@ async function GCM(cipher, key) {
 			const de = new nodeCrypto.createDecipheriv("aes-" + key.length * 8 + "-gcm", key, iv);
 			de.setAAD(adata);
 			de.setAuthTag(ct.slice(ct.length - tagLength, ct.length));
-			const pt = Buffer$1$1.concat([de.update(ct.slice(0, ct.length - tagLength)), de.final()]);
+			const pt = Buffer$1.concat([de.update(ct.slice(0, ct.length - tagLength)), de.final()]);
 			return new Uint8Array(pt);
 		}
 	};
-	if (util$1.getWebCrypto()) try {
+	if (util.getWebCrypto()) try {
 		const _key = await webCrypto.importKey("raw", key, { name: ALGO }, false, ["encrypt", "decrypt"]);
 		const webcryptoEmptyMessagesUnsupported = navigator.userAgent.match(/Version\/13\.\d(\.\d)* Safari/) || navigator.userAgent.match(/Version\/(13|14)\.\d(\.\d)* Mobile\/\S* Safari/);
 		return {
@@ -89982,7 +89982,7 @@ async function GCM(cipher, key) {
 		};
 	} catch (err) {
 		if (err.name !== "NotSupportedError" && !(key.length === 24 && err.name === "OperationError")) throw err;
-		util$1.printDebugError("Browser did not support operation: " + err.message);
+		util.printDebugError("Browser did not support operation: " + err.message);
 	}
 	return {
 		encrypt: async function(pt, iv, adata) {
@@ -90054,7 +90054,7 @@ function parseSignatureParams(algo, signature) {
 		case enums.publicKey.rsaEncryptSign:
 		case enums.publicKey.rsaEncrypt:
 		case enums.publicKey.rsaSign: {
-			const s = util$1.readMPI(signature.subarray(read));
+			const s = util.readMPI(signature.subarray(read));
 			read += s.length + 2;
 			return {
 				read,
@@ -90063,9 +90063,9 @@ function parseSignatureParams(algo, signature) {
 		}
 		case enums.publicKey.dsa:
 		case enums.publicKey.ecdsa: {
-			const r = util$1.readMPI(signature.subarray(read));
+			const r = util.readMPI(signature.subarray(read));
 			read += r.length + 2;
-			const s = util$1.readMPI(signature.subarray(read));
+			const s = util.readMPI(signature.subarray(read));
 			read += s.length + 2;
 			return {
 				read,
@@ -90076,9 +90076,9 @@ function parseSignatureParams(algo, signature) {
 			};
 		}
 		case enums.publicKey.eddsaLegacy: {
-			const r = util$1.readMPI(signature.subarray(read));
+			const r = util.readMPI(signature.subarray(read));
 			read += r.length + 2;
-			const s = util$1.readMPI(signature.subarray(read));
+			const s = util.readMPI(signature.subarray(read));
 			read += s.length + 2;
 			return {
 				read,
@@ -90091,7 +90091,7 @@ function parseSignatureParams(algo, signature) {
 		case enums.publicKey.ed25519:
 		case enums.publicKey.ed448: {
 			const rsSize = 2 * getPayloadSize$1(algo);
-			const RS = util$1.readExactSubarray(signature, read, read + rsSize);
+			const RS = util.readExactSubarray(signature, read, read + rsSize);
 			read += RS.length;
 			return {
 				read,
@@ -90121,7 +90121,7 @@ async function verify$1(algo, hashAlgo, signature, publicParams, data, hashed) {
 		case enums.publicKey.rsaEncrypt:
 		case enums.publicKey.rsaSign: {
 			const { n, e } = publicParams;
-			return verify$6(hashAlgo, data, util$1.leftPad(signature.s, n.length), n, e, hashed);
+			return verify$6(hashAlgo, data, util.leftPad(signature.s, n.length), n, e, hashed);
 		}
 		case enums.publicKey.dsa: {
 			const { g, p, q, y } = publicParams;
@@ -90132,16 +90132,16 @@ async function verify$1(algo, hashAlgo, signature, publicParams, data, hashed) {
 			const { oid, Q } = publicParams;
 			const curveSize = new CurveWithOID(oid).payloadSize;
 			return verify$4(oid, hashAlgo, {
-				r: util$1.leftPad(signature.r, curveSize),
-				s: util$1.leftPad(signature.s, curveSize)
+				r: util.leftPad(signature.r, curveSize),
+				s: util.leftPad(signature.s, curveSize)
 			}, data, Q, hashed);
 		}
 		case enums.publicKey.eddsaLegacy: {
 			const { oid, Q } = publicParams;
 			const curveSize = new CurveWithOID(oid).payloadSize;
 			return verify$3(oid, hashAlgo, {
-				r: util$1.leftPad(signature.r, curveSize),
-				s: util$1.leftPad(signature.s, curveSize)
+				r: util.leftPad(signature.r, curveSize),
+				s: util.leftPad(signature.s, curveSize)
 			}, data, Q, hashed);
 		}
 		case enums.publicKey.ed25519:
@@ -90276,7 +90276,7 @@ var Argon2S2K = class {
 				this.encodedM
 			])
 		];
-		return util$1.concatUint8Array(arr);
+		return util.concatUint8Array(arr);
 	}
 	/**
 	* Produces a key using the specified passphrase and the defined
@@ -90300,7 +90300,7 @@ var Argon2S2K = class {
 			const hash = (await argon2Promise)({
 				version: ARGON2_VERSION,
 				type: ARGON2_TYPE,
-				password: util$1.encodeUTF8(passphrase),
+				password: util.encodeUTF8(passphrase),
 				salt: this.salt,
 				tagLength: keySize,
 				memorySize: decodedM,
@@ -90381,7 +90381,7 @@ var GenericS2K = class {
 				this.c = bytes[i++];
 				break;
 			case "gnu":
-				if (util$1.uint8ArrayToString(bytes.subarray(i, i + 3)) === "GNU") {
+				if (util.uint8ArrayToString(bytes.subarray(i, i + 3)) === "GNU") {
 					i += 3;
 					if (1e3 + bytes[i++] === 1001) this.type = "gnu-dummy";
 					else throw new UnsupportedError("Unknown s2k gnu protection mode.");
@@ -90399,7 +90399,7 @@ var GenericS2K = class {
 		if (this.type === "gnu-dummy") return new Uint8Array([
 			101,
 			0,
-			...util$1.stringToUint8Array("GNU"),
+			...util.stringToUint8Array("GNU"),
 			1
 		]);
 		const arr = [new Uint8Array([enums.write(enums.s2k, this.type), this.algorithm])];
@@ -90415,7 +90415,7 @@ var GenericS2K = class {
 			case "gnu": throw new Error("GNU s2k type not supported.");
 			default: throw new Error("Unknown s2k type.");
 		}
-		return util$1.concatUint8Array(arr);
+		return util.concatUint8Array(arr);
 	}
 	/**
 	* Produces a key using the specified passphrase and the defined
@@ -90426,7 +90426,7 @@ var GenericS2K = class {
 	* @async
 	*/
 	async produceKey(passphrase, numBytes, _config) {
-		passphrase = util$1.encodeUTF8(passphrase);
+		passphrase = util.encodeUTF8(passphrase);
 		const arr = [];
 		let rlength = 0;
 		let prefixlen = 0;
@@ -90434,17 +90434,17 @@ var GenericS2K = class {
 			let toHash;
 			switch (this.type) {
 				case "simple":
-					toHash = util$1.concatUint8Array([new Uint8Array(prefixlen), passphrase]);
+					toHash = util.concatUint8Array([new Uint8Array(prefixlen), passphrase]);
 					break;
 				case "salted":
-					toHash = util$1.concatUint8Array([
+					toHash = util.concatUint8Array([
 						new Uint8Array(prefixlen),
 						this.salt,
 						passphrase
 					]);
 					break;
 				case "iterated": {
-					const data = util$1.concatUint8Array([this.salt, passphrase]);
+					const data = util.concatUint8Array([this.salt, passphrase]);
 					let datalen = data.length;
 					const count = Math.max(this.getCount(), datalen);
 					toHash = new Uint8Array(prefixlen + count);
@@ -90460,7 +90460,7 @@ var GenericS2K = class {
 			rlength += result.length;
 			prefixlen++;
 		}
-		return util$1.concatUint8Array(arr).subarray(0, numBytes);
+		return util.concatUint8Array(arr).subarray(0, numBytes);
 	}
 };
 /**
@@ -91374,7 +91374,7 @@ var LiteralDataPacket = class {
 	*/
 	constructor(date = /* @__PURE__ */ new Date()) {
 		this.format = enums.literal.utf8;
-		this.date = util$1.normalizeDate(date);
+		this.date = util.normalizeDate(date);
 		this.text = null;
 		this.data = null;
 		this.filename = "";
@@ -91397,7 +91397,7 @@ var LiteralDataPacket = class {
 	* @returns {String | ReadableStream<String>} Literal data as text.
 	*/
 	getText(clone = false) {
-		if (this.text === null || util$1.isStream(this.text)) this.text = util$1.decodeUTF8(util$1.nativeEOL(this.getBytes(clone)));
+		if (this.text === null || util.isStream(this.text)) this.text = util.decodeUTF8(util.nativeEOL(this.getBytes(clone)));
 		return this.text;
 	}
 	/**
@@ -91416,7 +91416,7 @@ var LiteralDataPacket = class {
 	* @returns {Uint8Array | ReadableStream<Uint8Array>} A sequence of bytes.
 	*/
 	getBytes(clone = false) {
-		if (this.data === null) this.data = util$1.canonicalizeEOL(util$1.encodeUTF8(this.text));
+		if (this.data === null) this.data = util.canonicalizeEOL(util.encodeUTF8(this.text));
 		if (clone) return passiveClone(this.data);
 		return this.data;
 	}
@@ -91445,8 +91445,8 @@ var LiteralDataPacket = class {
 		await parse(bytes, async (reader) => {
 			const format = await reader.readByte();
 			const filename_len = await reader.readByte();
-			this.filename = util$1.decodeUTF8(await reader.readBytes(filename_len));
-			this.date = util$1.readDate(await reader.readBytes(4));
+			this.filename = util.decodeUTF8(await reader.readBytes(filename_len));
+			this.date = util.readDate(await reader.readBytes(4));
 			let data = reader.remainder();
 			if (isArrayStream(data)) data = await readToEnd(data);
 			this.setBytes(data, format);
@@ -91458,11 +91458,11 @@ var LiteralDataPacket = class {
 	* @returns {Uint8Array} Uint8Array representation of the packet.
 	*/
 	writeHeader() {
-		const filename = util$1.encodeUTF8(this.filename);
+		const filename = util.encodeUTF8(this.filename);
 		const filename_length = new Uint8Array([filename.length]);
 		const format = new Uint8Array([this.format]);
-		const date = util$1.writeDate(this.date);
-		return util$1.concatUint8Array([
+		const date = util.writeDate(this.date);
+		return util.concatUint8Array([
 			format,
 			filename_length,
 			filename,
@@ -91477,7 +91477,7 @@ var LiteralDataPacket = class {
 	write() {
 		const header = this.writeHeader();
 		const data = this.getBytes();
-		return util$1.concat([header, data]);
+		return util.concat([header, data]);
 	}
 };
 /** @access private */
@@ -91500,7 +91500,7 @@ var KeyID = class KeyID {
 	* @param {Uint8Array} bytes - Input to read the key id from
 	*/
 	read(bytes) {
-		this.bytes = util$1.uint8ArrayToString(bytes.subarray(0, 8));
+		this.bytes = util.uint8ArrayToString(bytes.subarray(0, 8));
 		return this.bytes.length;
 	}
 	/**
@@ -91508,14 +91508,14 @@ var KeyID = class KeyID {
 	* @returns {Uint8Array} Key ID as a Uint8Array.
 	*/
 	write() {
-		return util$1.stringToUint8Array(this.bytes);
+		return util.stringToUint8Array(this.bytes);
 	}
 	/**
 	* Returns the Key ID represented as a hexadecimal string
 	* @returns {String} Key ID as a hexadecimal string.
 	*/
 	toHex() {
-		return util$1.uint8ArrayToHex(util$1.stringToUint8Array(this.bytes));
+		return util.uint8ArrayToHex(util.stringToUint8Array(this.bytes));
 	}
 	/**
 	* Checks equality of Key ID's
@@ -91544,7 +91544,7 @@ var KeyID = class KeyID {
 	}
 	static fromID(hex) {
 		const keyID = new KeyID();
-		keyID.read(util$1.hexToUint8Array(hex));
+		keyID.read(util.hexToUint8Array(hex));
 		return keyID;
 	}
 	static wildcard() {
@@ -91672,7 +91672,7 @@ var SignaturePacket = class SignaturePacket {
 			arr.push(this.salt);
 		}
 		arr.push(this.writeParams());
-		return util$1.concat(arr);
+		return util.concat(arr);
 	}
 	/**
 	* Signs provided data. This needs to be done prior to serialization.
@@ -91685,7 +91685,7 @@ var SignaturePacket = class SignaturePacket {
 	*/
 	async sign(key, data, date = /* @__PURE__ */ new Date(), detached = false, config) {
 		this.version = key.version;
-		this.created = util$1.normalizeDate(date);
+		this.created = util.normalizeDate(date);
 		this.issuerKeyVersion = key.version;
 		this.issuerFingerprint = key.getFingerprintBytes();
 		this.issuerKeyID = key.getKeyID();
@@ -91712,12 +91712,12 @@ var SignaturePacket = class SignaturePacket {
 		}
 		arr.push(this.writeHashedSubPackets());
 		this.unhashedSubpackets = [];
-		this.signatureData = util$1.concat(arr);
+		this.signatureData = util.concat(arr);
 		const toHash = this.toHash(this.signatureType, data, detached);
 		const hash = await this.hash(this.signatureType, data, toHash, detached);
 		this.signedHashValue = slice(clone(hash), 0, 2);
 		const signed = async () => sign$1(this.publicKeyAlgorithm, this.hashAlgorithm, key.publicParams, key.privateParams, toHash, await readToEnd(hash));
-		if (util$1.isStream(hash)) this.params = signed();
+		if (util.isStream(hash)) this.params = signed();
 		else {
 			this.params = await signed();
 			this[verified] = true;
@@ -91732,8 +91732,8 @@ var SignaturePacket = class SignaturePacket {
 		const arr = [];
 		let bytes;
 		if (this.created === null) throw new Error("Missing signature creation time");
-		arr.push(writeSubPacket(sub.signatureCreationTime, true, util$1.writeDate(this.created)));
-		if (this.signatureExpirationTime !== null) arr.push(writeSubPacket(sub.signatureExpirationTime, true, util$1.writeNumber(this.signatureExpirationTime, 4)));
+		arr.push(writeSubPacket(sub.signatureCreationTime, true, util.writeDate(this.created)));
+		if (this.signatureExpirationTime !== null) arr.push(writeSubPacket(sub.signatureExpirationTime, true, util.writeNumber(this.signatureExpirationTime, 4)));
 		if (this.exportable !== null) arr.push(writeSubPacket(sub.exportableCertification, true, new Uint8Array([this.exportable ? 1 : 0])));
 		if (this.trustLevel !== null) {
 			bytes = new Uint8Array([this.trustLevel, this.trustAmount]);
@@ -91741,14 +91741,14 @@ var SignaturePacket = class SignaturePacket {
 		}
 		if (this.regularExpression !== null) arr.push(writeSubPacket(sub.regularExpression, true, this.regularExpression));
 		if (this.revocable !== null) arr.push(writeSubPacket(sub.revocable, true, new Uint8Array([this.revocable ? 1 : 0])));
-		if (this.keyExpirationTime !== null) arr.push(writeSubPacket(sub.keyExpirationTime, true, util$1.writeNumber(this.keyExpirationTime, 4)));
+		if (this.keyExpirationTime !== null) arr.push(writeSubPacket(sub.keyExpirationTime, true, util.writeNumber(this.keyExpirationTime, 4)));
 		if (this.preferredSymmetricAlgorithms !== null) {
-			bytes = util$1.stringToUint8Array(util$1.uint8ArrayToString(this.preferredSymmetricAlgorithms));
+			bytes = util.stringToUint8Array(util.uint8ArrayToString(this.preferredSymmetricAlgorithms));
 			arr.push(writeSubPacket(sub.preferredSymmetricAlgorithms, false, bytes));
 		}
 		if (this.revocationKeyClass !== null) {
 			bytes = new Uint8Array([this.revocationKeyClass, this.revocationKeyAlgorithm]);
-			bytes = util$1.concat([bytes, this.revocationKeyFingerprint]);
+			bytes = util.concat([bytes, this.revocationKeyFingerprint]);
 			arr.push(writeSubPacket(sub.revocationKey, false, bytes));
 		}
 		if (!this.issuerKeyID.isNull() && this.issuerKeyVersion < 5) arr.push(writeSubPacket(sub.issuerKeyID, false, this.issuerKeyID.write()));
@@ -91759,65 +91759,65 @@ var SignaturePacket = class SignaturePacket {
 				0,
 				0
 			])];
-			const encodedName = util$1.encodeUTF8(name);
-			bytes.push(util$1.writeNumber(encodedName.length, 2));
-			bytes.push(util$1.writeNumber(value.length, 2));
+			const encodedName = util.encodeUTF8(name);
+			bytes.push(util.writeNumber(encodedName.length, 2));
+			bytes.push(util.writeNumber(value.length, 2));
 			bytes.push(encodedName);
 			bytes.push(value);
-			bytes = util$1.concat(bytes);
+			bytes = util.concat(bytes);
 			arr.push(writeSubPacket(sub.notationData, critical, bytes));
 		});
 		if (this.preferredHashAlgorithms !== null) {
-			bytes = util$1.stringToUint8Array(util$1.uint8ArrayToString(this.preferredHashAlgorithms));
+			bytes = util.stringToUint8Array(util.uint8ArrayToString(this.preferredHashAlgorithms));
 			arr.push(writeSubPacket(sub.preferredHashAlgorithms, false, bytes));
 		}
 		if (this.preferredCompressionAlgorithms !== null) {
-			bytes = util$1.stringToUint8Array(util$1.uint8ArrayToString(this.preferredCompressionAlgorithms));
+			bytes = util.stringToUint8Array(util.uint8ArrayToString(this.preferredCompressionAlgorithms));
 			arr.push(writeSubPacket(sub.preferredCompressionAlgorithms, false, bytes));
 		}
 		if (this.keyServerPreferences !== null) {
-			bytes = util$1.stringToUint8Array(util$1.uint8ArrayToString(this.keyServerPreferences));
+			bytes = util.stringToUint8Array(util.uint8ArrayToString(this.keyServerPreferences));
 			arr.push(writeSubPacket(sub.keyServerPreferences, false, bytes));
 		}
-		if (this.preferredKeyServer !== null) arr.push(writeSubPacket(sub.preferredKeyServer, false, util$1.encodeUTF8(this.preferredKeyServer)));
+		if (this.preferredKeyServer !== null) arr.push(writeSubPacket(sub.preferredKeyServer, false, util.encodeUTF8(this.preferredKeyServer)));
 		if (this.isPrimaryUserID !== null) arr.push(writeSubPacket(sub.primaryUserID, false, new Uint8Array([this.isPrimaryUserID ? 1 : 0])));
-		if (this.policyURI !== null) arr.push(writeSubPacket(sub.policyURI, false, util$1.encodeUTF8(this.policyURI)));
+		if (this.policyURI !== null) arr.push(writeSubPacket(sub.policyURI, false, util.encodeUTF8(this.policyURI)));
 		if (this.keyFlags !== null) {
-			bytes = util$1.stringToUint8Array(util$1.uint8ArrayToString(this.keyFlags));
+			bytes = util.stringToUint8Array(util.uint8ArrayToString(this.keyFlags));
 			arr.push(writeSubPacket(sub.keyFlags, true, bytes));
 		}
-		if (this.signersUserID !== null) arr.push(writeSubPacket(sub.signersUserID, false, util$1.encodeUTF8(this.signersUserID)));
+		if (this.signersUserID !== null) arr.push(writeSubPacket(sub.signersUserID, false, util.encodeUTF8(this.signersUserID)));
 		if (this.reasonForRevocationFlag !== null) {
-			bytes = util$1.stringToUint8Array(String.fromCharCode(this.reasonForRevocationFlag) + this.reasonForRevocationString);
+			bytes = util.stringToUint8Array(String.fromCharCode(this.reasonForRevocationFlag) + this.reasonForRevocationString);
 			arr.push(writeSubPacket(sub.reasonForRevocation, true, bytes));
 		}
 		if (this.features !== null) {
-			bytes = util$1.stringToUint8Array(util$1.uint8ArrayToString(this.features));
+			bytes = util.stringToUint8Array(util.uint8ArrayToString(this.features));
 			arr.push(writeSubPacket(sub.features, false, bytes));
 		}
 		if (this.signatureTargetPublicKeyAlgorithm !== null) {
 			bytes = [new Uint8Array([this.signatureTargetPublicKeyAlgorithm, this.signatureTargetHashAlgorithm])];
-			bytes.push(util$1.stringToUint8Array(this.signatureTargetHash));
-			bytes = util$1.concat(bytes);
+			bytes.push(util.stringToUint8Array(this.signatureTargetHash));
+			bytes = util.concat(bytes);
 			arr.push(writeSubPacket(sub.signatureTarget, true, bytes));
 		}
 		if (this.embeddedSignature !== null) arr.push(writeSubPacket(sub.embeddedSignature, true, this.embeddedSignature.write()));
 		if (this.issuerFingerprint !== null) {
 			bytes = [new Uint8Array([this.issuerKeyVersion]), this.issuerFingerprint];
-			bytes = util$1.concat(bytes);
+			bytes = util.concat(bytes);
 			arr.push(writeSubPacket(sub.issuerFingerprint, this.version >= 5, bytes));
 		}
 		if (this.preferredAEADAlgorithms !== null) {
-			bytes = util$1.stringToUint8Array(util$1.uint8ArrayToString(this.preferredAEADAlgorithms));
+			bytes = util.stringToUint8Array(util.uint8ArrayToString(this.preferredAEADAlgorithms));
 			arr.push(writeSubPacket(sub.preferredAEADAlgorithms, false, bytes));
 		}
 		if (this.preferredCipherSuites !== null) {
 			bytes = new Uint8Array([].concat(...this.preferredCipherSuites));
 			arr.push(writeSubPacket(sub.preferredCipherSuites, false, bytes));
 		}
-		const result = util$1.concat(arr);
-		const length = util$1.writeNumber(result.length, this.version === 6 ? 4 : 2);
-		return util$1.concat([length, result]);
+		const result = util.concat(arr);
+		const length = util.writeNumber(result.length, this.version === 6 ? 4 : 2);
+		return util.concat([length, result]);
 	}
 	/**
 	* Creates an Uint8Array containing the unhashed subpackets
@@ -91827,9 +91827,9 @@ var SignaturePacket = class SignaturePacket {
 		const arr = this.unhashedSubpackets.map(({ type, critical, body }) => {
 			return writeSubPacket(type, critical, body);
 		});
-		const result = util$1.concat(arr);
-		const length = util$1.writeNumber(result.length, this.version === 6 ? 4 : 2);
-		return util$1.concat([length, result]);
+		const result = util.concat(arr);
+		const length = util.writeNumber(result.length, this.version === 6 ? 4 : 2);
+		return util.concat([length, result]);
 	}
 	readSubPacket(bytes, hashed = true) {
 		let mypos = 0;
@@ -91846,10 +91846,10 @@ var SignaturePacket = class SignaturePacket {
 		}
 		switch (type) {
 			case enums.signatureSubpacket.signatureCreationTime:
-				this.created = util$1.readDate(bytes.subarray(mypos, bytes.length));
+				this.created = util.readDate(bytes.subarray(mypos, bytes.length));
 				break;
 			case enums.signatureSubpacket.signatureExpirationTime: {
-				const seconds = util$1.readNumber(bytes.subarray(mypos, bytes.length));
+				const seconds = util.readNumber(bytes.subarray(mypos, bytes.length));
 				this.signatureNeverExpires = seconds === 0;
 				this.signatureExpirationTime = seconds;
 				break;
@@ -91868,7 +91868,7 @@ var SignaturePacket = class SignaturePacket {
 				this.revocable = bytes[mypos++] === 1;
 				break;
 			case enums.signatureSubpacket.keyExpirationTime: {
-				const seconds = util$1.readNumber(bytes.subarray(mypos, bytes.length));
+				const seconds = util.readNumber(bytes.subarray(mypos, bytes.length));
 				this.keyExpirationTime = seconds;
 				this.keyNeverExpires = seconds === 0;
 				break;
@@ -91888,11 +91888,11 @@ var SignaturePacket = class SignaturePacket {
 			case enums.signatureSubpacket.notationData: {
 				const humanReadable = !!(bytes[mypos] & 128);
 				mypos += 4;
-				const m = util$1.readNumber(bytes.subarray(mypos, mypos + 2));
+				const m = util.readNumber(bytes.subarray(mypos, mypos + 2));
 				mypos += 2;
-				const n = util$1.readNumber(bytes.subarray(mypos, mypos + 2));
+				const n = util.readNumber(bytes.subarray(mypos, mypos + 2));
 				mypos += 2;
-				const name = util$1.decodeUTF8(bytes.subarray(mypos, mypos + m));
+				const name = util.decodeUTF8(bytes.subarray(mypos, mypos + m));
 				const value = bytes.subarray(mypos + m, mypos + m + n);
 				this.rawNotations.push({
 					name,
@@ -91900,7 +91900,7 @@ var SignaturePacket = class SignaturePacket {
 					value,
 					critical
 				});
-				if (humanReadable) this.notations[name] = util$1.decodeUTF8(value);
+				if (humanReadable) this.notations[name] = util.decodeUTF8(value);
 				break;
 			}
 			case enums.signatureSubpacket.preferredHashAlgorithms:
@@ -91913,23 +91913,23 @@ var SignaturePacket = class SignaturePacket {
 				this.keyServerPreferences = [...bytes.subarray(mypos, bytes.length)];
 				break;
 			case enums.signatureSubpacket.preferredKeyServer:
-				this.preferredKeyServer = util$1.decodeUTF8(bytes.subarray(mypos, bytes.length));
+				this.preferredKeyServer = util.decodeUTF8(bytes.subarray(mypos, bytes.length));
 				break;
 			case enums.signatureSubpacket.primaryUserID:
 				this.isPrimaryUserID = bytes[mypos++] !== 0;
 				break;
 			case enums.signatureSubpacket.policyURI:
-				this.policyURI = util$1.decodeUTF8(bytes.subarray(mypos, bytes.length));
+				this.policyURI = util.decodeUTF8(bytes.subarray(mypos, bytes.length));
 				break;
 			case enums.signatureSubpacket.keyFlags:
 				this.keyFlags = [...bytes.subarray(mypos, bytes.length)];
 				break;
 			case enums.signatureSubpacket.signersUserID:
-				this.signersUserID = util$1.decodeUTF8(bytes.subarray(mypos, bytes.length));
+				this.signersUserID = util.decodeUTF8(bytes.subarray(mypos, bytes.length));
 				break;
 			case enums.signatureSubpacket.reasonForRevocation:
 				this.reasonForRevocationFlag = bytes[mypos++];
-				this.reasonForRevocationString = util$1.decodeUTF8(bytes.subarray(mypos, bytes.length));
+				this.reasonForRevocationString = util.decodeUTF8(bytes.subarray(mypos, bytes.length));
 				break;
 			case enums.signatureSubpacket.features:
 				this.features = [...bytes.subarray(mypos, bytes.length)];
@@ -91938,7 +91938,7 @@ var SignaturePacket = class SignaturePacket {
 				this.signatureTargetPublicKeyAlgorithm = bytes[mypos++];
 				this.signatureTargetHashAlgorithm = bytes[mypos++];
 				const len = getHashByteLength(this.signatureTargetHashAlgorithm);
-				this.signatureTargetHash = util$1.uint8ArrayToString(bytes.subarray(mypos, mypos + len));
+				this.signatureTargetHash = util.uint8ArrayToString(bytes.subarray(mypos, mypos + len));
 				break;
 			}
 			case enums.signatureSubpacket.embeddedSignature:
@@ -91967,7 +91967,7 @@ var SignaturePacket = class SignaturePacket {
 	}
 	readSubPackets(bytes, trusted = true, config) {
 		const subpacketLengthBytes = this.version === 6 ? 4 : 2;
-		const subpacketLength = util$1.readNumber(bytes.subarray(0, subpacketLengthBytes));
+		const subpacketLength = util.readNumber(bytes.subarray(0, subpacketLengthBytes));
 		let i = subpacketLengthBytes;
 		while (i < subpacketLengthBytes + subpacketLength) {
 			const len = readSimpleLength(bytes.subarray(i, bytes.length));
@@ -91981,11 +91981,11 @@ var SignaturePacket = class SignaturePacket {
 		const t = enums.signature;
 		switch (type) {
 			case t.binary:
-				if (data.text !== null) return util$1.encodeUTF8(data.getText(true));
+				if (data.text !== null) return util.encodeUTF8(data.getText(true));
 				return data.getBytes(true);
 			case t.text: {
 				const bytes = data.getBytes(true);
-				return util$1.canonicalizeEOL(bytes);
+				return util.canonicalizeEOL(bytes);
 			}
 			case t.standalone: return /* @__PURE__ */ new Uint8Array(0);
 			case t.certGeneric:
@@ -92003,16 +92003,16 @@ var SignaturePacket = class SignaturePacket {
 					packet = data.userAttribute;
 				} else throw new Error("Either a userID or userAttribute packet needs to be supplied for certification.");
 				const bytes = packet.write();
-				return util$1.concat([
+				return util.concat([
 					this.toSign(t.key, data),
 					new Uint8Array([tag]),
-					util$1.writeNumber(bytes.length, 4),
+					util.writeNumber(bytes.length, 4),
 					bytes
 				]);
 			}
 			case t.subkeyBinding:
 			case t.subkeyRevocation:
-			case t.keyBinding: return util$1.concat([this.toSign(t.key, data), this.toSign(t.key, { key: data.bind })]);
+			case t.keyBinding: return util.concat([this.toSign(t.key, data), this.toSign(t.key, { key: data.bind })]);
 			case t.key:
 				if (data.key === void 0) throw new Error("Key packet is required for this signature.");
 				return data.key.writeForHash(this.version);
@@ -92034,13 +92034,13 @@ var SignaturePacket = class SignaturePacket {
 			}
 			arr.push(new Uint8Array([this.version, 255]));
 			if (this.version === 5) arr.push(/* @__PURE__ */ new Uint8Array(4));
-			arr.push(util$1.writeNumber(length, 4));
-			return util$1.concat(arr);
+			arr.push(util.writeNumber(length, 4));
+			return util.concat(arr);
 		});
 	}
 	toHash(signatureType, data, detached = false) {
 		const bytes = this.toSign(signatureType, data);
-		return util$1.concat([
+		return util.concat([
 			this.salt || /* @__PURE__ */ new Uint8Array(),
 			bytes,
 			this.signatureData,
@@ -92082,7 +92082,7 @@ var SignaturePacket = class SignaturePacket {
 			this[verified] = await verify$1(this.publicKeyAlgorithm, this.hashAlgorithm, this.params, key.publicParams, toHash, hash);
 			if (!this[verified]) throw new Error("Signature verification failed");
 		}
-		const normDate = util$1.normalizeDate(date);
+		const normDate = util.normalizeDate(date);
 		if (normDate && this.created > normDate) throw new Error("Signature creation time is in the future");
 		if (normDate && normDate >= this.getExpirationTime()) throw new Error("Signature is expired");
 		if (config$1.rejectHashAlgorithms.has(this.hashAlgorithm)) throw new Error("Insecure hash algorithm: " + enums.read(enums.hash, this.hashAlgorithm).toUpperCase());
@@ -92101,7 +92101,7 @@ var SignaturePacket = class SignaturePacket {
 	* @returns {Boolean} True if expired.
 	*/
 	isExpired(date = /* @__PURE__ */ new Date()) {
-		const normDate = util$1.normalizeDate(date);
+		const normDate = util.normalizeDate(date);
 		if (normDate !== null) return !(this.created <= normDate && normDate < this.getExpirationTime());
 		return false;
 	}
@@ -92110,7 +92110,7 @@ var SignaturePacket = class SignaturePacket {
 	* @returns {Date | Infinity} Expiration time.
 	*/
 	getExpirationTime() {
-		return this.signatureNeverExpires ? Infinity : new Date(this.created.getTime() + this.signatureExpirationTime * 1e3);
+		return this.signatureNeverExpires ? 1e400 : new Date(this.created.getTime() + this.signatureExpirationTime * 1e3);
 	}
 };
 /**
@@ -92128,7 +92128,7 @@ function writeSubPacket(type, critical, data) {
 	arr.push(writeSimpleLength(data.length + 1));
 	arr.push(new Uint8Array([(critical ? 128 : 0) | type]));
 	arr.push(data);
-	return util$1.concat(arr);
+	return util.concat(arr);
 }
 /**
 * Select the required salt length for the given hash algorithm, as per Table 23 (Hash algorithm registry) of the crypto refresh.
@@ -92253,7 +92253,7 @@ var OnePassSignaturePacket = class OnePassSignaturePacket {
 		if (this.version === 6) arr.push(new Uint8Array([this.salt.length]), this.salt, this.issuerFingerprint);
 		else arr.push(this.issuerKeyID.write());
 		arr.push(new Uint8Array([this.flags]));
-		return util$1.concatUint8Array(arr);
+		return util.concatUint8Array(arr);
 	}
 	calculateTrailer(...args) {
 		return fromAsync(async () => SignaturePacket.prototype.calculateTrailer.apply(await this.correspondingSig, args));
@@ -92261,7 +92261,7 @@ var OnePassSignaturePacket = class OnePassSignaturePacket {
 	async verify() {
 		const correspondingSig = await this.correspondingSig;
 		if (!correspondingSig || correspondingSig.constructor.tag !== enums.packet.signature) throw new Error("Corresponding signature packet missing");
-		if (correspondingSig.signatureType !== this.signatureType || correspondingSig.hashAlgorithm !== this.hashAlgorithm || correspondingSig.publicKeyAlgorithm !== this.publicKeyAlgorithm || !correspondingSig.issuerKeyID.equals(this.issuerKeyID) || this.version === 3 && correspondingSig.version === 6 || this.version === 6 && correspondingSig.version !== 6 || this.version === 6 && !util$1.equalsUint8Array(correspondingSig.issuerFingerprint, this.issuerFingerprint) || this.version === 6 && !util$1.equalsUint8Array(correspondingSig.salt, this.salt)) throw new Error("Corresponding signature packet does not match one-pass signature packet");
+		if (correspondingSig.signatureType !== this.signatureType || correspondingSig.hashAlgorithm !== this.hashAlgorithm || correspondingSig.publicKeyAlgorithm !== this.publicKeyAlgorithm || !correspondingSig.issuerKeyID.equals(this.issuerKeyID) || this.version === 3 && correspondingSig.version === 6 || this.version === 6 && correspondingSig.version !== 6 || this.version === 6 && !util.equalsUint8Array(correspondingSig.issuerFingerprint, this.issuerFingerprint) || this.version === 6 && !util.equalsUint8Array(correspondingSig.salt, this.salt)) throw new Error("Corresponding signature packet does not match one-pass signature packet");
 		correspondingSig.hashed = this.hashed;
 		return correspondingSig.verify.apply(correspondingSig, arguments);
 	}
@@ -92329,7 +92329,7 @@ var PacketList = class PacketList extends Array {
 	async read(bytes, allowedPackets, config$1 = config, grammarValidator = null, delayErrors = false) {
 		let additionalAllowedPackets;
 		if (config$1.additionalAllowedPackets.length) {
-			additionalAllowedPackets = util$1.constructAllowedPackets(config$1.additionalAllowedPackets);
+			additionalAllowedPackets = util.constructAllowedPackets(config$1.additionalAllowedPackets);
 			allowedPackets = {
 				...allowedPackets,
 				...additionalAllowedPackets
@@ -92339,7 +92339,7 @@ var PacketList = class PacketList extends Array {
 			const reader = getReader(readable);
 			const writer = getWriter(writable);
 			try {
-				let useStreamType = util$1.isStream(readable);
+				let useStreamType = util.isStream(readable);
 				while (true) {
 					await writer.ready;
 					let unauthenticatedError;
@@ -92352,15 +92352,15 @@ var PacketList = class PacketList extends Array {
 								grammarValidator?.recordPacket(parsed.tag, additionalAllowedPackets);
 							} catch (e) {
 								if (config$1.enforceGrammar) throw e;
-								else util$1.printDebugError(e);
+								else util.printDebugError(e);
 							}
 							packet.packets = new PacketList();
-							packet.fromStream = util$1.isStream(parsed.packet);
+							packet.fromStream = util.isStream(parsed.packet);
 							wasStream = packet.fromStream;
 							try {
 								await packet.read(parsed.packet, config$1);
 							} catch (e) {
-								if (!(e instanceof UnsupportedError)) throw util$1.wrapError(new MalformedPacketError(`Parsing ${packet.constructor.name} failed`), e);
+								if (!(e instanceof UnsupportedError)) throw util.wrapError(new MalformedPacketError(`Parsing ${packet.constructor.name} failed`), e);
 								throw e;
 							}
 							await writer.write(packet);
@@ -92377,7 +92377,7 @@ var PacketList = class PacketList extends Array {
 								const unparsedPacket = new UnparseablePacket(parsed.tag, parsed.packet);
 								await writer.write(unparsedPacket);
 							}
-							util$1.printDebugError(e);
+							util.printDebugError(e);
 						}
 					});
 					if (wasStream) useStreamType = null;
@@ -92391,7 +92391,7 @@ var PacketList = class PacketList extends Array {
 							grammarValidator?.recordEnd();
 						} catch (e) {
 							if (config$1.enforceGrammar) throw e;
-							else util$1.printDebugError(e);
+							else util.printDebugError(e);
 						}
 						await writer.ready;
 						await writer.close();
@@ -92421,7 +92421,7 @@ var PacketList = class PacketList extends Array {
 		for (let i = 0; i < this.length; i++) {
 			const tag = this[i] instanceof UnparseablePacket ? this[i].tag : this[i].constructor.tag;
 			const packetbytes = this[i].write();
-			if (util$1.isStream(packetbytes) && supportsStreaming(this[i].constructor.tag)) {
+			if (util.isStream(packetbytes) && supportsStreaming(this[i].constructor.tag)) {
 				let buffer = [];
 				let bufferLength = 0;
 				const minLength = 512;
@@ -92432,14 +92432,14 @@ var PacketList = class PacketList extends Array {
 					if (bufferLength >= minLength) {
 						const powerOf2 = Math.min(Math.log(bufferLength) / Math.LN2 | 0, 30);
 						const chunkSize = 2 ** powerOf2;
-						const bufferConcat = util$1.concat([writePartialLength(powerOf2)].concat(buffer));
+						const bufferConcat = util.concat([writePartialLength(powerOf2)].concat(buffer));
 						buffer = [bufferConcat.subarray(1 + chunkSize)];
 						bufferLength = buffer[0].length;
 						return bufferConcat.subarray(0, 1 + chunkSize);
 					}
-				}, () => util$1.concat([writeSimpleLength(bufferLength)].concat(buffer))));
+				}, () => util.concat([writeSimpleLength(bufferLength)].concat(buffer))));
 			} else {
-				if (util$1.isStream(packetbytes)) {
+				if (util.isStream(packetbytes)) {
 					let length = 0;
 					arr.push(transform(clone(packetbytes), (value) => {
 						length += value.length;
@@ -92448,7 +92448,7 @@ var PacketList = class PacketList extends Array {
 				arr.push(packetbytes);
 			}
 		}
-		return util$1.concat(arr);
+		return util.concat(arr);
 	}
 	/**
 	* Creates a new PacketList with all packets matching the given tag(s)
@@ -92593,7 +92593,7 @@ var MessageGrammarValidator = class {
 	}
 };
 /** @access public */
-var allowedPackets$5 = /*#__PURE__*/ util$1.constructAllowedPackets([
+var allowedPackets$5 = /*#__PURE__*/ util.constructAllowedPackets([
 	LiteralDataPacket,
 	OnePassSignaturePacket,
 	SignaturePacket
@@ -92648,7 +92648,7 @@ var CompressedDataPacket = class {
 	*/
 	write() {
 		if (this.compressed === null) this.compress();
-		return util$1.concat([new Uint8Array([this.algorithm]), this.compressed]);
+		return util.concat([new Uint8Array([this.algorithm]), this.compressed]);
 	}
 	/**
 	* Decompression method for decompressing the compressed data
@@ -92660,7 +92660,7 @@ var CompressedDataPacket = class {
 		const decompressionFn = decompress_fns[compressionName];
 		if (!decompressionFn) throw new Error(`${compressionName} decompression not supported`);
 		let decompressed = await decompressionFn(this.compressed, config$1);
-		if (config$1.maxDecompressedMessageSize !== Infinity) {
+		if (config$1.maxDecompressedMessageSize !== 1e400) {
 			let decompressedSize = 0;
 			decompressed = transform(decompressed, (chunk) => {
 				decompressedSize += chunk.length;
@@ -92707,7 +92707,7 @@ function splitStream(data) {
 * @returns {ReadableStream<Uint8Array>} compressed or decompressed data
 * @private
 */
-function zlib$1(compressionStreamInstantiator, ZlibStreamedConstructor) {
+function zlib(compressionStreamInstantiator, ZlibStreamedConstructor) {
 	return (data, _config) => {
 		let stream;
 		if (isArrayStream(data)) stream = new ReadableStream({ async start(controller) {
@@ -92776,13 +92776,13 @@ var getCompressionStreamInstantiators = (compressionFormat) => ({
 	decompressor: typeof DecompressionStream !== "undefined" && (() => new DecompressionStream(compressionFormat))
 });
 var compress_fns = {
-	zip: /*#__PURE__*/ zlib$1(getCompressionStreamInstantiators("deflate-raw").compressor, Deflate),
-	zlib: /*#__PURE__*/ zlib$1(getCompressionStreamInstantiators("deflate").compressor, Zlib)
+	zip: /*#__PURE__*/ zlib(getCompressionStreamInstantiators("deflate-raw").compressor, Deflate),
+	zlib: /*#__PURE__*/ zlib(getCompressionStreamInstantiators("deflate").compressor, Zlib)
 };
 var decompress_fns = {
 	uncompressed: (data, _config) => data,
-	zip: /*#__PURE__*/ zlib$1(getCompressionStreamInstantiators("deflate-raw").decompressor, Inflate),
-	zlib: /*#__PURE__*/ zlib$1(getCompressionStreamInstantiators("deflate").decompressor, Unzlib),
+	zip: /*#__PURE__*/ zlib(getCompressionStreamInstantiators("deflate-raw").decompressor, Inflate),
+	zlib: /*#__PURE__*/ zlib(getCompressionStreamInstantiators("deflate").decompressor, Unzlib),
 	bzip2: /*#__PURE__*/ bzip2Decompress()
 };
 /** @access public */
@@ -92794,16 +92794,16 @@ var decompress_fns = {
 */
 function setUint64(dataView, byteOffset, value) {
 	if (typeof dataView.setBigUint64 === "function") return dataView.setBigUint64(byteOffset, BigInt(value));
-	if (value <= 4294967295) {
+	if (value <= 0xffffffff) {
 		dataView.setUint32(byteOffset, 0);
 		dataView.setUint32(byteOffset + 4, value);
 	} else {
 		const bigValue = BigInt(value);
 		dataView.setUint32(byteOffset, Number(bigValue >> BigInt(32)));
-		dataView.setUint32(byteOffset + 4, Number(bigValue & BigInt(4294967295)));
+		dataView.setUint32(byteOffset + 4, Number(bigValue & BigInt(0xffffffff)));
 	}
 }
-var allowedPackets$4 = /*#__PURE__*/ util$1.constructAllowedPackets([
+var allowedPackets$4 = /*#__PURE__*/ util.constructAllowedPackets([
 	LiteralDataPacket,
 	CompressedDataPacket,
 	OnePassSignaturePacket,
@@ -92855,7 +92855,7 @@ var SymEncryptedIntegrityProtectedDataPacket = class SymEncryptedIntegrityProtec
 		});
 	}
 	write() {
-		if (this.version === 2) return util$1.concat([
+		if (this.version === 2) return util.concat([
 			new Uint8Array([
 				this.version,
 				this.cipherAlgorithm,
@@ -92865,7 +92865,7 @@ var SymEncryptedIntegrityProtectedDataPacket = class SymEncryptedIntegrityProtec
 			this.salt,
 			this.encrypted
 		]);
-		return util$1.concat([new Uint8Array([this.version]), this.encrypted]);
+		return util.concat([new Uint8Array([this.version]), this.encrypted]);
 	}
 	/**
 	* Encrypt the payload in the packet.
@@ -92889,13 +92889,13 @@ var SymEncryptedIntegrityProtectedDataPacket = class SymEncryptedIntegrityProtec
 		} else {
 			const prefix = await getPrefixRandom(sessionKeyAlgorithm);
 			const mdc = new Uint8Array([211, 20]);
-			const tohash = util$1.concat([
+			const tohash = util.concat([
 				prefix,
 				bytes,
 				mdc
 			]);
 			const hash = await computeDigest(enums.hash.sha1, passiveClone(tohash));
-			const plaintext = util$1.concat([tohash, hash]);
+			const plaintext = util.concat([tohash, hash]);
 			this.encrypted = await encrypt$1(sessionKeyAlgorithm, key, plaintext, new Uint8Array(blockSize));
 		}
 		return true;
@@ -92924,12 +92924,12 @@ var SymEncryptedIntegrityProtectedDataPacket = class SymEncryptedIntegrityProtec
 			const realHash = slice(passiveClone(decrypted), -20);
 			const tohash = slice(decrypted, 0, -20);
 			const verifyHash = Promise.all([readToEnd(await computeDigest(enums.hash.sha1, passiveClone(tohash))), readToEnd(realHash)]).then(([hash, mdc]) => {
-				if (!util$1.equalsUint8Array(hash, mdc)) throw new Error("Modification detected.");
+				if (!util.equalsUint8Array(hash, mdc)) throw new Error("Modification detected.");
 				return /* @__PURE__ */ new Uint8Array();
 			});
 			packetbytes = slice(slice(tohash, blockSize + 2), 0, -2);
 			packetbytes = concat([packetbytes, fromAsync(() => verifyHash)]);
-			if (util$1.isStream(encrypted) && config$1.allowUnauthenticatedStream) delayErrors = true;
+			if (util.isStream(encrypted) && config$1.allowUnauthenticatedStream) delayErrors = true;
 			else packetbytes = await readToEnd(packetbytes);
 		}
 		this.packets = await PacketList.fromBinary(packetbytes, allowedPackets$4, config$1, new MessageGrammarValidator(), delayErrors);
@@ -92984,9 +92984,9 @@ async function runAEAD(packet, fn, key, data) {
 	} else iv = packet.iv;
 	const modeInstance = await mode(packet.cipherAlgorithm, key);
 	return transformPair(data, async (readable, writable) => {
-		if (util$1.isStream(readable) !== "array") {
+		if (util.isStream(readable) !== "array") {
 			const buffer = new TransformStream({}, {
-				highWaterMark: util$1.getHardwareConcurrency() * 2 ** (packet.chunkSizeByte + 6),
+				highWaterMark: util.getHardwareConcurrency() * 2 ** (packet.chunkSizeByte + 6),
 				size: (array) => array.length
 			});
 			pipe(buffer.readable, writable);
@@ -93132,7 +93132,7 @@ var PublicKeyEncryptedSessionKeyPacket = class PublicKeyEncryptedSessionKeyPacke
 			} else arr.push(new Uint8Array([0]));
 		} else arr.push(this.publicKeyID.write());
 		arr.push(new Uint8Array([this.publicKeyAlgorithm]), serializeParams(this.publicKeyAlgorithm, this.encrypted));
-		return util$1.concatUint8Array(arr);
+		return util.concatUint8Array(arr);
 	}
 	/**
 	* Encrypt session key packet
@@ -93174,10 +93174,10 @@ function encodeSessionKey(version, keyAlgo, cipherAlgo, sessionKeyData) {
 		case enums.publicKey.rsaEncrypt:
 		case enums.publicKey.rsaEncryptSign:
 		case enums.publicKey.elgamal:
-		case enums.publicKey.ecdh: return util$1.concatUint8Array([
+		case enums.publicKey.ecdh: return util.concatUint8Array([
 			new Uint8Array(version === 6 ? [] : [cipherAlgo]),
 			sessionKeyData,
-			util$1.writeChecksum(sessionKeyData.subarray(sessionKeyData.length % 8))
+			util.writeChecksum(sessionKeyData.subarray(sessionKeyData.length % 8))
 		]);
 		case enums.publicKey.x25519:
 		case enums.publicKey.x448: return sessionKeyData;
@@ -93192,7 +93192,7 @@ function decodeSessionKey(version, keyAlgo, decryptedData, randomSessionKey) {
 		case enums.publicKey.ecdh: {
 			const result = decryptedData.subarray(0, decryptedData.length - 2);
 			const checksum = decryptedData.subarray(decryptedData.length - 2);
-			const computedChecksum = util$1.writeChecksum(result.subarray(result.length % 8));
+			const computedChecksum = util.writeChecksum(result.subarray(result.length % 8));
 			const isValidChecksum = computedChecksum[0] === checksum[0] & computedChecksum[1] === checksum[1];
 			const decryptedSessionKey = version === 6 ? {
 				sessionKeyAlgorithm: null,
@@ -93204,8 +93204,8 @@ function decodeSessionKey(version, keyAlgo, decryptedData, randomSessionKey) {
 			if (randomSessionKey) {
 				const isValidPayload = isValidChecksum & decryptedSessionKey.sessionKeyAlgorithm === randomSessionKey.sessionKeyAlgorithm & decryptedSessionKey.sessionKey.length === randomSessionKey.sessionKey.length;
 				return {
-					sessionKey: util$1.selectUint8Array(isValidPayload, decryptedSessionKey.sessionKey, randomSessionKey.sessionKey),
-					sessionKeyAlgorithm: version === 6 ? null : util$1.selectUint8(isValidPayload, decryptedSessionKey.sessionKeyAlgorithm, randomSessionKey.sessionKeyAlgorithm)
+					sessionKey: util.selectUint8Array(isValidPayload, decryptedSessionKey.sessionKey, randomSessionKey.sessionKey),
+					sessionKeyAlgorithm: version === 6 ? null : util.selectUint8(isValidPayload, decryptedSessionKey.sessionKeyAlgorithm, randomSessionKey.sessionKeyAlgorithm)
 				};
 			} else if (isValidChecksum && (version === 6 || enums.read(enums.symmetric, decryptedSessionKey.sessionKeyAlgorithm))) return decryptedSessionKey;
 			else throw new Error("Decryption error");
@@ -93300,7 +93300,7 @@ var SymEncryptedSessionKeyPacket = class SymEncryptedSessionKeyPacket {
 		if (this.version === 6) {
 			const s2kLen = s2k.length;
 			const fieldsLen = 3 + s2kLen + this.iv.length;
-			bytes = util$1.concatUint8Array([
+			bytes = util.concatUint8Array([
 				new Uint8Array([
 					this.version,
 					fieldsLen,
@@ -93312,7 +93312,7 @@ var SymEncryptedSessionKeyPacket = class SymEncryptedSessionKeyPacket {
 				this.iv,
 				this.encrypted
 			]);
-		} else if (this.version === 5) bytes = util$1.concatUint8Array([
+		} else if (this.version === 5) bytes = util.concatUint8Array([
 			new Uint8Array([
 				this.version,
 				algo,
@@ -93323,8 +93323,8 @@ var SymEncryptedSessionKeyPacket = class SymEncryptedSessionKeyPacket {
 			this.encrypted
 		]);
 		else {
-			bytes = util$1.concatUint8Array([new Uint8Array([this.version, algo]), s2k]);
-			if (this.encrypted !== null) bytes = util$1.concatUint8Array([bytes, this.encrypted]);
+			bytes = util.concatUint8Array([new Uint8Array([this.version, algo]), s2k]);
+			if (this.encrypted !== null) bytes = util.concatUint8Array([bytes, this.encrypted]);
 		}
 		return bytes;
 	}
@@ -93383,7 +93383,7 @@ var SymEncryptedSessionKeyPacket = class SymEncryptedSessionKeyPacket {
 			const modeInstance = await mode(algo, this.version === 6 ? await computeHKDF(enums.hash.sha256, key, /* @__PURE__ */ new Uint8Array(), adata, keySize) : key);
 			this.encrypted = await modeInstance.encrypt(this.sessionKey, this.iv, adata);
 		} else {
-			const toEncrypt = util$1.concatUint8Array([new Uint8Array([this.sessionKeyAlgorithm]), this.sessionKey]);
+			const toEncrypt = util.concatUint8Array([new Uint8Array([this.sessionKeyAlgorithm]), this.sessionKey]);
 			this.encrypted = await encrypt$1(algo, key, toEncrypt, new Uint8Array(blockSize));
 		}
 	}
@@ -93418,7 +93418,7 @@ var PublicKeyPacket = class PublicKeyPacket {
 		* Key creation date.
 		* @type {Date}
 		*/
-		this.created = util$1.normalizeDate(date);
+		this.created = util.normalizeDate(date);
 		/**
 		* Public key algorithm.
 		* @type {enums.publicKey}
@@ -93473,7 +93473,7 @@ var PublicKeyPacket = class PublicKeyPacket {
 		this.version = bytes[pos++];
 		if (this.version === 5 && !config$1.enableParsingV5Entities) throw new UnsupportedError("Support for parsing v5 entities is disabled; turn on `config.enableParsingV5Entities` if needed");
 		if (this.version === 4 || this.version === 5 || this.version === 6) {
-			this.created = util$1.readDate(bytes.subarray(pos, pos + 4));
+			this.created = util.readDate(bytes.subarray(pos, pos + 4));
 			pos += 4;
 			this.algorithm = bytes[pos++];
 			if (this.version >= 5) pos += 4;
@@ -93493,12 +93493,12 @@ var PublicKeyPacket = class PublicKeyPacket {
 	write() {
 		const arr = [];
 		arr.push(new Uint8Array([this.version]));
-		arr.push(util$1.writeDate(this.created));
+		arr.push(util.writeDate(this.created));
 		arr.push(new Uint8Array([this.algorithm]));
 		const params = serializeParams(this.algorithm, this.publicParams);
-		if (this.version >= 5) arr.push(util$1.writeNumber(params.length, 4));
+		if (this.version >= 5) arr.push(util.writeNumber(params.length, 4));
 		arr.push(params);
-		return util$1.concatUint8Array(arr);
+		return util.concatUint8Array(arr);
 	}
 	/**
 	* Write packet in order to be hashed; either for a signature or a fingerprint
@@ -93508,9 +93508,9 @@ var PublicKeyPacket = class PublicKeyPacket {
 		const bytes = this.writePublicKey();
 		const versionOctet = 149 + version;
 		const lengthOctets = version >= 5 ? 4 : 2;
-		return util$1.concatUint8Array([
+		return util.concatUint8Array([
 			new Uint8Array([versionOctet]),
-			util$1.writeNumber(bytes.length, lengthOctets),
+			util.writeNumber(bytes.length, lengthOctets),
 			bytes
 		]);
 	}
@@ -93567,14 +93567,14 @@ var PublicKeyPacket = class PublicKeyPacket {
 	* @returns {String} A string containing the fingerprint in lowercase hex
 	*/
 	getFingerprint() {
-		return util$1.uint8ArrayToHex(this.getFingerprintBytes());
+		return util.uint8ArrayToHex(this.getFingerprintBytes());
 	}
 	/**
 	* Calculates whether two keys have the same fingerprint without actually calculating the fingerprint
 	* @returns {Boolean} Whether the two keys have the same version and public key data.
 	*/
 	hasSameFingerprintAs(other) {
-		return this.version === other.version && util$1.equalsUint8Array(this.writePublicKey(), other.writePublicKey());
+		return this.version === other.version && util.equalsUint8Array(this.writePublicKey(), other.writePublicKey());
 	}
 	/**
 	* Returns algorithm information
@@ -93584,7 +93584,7 @@ var PublicKeyPacket = class PublicKeyPacket {
 		const result = {};
 		result.algorithm = enums.read(enums.publicKey, this.algorithm);
 		const modulo = this.publicParams.n || this.publicParams.p;
-		if (modulo) result.bits = util$1.uint8ArrayBitLength(modulo);
+		if (modulo) result.bits = util.uint8ArrayBitLength(modulo);
 		else if (this.publicParams.oid) result.curve = this.publicParams.oid.getName();
 		return result;
 	}
@@ -93671,7 +93671,7 @@ var UserAttributePacket = class UserAttributePacket {
 		while (i < bytes.length) {
 			const len = readSimpleLength(bytes.subarray(i, bytes.length));
 			i += len.offset;
-			this.attributes.push(util$1.uint8ArrayToString(bytes.subarray(i, i + len.len)));
+			this.attributes.push(util.uint8ArrayToString(bytes.subarray(i, i + len.len)));
 			i += len.len;
 		}
 	}
@@ -93683,9 +93683,9 @@ var UserAttributePacket = class UserAttributePacket {
 		const arr = [];
 		for (let i = 0; i < this.attributes.length; i++) {
 			arr.push(writeSimpleLength(this.attributes[i].length));
-			arr.push(util$1.stringToUint8Array(this.attributes[i]));
+			arr.push(util.stringToUint8Array(this.attributes[i]));
 		}
-		return util$1.concatUint8Array(arr);
+		return util.concatUint8Array(arr);
 	}
 	/**
 	* Compare for equality
@@ -93812,7 +93812,7 @@ var SecretKeyPacket = class extends PublicKeyPacket {
 			if (this.version === 6) cleartext = this.keyMaterial;
 			else {
 				cleartext = this.keyMaterial.subarray(0, -2);
-				if (!util$1.equalsUint8Array(util$1.writeChecksum(cleartext), this.keyMaterial.subarray(-2))) throw new Error("Key checksum mismatch");
+				if (!util.equalsUint8Array(util.writeChecksum(cleartext), this.keyMaterial.subarray(-2))) throw new Error("Key checksum mismatch");
 			}
 			try {
 				const { read, privateParams } = parsePrivateKeyParams(this.algorithm, cleartext, this.publicParams);
@@ -93830,7 +93830,7 @@ var SecretKeyPacket = class extends PublicKeyPacket {
 	*/
 	write() {
 		const serializedPublicKey = this.writePublicKey();
-		if (this.unparseableKeyMaterial) return util$1.concatUint8Array([serializedPublicKey, this.unparseableKeyMaterial]);
+		if (this.unparseableKeyMaterial) return util.concatUint8Array([serializedPublicKey, this.unparseableKeyMaterial]);
 		const arr = [serializedPublicKey];
 		arr.push(new Uint8Array([this.s2kUsage]));
 		const optionalFieldsArr = [];
@@ -93846,11 +93846,11 @@ var SecretKeyPacket = class extends PublicKeyPacket {
 		arr.push(new Uint8Array(optionalFieldsArr));
 		if (!this.isDummy()) {
 			if (!this.s2kUsage) this.keyMaterial = serializeParams(this.algorithm, this.privateParams);
-			if (this.version === 5) arr.push(util$1.writeNumber(this.keyMaterial.length, 4));
+			if (this.version === 5) arr.push(util.writeNumber(this.keyMaterial.length, 4));
 			arr.push(this.keyMaterial);
-			if (!this.s2kUsage && this.version !== 6) arr.push(util$1.writeChecksum(this.keyMaterial));
+			if (!this.s2kUsage && this.version !== 6) arr.push(util.writeChecksum(this.keyMaterial));
 		}
-		return util$1.concatUint8Array(arr);
+		return util.concatUint8Array(arr);
 	}
 	/**
 	* Check whether secret-key data is available in decrypted form.
@@ -93927,14 +93927,14 @@ var SecretKeyPacket = class extends PublicKeyPacket {
 			const key = await produceEncryptionKey(this.version, this.s2k, passphrase, this.symmetric, this.aead, serializedPacketTag, this.isLegacyAEAD, config$1);
 			const modeInstance = await mode(this.symmetric, key);
 			this.iv = this.isLegacyAEAD ? getRandomBytes(blockSize) : getRandomBytes(mode.ivLength);
-			const associateData = this.isLegacyAEAD ? /* @__PURE__ */ new Uint8Array() : util$1.concatUint8Array([serializedPacketTag, this.writePublicKey()]);
+			const associateData = this.isLegacyAEAD ? /* @__PURE__ */ new Uint8Array() : util.concatUint8Array([serializedPacketTag, this.writePublicKey()]);
 			this.keyMaterial = await modeInstance.encrypt(cleartext, this.iv.subarray(0, mode.ivLength), associateData);
 		} else {
 			this.s2kUsage = 254;
 			this.usedModernAEAD = false;
 			const key = await produceEncryptionKey(this.version, this.s2k, passphrase, this.symmetric, void 0, void 0, void 0, config$1);
 			this.iv = getRandomBytes(blockSize);
-			this.keyMaterial = await encrypt$1(this.symmetric, key, util$1.concatUint8Array([cleartext, await computeDigest(enums.hash.sha1, cleartext)]), this.iv);
+			this.keyMaterial = await encrypt$1(this.symmetric, key, util.concatUint8Array([cleartext, await computeDigest(enums.hash.sha1, cleartext)]), this.iv);
 		}
 	}
 	/**
@@ -93961,7 +93961,7 @@ var SecretKeyPacket = class extends PublicKeyPacket {
 			const mode = getAEADMode(this.aead, true);
 			const modeInstance = await mode(this.symmetric, key);
 			try {
-				const associateData = this.isLegacyAEAD ? /* @__PURE__ */ new Uint8Array() : util$1.concatUint8Array([serializedPacketTag, this.writePublicKey()]);
+				const associateData = this.isLegacyAEAD ? /* @__PURE__ */ new Uint8Array() : util.concatUint8Array([serializedPacketTag, this.writePublicKey()]);
 				cleartext = await modeInstance.decrypt(this.keyMaterial, this.iv.subarray(0, mode.ivLength), associateData);
 			} catch (err) {
 				if (err.message === "Authentication tag mismatch") throw new Error("Incorrect key passphrase: " + err.message);
@@ -93971,7 +93971,7 @@ var SecretKeyPacket = class extends PublicKeyPacket {
 			const cleartextWithHash = await decrypt$1(this.symmetric, key, this.keyMaterial, this.iv);
 			cleartext = cleartextWithHash.subarray(0, -20);
 			const hash = await computeDigest(enums.hash.sha1, cleartext);
-			if (!util$1.equalsUint8Array(hash, cleartextWithHash.subarray(-20))) throw new Error("Incorrect key passphrase");
+			if (!util.equalsUint8Array(hash, cleartextWithHash.subarray(-20))) throw new Error("Incorrect key passphrase");
 		}
 		try {
 			const { privateParams } = parsePrivateKeyParams(this.algorithm, cleartext, this.publicParams);
@@ -94042,7 +94042,7 @@ async function produceEncryptionKey(keyVersion, s2k, passphrase, cipherAlgo, aea
 	const { keySize } = getCipherParams(cipherAlgo);
 	const derivedKey = await s2k.produceKey(passphrase, keySize, config);
 	if (!aeadMode || keyVersion === 5 || isLegacyAEAD) return derivedKey;
-	const info = util$1.concatUint8Array([serializedPacketTag, new Uint8Array([
+	const info = util.concatUint8Array([serializedPacketTag, new Uint8Array([
 		keyVersion,
 		cipherAlgo,
 		aeadMode
@@ -94080,7 +94080,7 @@ var UserIDPacket = class UserIDPacket {
 	* @static
 	*/
 	static fromObject(userID) {
-		if (util$1.isString(userID) || userID.name && !util$1.isString(userID.name) || userID.email && !util$1.isEmailAddress(userID.email) || userID.comment && !util$1.isString(userID.comment)) throw new Error("Invalid user ID format");
+		if (util.isString(userID) || userID.name && !util.isString(userID.name) || userID.email && !util.isEmailAddress(userID.email) || userID.comment && !util.isString(userID.comment)) throw new Error("Invalid user ID format");
 		const packet = new UserIDPacket();
 		Object.assign(packet, userID);
 		const components = [];
@@ -94095,7 +94095,7 @@ var UserIDPacket = class UserIDPacket {
 	* @param {Uint8Array} input - Payload of a tag 13 packet
 	*/
 	read(bytes, config$1 = config) {
-		const userID = util$1.decodeUTF8(bytes);
+		const userID = util.decodeUTF8(bytes);
 		if (userID.length > config$1.maxUserIDLength) throw new Error("User ID string is too long");
 		/**
 		* We support the conventional cases described in https://www.ietf.org/id/draft-dkg-openpgp-userid-conventions-00.html#section-4.1,
@@ -94136,7 +94136,7 @@ var UserIDPacket = class UserIDPacket {
 	* @returns {Uint8Array} Binary representation.
 	*/
 	write() {
-		return util$1.encodeUTF8(this.userID);
+		return util.encodeUTF8(this.userID);
 	}
 	equals(otherUserID) {
 		return otherUserID && otherUserID.userID === this.userID;
@@ -94161,7 +94161,7 @@ var SecretSubkeyPacket = class extends SecretKeyPacket {
 	}
 };
 /** @access public */
-var allowedPackets$1 = /*#__PURE__*/ util$1.constructAllowedPackets([SignaturePacket]);
+var allowedPackets$1 = /*#__PURE__*/ util.constructAllowedPackets([SignaturePacket]);
 /**
 * Class that represents an OpenPGP signature.
 */
@@ -94213,8 +94213,8 @@ async function readSignature({ armoredSignature, binarySignature, config: config
 	};
 	let input = armoredSignature || binarySignature;
 	if (!input) throw new Error("readSignature: must pass options object containing `armoredSignature` or `binarySignature`");
-	if (armoredSignature && !util$1.isString(armoredSignature)) throw new Error("readSignature: options.armoredSignature must be a string");
-	if (binarySignature && !util$1.isUint8Array(binarySignature)) throw new Error("readSignature: options.binarySignature must be a Uint8Array");
+	if (armoredSignature && !util.isString(armoredSignature)) throw new Error("readSignature: options.armoredSignature must be a string");
+	if (binarySignature && !util.isUint8Array(binarySignature)) throw new Error("readSignature: options.binarySignature must be a Uint8Array");
 	const unknownOptions = Object.keys(rest);
 	if (unknownOptions.length > 0) throw new Error(`Unknown option: ${unknownOptions.join(", ")}`);
 	if (armoredSignature) {
@@ -94259,11 +94259,11 @@ async function getLatestValidSignature(signatures, publicKey, signatureType, dat
 	} catch (e) {
 		exception = e;
 	}
-	if (!latestValid) throw util$1.wrapError(`Could not find valid ${enums.read(enums.signature, signatureType)} signature in key ${publicKey.getKeyID().toHex()}`.replace("certGeneric ", "self-").replace(/([a-z])([A-Z])/g, (_, $1, $2) => $1 + " " + $2.toLowerCase()), exception);
+	if (!latestValid) throw util.wrapError(`Could not find valid ${enums.read(enums.signature, signatureType)} signature in key ${publicKey.getKeyID().toHex()}`.replace("certGeneric ", "self-").replace(/([a-z])([A-Z])/g, (_, $1, $2) => $1 + " " + $2.toLowerCase()), exception);
 	return latestValid;
 }
 function isDataExpired(keyPacket, signature, date = /* @__PURE__ */ new Date()) {
-	const normDate = util$1.normalizeDate(date);
+	const normDate = util.normalizeDate(date);
 	if (normDate !== null) {
 		const expirationTime = getKeyExpirationTime(keyPacket, signature);
 		return !(keyPacket.created <= normDate && normDate < expirationTime);
@@ -94421,7 +94421,7 @@ async function mergeSignatures(source, dest, attr, date = /* @__PURE__ */ new Da
 		if (!dest[attr].length) dest[attr] = source;
 		else await Promise.all(source.map(async function(sourceSig) {
 			if (!sourceSig.isExpired(date) && (!checkFn || await checkFn(sourceSig)) && !dest[attr].some(function(destSig) {
-				return util$1.equalsUint8Array(destSig.writeParams(), sourceSig.writeParams());
+				return util.equalsUint8Array(destSig.writeParams(), sourceSig.writeParams());
 			})) dest[attr].push(sourceSig);
 		}));
 	}
@@ -94474,14 +94474,14 @@ async function isDataRevoked(primaryKey, signatureType, dataToVerify, revocation
 function getKeyExpirationTime(keyPacket, signature) {
 	let expirationTime;
 	if (signature.keyNeverExpires === false) expirationTime = keyPacket.created.getTime() + signature.keyExpirationTime * 1e3;
-	return expirationTime ? new Date(expirationTime) : Infinity;
+	return expirationTime ? new Date(expirationTime) : 1e400;
 }
 function sanitizeKeyOptions(options, subkeyDefaults = {}) {
 	options.type = options.type || subkeyDefaults.type;
 	options.curve = options.curve || subkeyDefaults.curve;
 	options.rsaBits = options.rsaBits || subkeyDefaults.rsaBits;
 	options.keyExpirationTime = options.keyExpirationTime !== void 0 ? options.keyExpirationTime : subkeyDefaults.keyExpirationTime;
-	options.passphrase = util$1.isString(options.passphrase) ? options.passphrase : subkeyDefaults.passphrase;
+	options.passphrase = util.isString(options.passphrase) ? options.passphrase : subkeyDefaults.passphrase;
 	options.date = options.date || subkeyDefaults.date;
 	options.sign = options.sign || false;
 	switch (options.type) {
@@ -94687,7 +94687,7 @@ var User = class User {
 			try {
 				await certificate.verify(signingKey.keyPacket, enums.signature.certGeneric, dataToVerify, date, void 0, config);
 			} catch (e) {
-				throw util$1.wrapError("User certificate is invalid", e);
+				throw util.wrapError("User certificate is invalid", e);
 			}
 		}));
 		return true;
@@ -94737,7 +94737,7 @@ var User = class User {
 			try {
 				await selfCertification.verify(primaryKey, enums.signature.certGeneric, dataToVerify, date, void 0, config);
 			} catch (e) {
-				throw util$1.wrapError("Self-certification is invalid", e);
+				throw util.wrapError("Self-certification is invalid", e);
 			}
 			return true;
 		} catch (e) {
@@ -94982,7 +94982,7 @@ var Subkey = class Subkey {
 	};
 });
 /** @access public */
-var allowedRevocationPackets = /*#__PURE__*/ util$1.constructAllowedPackets([SignaturePacket]);
+var allowedRevocationPackets = /*#__PURE__*/ util.constructAllowedPackets([SignaturePacket]);
 var mainKeyPacketTags = /* @__PURE__ */ new Set([enums.packet.publicKey, enums.packet.secretKey]);
 var keyPacketTags = /* @__PURE__ */ new Set([
 	enums.packet.publicKey,
@@ -95049,7 +95049,7 @@ var Key = class {
 					case enums.signature.certCasual:
 					case enums.signature.certPositive:
 						if (!user) {
-							util$1.printDebug("Dropping certification signatures without preceding user packet");
+							util.printDebug("Dropping certification signatures without preceding user packet");
 							continue;
 						}
 						if (packet.issuerKeyID.equals(primaryKeyID)) user.selfCertifications.push(packet);
@@ -95064,7 +95064,7 @@ var Key = class {
 						break;
 					case enums.signature.subkeyBinding:
 						if (!subkey) {
-							util$1.printDebug("Dropping subkey binding signature without preceding subkey packet");
+							util.printDebug("Dropping subkey binding signature without preceding subkey packet");
 							continue;
 						}
 						subkey.bindingSignatures.push(packet);
@@ -95074,7 +95074,7 @@ var Key = class {
 						break;
 					case enums.signature.subkeyRevocation:
 						if (!subkey) {
-							util$1.printDebug("Dropping subkey revocation signature without preceding subkey packet");
+							util.printDebug("Dropping subkey revocation signature without preceding subkey packet");
 							continue;
 						}
 						subkey.revocationSignatures.push(packet);
@@ -95172,7 +95172,7 @@ var Key = class {
 		try {
 			checkKeyRequirements(primaryKey, config$1);
 		} catch (err) {
-			throw util$1.wrapError("Could not verify primary key", err);
+			throw util.wrapError("Could not verify primary key", err);
 		}
 		const subkeys = this.subkeys.slice().sort((a, b) => b.keyPacket.created - a.keyPacket.created || b.keyPacket.algorithm - a.keyPacket.algorithm);
 		let exception;
@@ -95200,7 +95200,7 @@ var Key = class {
 		} catch (e) {
 			exception = e;
 		}
-		throw util$1.wrapError("Could not find valid signing key packet in key " + this.getKeyID().toHex(), exception);
+		throw util.wrapError("Could not find valid signing key packet in key " + this.getKeyID().toHex(), exception);
 	}
 	/**
 	* Returns last created key or key by given keyID that is available for encryption or decryption
@@ -95218,7 +95218,7 @@ var Key = class {
 		try {
 			checkKeyRequirements(primaryKey, config$1);
 		} catch (err) {
-			throw util$1.wrapError("Could not verify primary key", err);
+			throw util.wrapError("Could not verify primary key", err);
 		}
 		const subkeys = this.subkeys.slice().sort((a, b) => b.keyPacket.created - a.keyPacket.created || b.keyPacket.algorithm - a.keyPacket.algorithm);
 		let exception;
@@ -95245,7 +95245,7 @@ var Key = class {
 		} catch (e) {
 			exception = e;
 		}
-		throw util$1.wrapError("Could not find valid encryption key packet in key " + this.getKeyID().toHex(), exception);
+		throw util.wrapError("Could not find valid encryption key packet in key " + this.getKeyID().toHex(), exception);
 	}
 	/**
 	* Checks if a signature on a key is revoked
@@ -95302,7 +95302,7 @@ var Key = class {
 		} catch {
 			primaryKeyExpiry = null;
 		}
-		return util$1.normalizeDate(primaryKeyExpiry);
+		return util.normalizeDate(primaryKeyExpiry);
 	}
 	/**
 	* For V4 keys, returns the self-signature of the primary user.
@@ -95450,7 +95450,7 @@ var Key = class {
 		try {
 			await revocationSignature.verify(this.keyPacket, enums.signature.keyRevocation, { key: this.keyPacket }, date, void 0, config$1);
 		} catch (e) {
-			throw util$1.wrapError("Could not verify revocation signature", e);
+			throw util.wrapError("Could not verify revocation signature", e);
 		}
 		const key = this.clone();
 		key.revocationSignatures.push(revocationSignature);
@@ -95813,7 +95813,7 @@ function getDefaultSubkeyType(algoName) {
 * @module key/factory
 * @access private
 */
-var allowedKeyPackets = /*#__PURE__*/ util$1.constructAllowedPackets([
+var allowedKeyPackets = /*#__PURE__*/ util.constructAllowedPackets([
 	PublicKeyPacket,
 	PublicSubkeyPacket,
 	SecretKeyPacket,
@@ -95852,8 +95852,8 @@ async function readKeys({ armoredKeys, binaryKeys, config: config$1, ...rest }) 
 	};
 	let input = armoredKeys || binaryKeys;
 	if (!input) throw new Error("readKeys: must pass options object containing `armoredKeys` or `binaryKeys`");
-	if (armoredKeys && !util$1.isString(armoredKeys)) throw new Error("readKeys: options.armoredKeys must be a string");
-	if (binaryKeys && !util$1.isUint8Array(binaryKeys)) throw new Error("readKeys: options.binaryKeys must be a Uint8Array");
+	if (armoredKeys && !util.isString(armoredKeys)) throw new Error("readKeys: options.armoredKeys must be a string");
+	if (binaryKeys && !util.isUint8Array(binaryKeys)) throw new Error("readKeys: options.binaryKeys must be a Uint8Array");
 	const unknownOptions = Object.keys(rest);
 	if (unknownOptions.length > 0) throw new Error(`Unknown option: ${unknownOptions.join(", ")}`);
 	if (armoredKeys) {
@@ -95871,8 +95871,8 @@ async function readKeys({ armoredKeys, binaryKeys, config: config$1, ...rest }) 
 	}
 	return keys;
 }
-var allowedSymSessionKeyPackets = /*#__PURE__*/ util$1.constructAllowedPackets([SymEncryptedSessionKeyPacket]);
-var allowedDetachedSignaturePackets = /*#__PURE__*/ util$1.constructAllowedPackets([SignaturePacket]);
+var allowedSymSessionKeyPackets = /*#__PURE__*/ util.constructAllowedPackets([SymEncryptedSessionKeyPacket]);
+var allowedDetachedSignaturePackets = /*#__PURE__*/ util.constructAllowedPackets([SignaturePacket]);
 /**
 * Class that represents an OpenPGP message.
 * Can be an encrypted message, signed message, compressed message or literal message
@@ -95924,12 +95924,12 @@ var Message = class Message {
 		const sessionKeyObjects = sessionKeys || await this.decryptSessionKeys(decryptionKeys, passwords, expectedSymmetricAlgorithm, date, config$1);
 		let exception = null;
 		const decryptedPromise = Promise.all(sessionKeyObjects.map(async ({ algorithm: algorithmName, data }) => {
-			if (!util$1.isUint8Array(data) || !symEncryptedPacket.cipherAlgorithm && !util$1.isString(algorithmName)) throw new Error("Invalid session key for decryption.");
+			if (!util.isUint8Array(data) || !symEncryptedPacket.cipherAlgorithm && !util.isString(algorithmName)) throw new Error("Invalid session key for decryption.");
 			try {
 				const algo = symEncryptedPacket.cipherAlgorithm || enums.write(enums.symmetric, algorithmName);
 				await symEncryptedPacket.decrypt(algo, data, config$1);
 			} catch (e) {
-				util$1.printDebugError(e);
+				util.printDebugError(e);
 				exception = e;
 			}
 		}));
@@ -95969,7 +95969,7 @@ var Message = class Message {
 						await skeskPacket.decrypt(password, config$1);
 						decryptedSessionKeyPackets.push(skeskPacket);
 					} catch (err) {
-						util$1.printDebugError(err);
+						util.printDebugError(err);
 						if (err instanceof Argon2OutOfMemoryError) exception = err;
 					}
 				}));
@@ -96011,7 +96011,7 @@ var Message = class Message {
 									await pkeskPacketCopy.decrypt(decryptionKeyPacket, randomSessionKey);
 									decryptedSessionKeyPackets.push(pkeskPacketCopy);
 								} catch (err) {
-									util$1.printDebugError(err);
+									util.printDebugError(err);
 									exception = err;
 								}
 							}));
@@ -96021,7 +96021,7 @@ var Message = class Message {
 							if (symmetricAlgorithm && !algos.includes(enums.write(enums.symmetric, symmetricAlgorithm))) throw new Error("A non-preferred symmetric algorithm was used.");
 							decryptedSessionKeyPackets.push(pkeskPacket);
 						} catch (err) {
-							util$1.printDebugError(err);
+							util.printDebugError(err);
 							exception = err;
 						}
 					}));
@@ -96034,7 +96034,7 @@ var Message = class Message {
 			if (decryptedSessionKeyPackets.length > 1) {
 				const seen = /* @__PURE__ */ new Set();
 				decryptedSessionKeyPackets = decryptedSessionKeyPackets.filter((item) => {
-					const k = item.sessionKeyAlgorithm + util$1.uint8ArrayToString(item.sessionKey);
+					const k = item.sessionKeyAlgorithm + util.uint8ArrayToString(item.sessionKey);
 					if (seen.has(k)) return false;
 					seen.add(k);
 					return true;
@@ -96086,7 +96086,7 @@ var Message = class Message {
 		const symmetricAlgoName = enums.read(enums.symmetric, symmetricAlgo);
 		const aeadAlgoName = aeadAlgo ? enums.read(enums.aead, aeadAlgo) : void 0;
 		await Promise.all(encryptionKeys.map((key) => key.getEncryptionKey().catch(() => null).then((maybeKey) => {
-			if (maybeKey && (maybeKey.keyPacket.algorithm === enums.publicKey.x25519 || maybeKey.keyPacket.algorithm === enums.publicKey.x448) && !aeadAlgoName && !util$1.isAES(symmetricAlgo)) throw new Error("Could not generate a session key compatible with the given `encryptionKeys`: X22519 and X448 keys can only be used to encrypt AES session keys; change `config.preferredSymmetricAlgorithm` accordingly.");
+			if (maybeKey && (maybeKey.keyPacket.algorithm === enums.publicKey.x25519 || maybeKey.keyPacket.algorithm === enums.publicKey.x448) && !aeadAlgoName && !util.isAES(symmetricAlgo)) throw new Error("Could not generate a session key compatible with the given `encryptionKeys`: X22519 and X448 keys can only be used to encrypt AES session keys; change `config.preferredSymmetricAlgorithm` accordingly.");
 		})));
 		return {
 			data: generateSessionKey$1(symmetricAlgo),
@@ -96109,7 +96109,7 @@ var Message = class Message {
 	*/
 	async encrypt(encryptionKeys, passwords, sessionKey, wildcard = false, encryptionKeyIDs = [], date = /* @__PURE__ */ new Date(), userIDs = [], config$1 = config) {
 		if (sessionKey) {
-			if (!util$1.isUint8Array(sessionKey.data) || !util$1.isString(sessionKey.algorithm)) throw new Error("Invalid session key for encryption.");
+			if (!util.isUint8Array(sessionKey.data) || !util.isString(sessionKey.algorithm)) throw new Error("Invalid session key for encryption.");
 		} else if (encryptionKeys && encryptionKeys.length) sessionKey = await Message.generateSessionKey(encryptionKeys, date, userIDs, config$1);
 		else if (passwords && passwords.length) sessionKey = await Message.generateSessionKey(void 0, void 0, void 0, config$1);
 		else throw new Error("No keys, passwords, or session key provided.");
@@ -96267,7 +96267,7 @@ var Message = class Message {
 		if (isArrayStream(packets.stream)) packets = packets.concat(await readToEnd(packets.stream, (_) => _ || []));
 		const onePassSigList = packets.filterByTag(enums.packet.onePassSignature).reverse();
 		const signatureList = packets.filterByTag(enums.packet.signature);
-		if (onePassSigList.length && !signatureList.length && util$1.isStream(packets.stream) && !isArrayStream(packets.stream)) {
+		if (onePassSigList.length && !signatureList.length && util.isStream(packets.stream) && !isArrayStream(packets.stream)) {
 			await Promise.all(onePassSigList.map(async (onePassSig) => {
 				onePassSig.correspondingSig = new Promise((resolve, reject) => {
 					onePassSig.correspondingSigResolve = resolve;
@@ -96332,7 +96332,7 @@ var Message = class Message {
 	* @param {Object} [config] - Full configuration, defaults to openpgp.config
 	*/
 	async appendSignature(detachedSignature, config$1 = config) {
-		await this.packets.read(util$1.isUint8Array(detachedSignature) ? detachedSignature : (await unarmor(detachedSignature)).data, allowedDetachedSignaturePackets, config$1);
+		await this.packets.read(util.isUint8Array(detachedSignature) ? detachedSignature : (await unarmor(detachedSignature)).data, allowedDetachedSignaturePackets, config$1);
 	}
 	/**
 	* Returns binary encoded message
@@ -96475,11 +96475,11 @@ function createVerificationObjects(signatureList, literalDataList, verificationK
 async function createMessage({ text, binary, filename, date = /* @__PURE__ */ new Date(), format = text !== void 0 ? "utf8" : "binary", ...rest }) {
 	const input = text !== void 0 ? text : binary;
 	if (input === void 0) throw new Error("createMessage: must pass options object containing `text` or `binary`");
-	if (text && !util$1.isString(text) && !util$1.isStream(text)) throw new Error("createMessage: options.text must be a string or stream");
-	if (binary && !util$1.isUint8Array(binary) && !util$1.isStream(binary)) throw new Error("createMessage: options.binary must be a Uint8Array or stream");
+	if (text && !util.isString(text) && !util.isStream(text)) throw new Error("createMessage: options.text must be a string or stream");
+	if (binary && !util.isUint8Array(binary) && !util.isStream(binary)) throw new Error("createMessage: options.binary must be a Uint8Array or stream");
 	const unknownOptions = Object.keys(rest);
 	if (unknownOptions.length > 0) throw new Error(`Unknown option: ${unknownOptions.join(", ")}`);
-	const streamType = util$1.isStream(input);
+	const streamType = util.isStream(input);
 	const literalDataPacket = new LiteralDataPacket(date);
 	if (text !== void 0) literalDataPacket.setText(input, enums.write(enums.literal, format));
 	else literalDataPacket.setBytes(input, enums.write(enums.literal, format));
@@ -96500,7 +96500,7 @@ var CleartextMessage = class CleartextMessage {
 	* @param {Signature} signature - The detached signature or an empty signature for unsigned messages
 	*/
 	constructor(text, signature) {
-		this.text = util$1.removeTrailingSpaces(text).replace(/\r?\n/g, "\r\n");
+		this.text = util.removeTrailingSpaces(text).replace(/\r?\n/g, "\r\n");
 		if (signature && !(signature instanceof Signature)) throw new Error("Invalid signature input");
 		this.signature = signature || new Signature(new PacketList());
 	}
@@ -96625,14 +96625,14 @@ async function verify({ message, verificationKeys, expectSigned = false, format 
 		if (expectSigned) {
 			if (result.signatures.length === 0) throw new Error("Message is not signed");
 			result.data = concat([result.data, fromAsync(async () => {
-				await util$1.anyPromise(result.signatures.map((sig) => sig.verified));
+				await util.anyPromise(result.signatures.map((sig) => sig.verified));
 				return format === "binary" ? /* @__PURE__ */ new Uint8Array() : "";
 			})]);
 		}
 		result.data = await convertStream(result.data);
 		return result;
 	} catch (err) {
-		throw util$1.wrapError("Error verifying signed message", err);
+		throw util.wrapError("Error verifying signed message", err);
 	}
 }
 function checkCleartextOrMessage(message) {
@@ -96652,7 +96652,7 @@ function checkConfig(config$1) {
 * @private
 */
 function toArray(param) {
-	if (param && !util$1.isArray(param)) param = [param];
+	if (param && !util.isArray(param)) param = [param];
 	return param;
 }
 /**
@@ -96663,7 +96663,7 @@ function toArray(param) {
 * @private
 */
 async function convertStream(data) {
-	if (util$1.isStream(data) === "array") return readToEnd(data);
+	if (util.isStream(data) === "array") return readToEnd(data);
 	return data;
 }
 /**
@@ -96755,7 +96755,7 @@ function rotl(word, shift) {
 var isLE = /* @__PURE__ */ (() => new Uint8Array(new Uint32Array([287454020]).buffer)[0] === 68)();
 /** The byte swap operation for uint32 */
 function byteSwap(word) {
-	return word << 24 & 4278190080 | word << 8 & 16711680 | word >>> 8 & 65280 | word >>> 24 & 255;
+	return word << 24 & 0xff000000 | word << 8 & 0xff0000 | word >>> 8 & 65280 | word >>> 24 & 255;
 }
 /** In place byte swap for Uint32Array */
 function byteSwap32(arr) {
@@ -97464,7 +97464,7 @@ function mapHashToField(key, fieldOrder, isLE = false) {
 function setBigUint64(view, byteOffset, value, isLE) {
 	if (typeof view.setBigUint64 === "function") return view.setBigUint64(byteOffset, value, isLE);
 	const _32n = BigInt(32);
-	const _u32_max = BigInt(4294967295);
+	const _u32_max = BigInt(0xffffffff);
 	const wh = Number(value >> _32n & _u32_max);
 	const wl = Number(value & _u32_max);
 	const h = isLE ? 4 : 0;
@@ -97574,62 +97574,62 @@ var HashMD = class extends Hash {
 */
 /** Initial SHA256 state. Bits 0..32 of frac part of sqrt of primes 2..19 */
 var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
-	1779033703,
-	3144134277,
-	1013904242,
-	2773480762,
-	1359893119,
-	2600822924,
+	0x6a09e667,
+	0xbb67ae85,
+	0x3c6ef372,
+	0xa54ff53a,
+	0x510e527f,
+	0x9b05688c,
 	528734635,
-	1541459225
+	0x5be0cd19
 ]);
 /** Initial SHA224 state. Bits 32..64 of frac part of sqrt of primes 23..53 */
 var SHA224_IV = /* @__PURE__ */ Uint32Array.from([
-	3238371032,
+	0xc1059ed8,
 	914150663,
 	812702999,
-	4144912697,
-	4290775857,
-	1750603025,
-	1694076839,
-	3204075428
+	0xf70e5939,
+	0xffc00b31,
+	0x68581511,
+	0x64f98fa7,
+	0xbefa4fa4
 ]);
 /** Initial SHA384 state. Bits 0..64 of frac part of sqrt of primes 23..53 */
 var SHA384_IV = /* @__PURE__ */ Uint32Array.from([
-	3418070365,
-	3238371032,
-	1654270250,
+	0xcbbb9d5d,
+	0xc1059ed8,
+	0x629a292a,
 	914150663,
-	2438529370,
+	0x9159015a,
 	812702999,
 	355462360,
-	4144912697,
-	1731405415,
-	4290775857,
-	2394180231,
-	1750603025,
-	3675008525,
-	1694076839,
-	1203062813,
-	3204075428
+	0xf70e5939,
+	0x67332667,
+	0xffc00b31,
+	0x8eb44a87,
+	0x68581511,
+	0xdb0c2e0d,
+	0x64f98fa7,
+	0x47b5481d,
+	0xbefa4fa4
 ]);
 /** Initial SHA512 state. Bits 0..64 of frac part of sqrt of primes 2..19 */
 var SHA512_IV = /* @__PURE__ */ Uint32Array.from([
-	1779033703,
-	4089235720,
-	3144134277,
-	2227873595,
-	1013904242,
-	4271175723,
-	2773480762,
-	1595750129,
-	1359893119,
-	2917565137,
-	2600822924,
+	0x6a09e667,
+	0xf3bcc908,
+	0xbb67ae85,
+	0x84caa73b,
+	0x3c6ef372,
+	0xfe94f82b,
+	0xa54ff53a,
+	0x5f1d36f1,
+	0x510e527f,
+	0xade682d1,
+	0x9b05688c,
 	725511199,
 	528734635,
-	4215389547,
-	1541459225,
+	0xfb41bd6b,
+	0x5be0cd19,
 	327033209
 ]);
 /**
@@ -97694,70 +97694,70 @@ var add5H = (low, Ah, Bh, Ch, Dh, Eh) => Ah + Bh + Ch + Dh + Eh + (low / 2 ** 32
 * First 32 bits of fractional parts of the cube roots of the first 64 primes 2..311)
 */
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
-	1116352408,
-	1899447441,
-	3049323471,
-	3921009573,
+	0x428a2f98,
+	0x71374491,
+	0xb5c0fbcf,
+	0xe9b5dba5,
 	961987163,
-	1508970993,
-	2453635748,
-	2870763221,
-	3624381080,
+	0x59f111f1,
+	0x923f82a4,
+	0xab1c5ed5,
+	0xd807aa98,
 	310598401,
 	607225278,
-	1426881987,
-	1925078388,
-	2162078206,
-	2614888103,
-	3248222580,
-	3835390401,
-	4022224774,
-	264347078,
+	0x550c7dc3,
+	0x72be5d74,
+	0x80deb1fe,
+	0x9bdc06a7,
+	0xc19bf174,
+	0xe49b69c1,
+	0xefbe4786,
+	0xfc19dc6,
 	604807628,
 	770255983,
-	1249150122,
-	1555081692,
-	1996064986,
-	2554220882,
-	2821834349,
-	2952996808,
-	3210313671,
-	3336571891,
-	3584528711,
-	113926993,
+	0x4a7484aa,
+	0x5cb0a9dc,
+	0x76f988da,
+	0x983e5152,
+	0xa831c66d,
+	0xb00327c8,
+	0xbf597fc7,
+	0xc6e00bf3,
+	0xd5a79147,
+	0x6ca6351,
 	338241895,
 	666307205,
 	773529912,
-	1294757372,
-	1396182291,
-	1695183700,
-	1986661051,
-	2177026350,
-	2456956037,
-	2730485921,
-	2820302411,
-	3259730800,
-	3345764771,
-	3516065817,
-	3600352804,
-	4094571909,
+	0x4d2c6dfc,
+	0x53380d13,
+	0x650a7354,
+	0x766a0abb,
+	0x81c2c92e,
+	0x92722c85,
+	0xa2bfe8a1,
+	0xa81a664b,
+	0xc24b8b70,
+	0xc76c51a3,
+	0xd192e819,
+	0xd6990624,
+	0xf40e3585,
 	275423344,
 	430227734,
 	506948616,
 	659060556,
 	883997877,
 	958139571,
-	1322822218,
-	1537002063,
-	1747873779,
-	1955562222,
-	2024104815,
-	2227730452,
-	2361852424,
-	2428436474,
-	2756734187,
-	3204031479,
-	3329325298
+	0x4ed8aa4a,
+	0x5b9cca4f,
+	0x682e6ff3,
+	0x748f82ee,
+	0x78a5636f,
+	0x84c87814,
+	0x8cc70208,
+	0x90befffa,
+	0xa4506ceb,
+	0xbef9a3f7,
+	0xc67178f2
 ]);
 /** Reusable temporary buffer. "W" comes straight from spec. */
 var SHA256_W = /* @__PURE__ */ new Uint32Array(64);
@@ -100708,11 +100708,11 @@ Don't use them in a new protocol. What "weak" means:
 */
 /** Initial SHA1 state */
 var SHA1_IV = /* @__PURE__ */ Uint32Array.from([
-	1732584193,
-	4023233417,
-	2562383102,
+	0x67452301,
+	0xefcdab89,
+	0x98badcfe,
 	271733878,
-	3285377520
+	0xc3d2e1f0
 ]);
 var SHA1_W = /* @__PURE__ */ new Uint32Array(80);
 /** SHA1 legacy hash class. */
@@ -100750,16 +100750,16 @@ var SHA1 = class extends HashMD {
 			let F, K;
 			if (i < 20) {
 				F = Chi$1(B, C, D);
-				K = 1518500249;
+				K = 0x5a827999;
 			} else if (i < 40) {
 				F = B ^ C ^ D;
-				K = 1859775393;
+				K = 0x6ed9eba1;
 			} else if (i < 60) {
 				F = Maj(B, C, D);
-				K = 2400959708;
+				K = 0x8f1bbcdc;
 			} else {
 				F = B ^ C ^ D;
-				K = 3395469782;
+				K = 0xca62c1d6;
 			}
 			const T = rotl(A, 5) + F + E + K + SHA1_W[i] | 0;
 			E = D;
@@ -100908,16 +100908,16 @@ var shiftsL160 = /* @__PURE__ */ idxL.map((idx, i) => idx.map((j) => shifts160[i
 var shiftsR160 = /* @__PURE__ */ idxR.map((idx, i) => idx.map((j) => shifts160[i][j]));
 var Kl160 = /* @__PURE__ */ Uint32Array.from([
 	0,
-	1518500249,
-	1859775393,
-	2400959708,
-	2840853838
+	0x5a827999,
+	0x6ed9eba1,
+	0x8f1bbcdc,
+	0xa953fd4e
 ]);
 var Kr160 = /* @__PURE__ */ Uint32Array.from([
-	1352829926,
-	1548603684,
-	1836072691,
-	2053994217,
+	0x50a28be6,
+	0x5c4dd124,
+	0x6d703ef3,
+	0x7a6d76e9,
 	0
 ]);
 function ripemd_f(group, x, y, z) {
@@ -100931,11 +100931,11 @@ var BUF_160 = /* @__PURE__ */ new Uint32Array(16);
 var RIPEMD160 = class extends HashMD {
 	constructor() {
 		super(64, 20, 8, true);
-		this.h0 = 1732584193;
+		this.h0 = 0x67452301;
 		this.h1 = -271733879;
-		this.h2 = -1732584194;
+		this.h2 = -0x67452302;
 		this.h3 = 271733878;
-		this.h4 = -1009589776;
+		this.h4 = -0x3c2d1e10;
 	}
 	get() {
 		const { h0, h1, h2, h3, h4 } = this;
@@ -101008,9 +101008,9 @@ var ripemd160 = ripemd160$1;
 var K$1 = Array.from({ length: 64 }, (_, i) => Math.floor(2 ** 32 * Math.abs(Math.sin(i + 1))));
 var Chi = (a, b, c) => a & b ^ ~a & c;
 var IV = /* @__PURE__ */ new Uint32Array([
-	1732584193,
-	4023233417,
-	2562383102,
+	0x67452301,
+	0xefcdab89,
+	0x98badcfe,
 	271733878
 ]);
 var MD5_W = /* @__PURE__ */ new Uint32Array(16);
@@ -101797,166 +101797,166 @@ function crypto_box_keypair(y, x) {
 	return crypto_scalarmult_base(y, x);
 }
 var K = [
-	1116352408,
-	3609767458,
-	1899447441,
+	0x428a2f98,
+	0xd728ae22,
+	0x71374491,
 	602891725,
-	3049323471,
-	3964484399,
-	3921009573,
-	2173295548,
+	0xb5c0fbcf,
+	0xec4d3b2f,
+	0xe9b5dba5,
+	0x8189dbbc,
 	961987163,
-	4081628472,
-	1508970993,
-	3053834265,
-	2453635748,
-	2937671579,
-	2870763221,
-	3664609560,
-	3624381080,
-	2734883394,
+	0xf348b538,
+	0x59f111f1,
+	0xb605d019,
+	0x923f82a4,
+	0xaf194f9b,
+	0xab1c5ed5,
+	0xda6d8118,
+	0xd807aa98,
+	0xa3030242,
 	310598401,
-	1164996542,
+	0x45706fbe,
 	607225278,
-	1323610764,
-	1426881987,
-	3590304994,
-	1925078388,
-	4068182383,
-	2162078206,
+	0x4ee4b28c,
+	0x550c7dc3,
+	0xd5ffb4e2,
+	0x72be5d74,
+	0xf27b896f,
+	0x80deb1fe,
 	991336113,
-	2614888103,
+	0x9bdc06a7,
 	633803317,
-	3248222580,
-	3479774868,
-	3835390401,
-	2666613458,
-	4022224774,
+	0xc19bf174,
+	0xcf692694,
+	0xe49b69c1,
+	0x9ef14ad2,
+	0xefbe4786,
 	944711139,
-	264347078,
-	2341262773,
+	0xfc19dc6,
+	0x8b8cd5b5,
 	604807628,
-	2007800933,
+	0x77ac9c65,
 	770255983,
-	1495990901,
-	1249150122,
-	1856431235,
-	1555081692,
-	3175218132,
-	1996064986,
-	2198950837,
-	2554220882,
-	3999719339,
-	2821834349,
+	0x592b0275,
+	0x4a7484aa,
+	0x6ea6e483,
+	0x5cb0a9dc,
+	0xbd41fbd4,
+	0x76f988da,
+	0x831153b5,
+	0x983e5152,
+	0xee66dfab,
+	0xa831c66d,
 	766784016,
-	2952996808,
-	2566594879,
-	3210313671,
-	3203337956,
-	3336571891,
-	1034457026,
-	3584528711,
-	2466948901,
-	113926993,
-	3758326383,
+	0xb00327c8,
+	0x98fb213f,
+	0xbf597fc7,
+	0xbeef0ee4,
+	0xc6e00bf3,
+	0x3da88fc2,
+	0xd5a79147,
+	0x930aa725,
+	0x6ca6351,
+	0xe003826f,
 	338241895,
-	168717936,
+	0xa0e6e70,
 	666307205,
-	1188179964,
+	0x46d22ffc,
 	773529912,
-	1546045734,
-	1294757372,
-	1522805485,
-	1396182291,
-	2643833823,
-	1695183700,
-	2343527390,
-	1986661051,
-	1014477480,
-	2177026350,
-	1206759142,
-	2456956037,
+	0x5c26c926,
+	0x4d2c6dfc,
+	0x5ac42aed,
+	0x53380d13,
+	0x9d95b3df,
+	0x650a7354,
+	0x8baf63de,
+	0x766a0abb,
+	0x3c77b2a8,
+	0x81c2c92e,
+	0x47edaee6,
+	0x92722c85,
 	344077627,
-	2730485921,
-	1290863460,
-	2820302411,
-	3158454273,
-	3259730800,
-	3505952657,
-	3345764771,
-	106217008,
-	3516065817,
-	3606008344,
-	3600352804,
-	1432725776,
-	4094571909,
-	1467031594,
+	0xa2bfe8a1,
+	0x4cf10364,
+	0xa81a664b,
+	0xbc423001,
+	0xc24b8b70,
+	0xd0f89791,
+	0xc76c51a3,
+	0x654be30,
+	0xd192e819,
+	0xd6ef5218,
+	0xd6990624,
+	0x5565a910,
+	0xf40e3585,
+	0x5771202a,
 	275423344,
 	851169720,
 	430227734,
-	3100823752,
+	0xb8d2d0c8,
 	506948616,
-	1363258195,
+	0x5141ab53,
 	659060556,
-	3750685593,
+	0xdf8eeb99,
 	883997877,
-	3785050280,
+	0xe19b48a8,
 	958139571,
-	3318307427,
-	1322822218,
-	3812723403,
-	1537002063,
-	2003034995,
-	1747873779,
-	3602036899,
-	1955562222,
-	1575990012,
-	2024104815,
-	1125592928,
-	2227730452,
-	2716904306,
-	2361852424,
+	0xc5c95a63,
+	0x4ed8aa4a,
+	0xe3418acb,
+	0x5b9cca4f,
+	0x7763e373,
+	0x682e6ff3,
+	0xd6b2b8a3,
+	0x748f82ee,
+	0x5defb2fc,
+	0x78a5636f,
+	0x43172f60,
+	0x84c87814,
+	0xa1f0ab72,
+	0x8cc70208,
 	442776044,
-	2428436474,
+	0x90befffa,
 	593698344,
-	2756734187,
-	3733110249,
-	3204031479,
-	2999351573,
-	3329325298,
-	3815920427,
-	3391569614,
-	3928383900,
-	3515267271,
+	0xa4506ceb,
+	0xde82bde9,
+	0xbef9a3f7,
+	0xb2c67915,
+	0xc67178f2,
+	0xe372532b,
+	0xca273ece,
+	0xea26619c,
+	0xd186b8c7,
 	566280711,
-	3940187606,
-	3454069534,
-	4118630271,
-	4000239992,
-	116418474,
-	1914138554,
-	174292421,
-	2731055270,
+	0xeada7dd6,
+	0xcde0eb1e,
+	0xf57d4f7f,
+	0xee6ed178,
+	0x6f067aa,
+	0x72176fba,
+	0xa637dc5,
+	0xa2c898a6,
 	289380356,
-	3203993006,
+	0xbef90dae,
 	460393269,
 	320620315,
 	685471733,
 	587496836,
 	852142971,
-	1086792851,
-	1017036298,
+	0x40c72493,
+	0x3c9ebe0a,
 	365543100,
-	1126000580,
-	2618297676,
-	1288033470,
-	3409855158,
-	1501505948,
-	4234509866,
-	1607167915,
+	0x431d67c4,
+	0x9c100d4c,
+	0x4cc5d4be,
+	0xcb3e42b6,
+	0x597f299c,
+	0xfc657e2a,
+	0x5fcb6fab,
 	987167468,
-	1816402316,
-	1246189591
+	0x6c44198c,
+	0x4a475817
 ];
 function crypto_hashblocks_hl(hh, hl, m, n) {
 	var wh = /* @__PURE__ */ new Int32Array(16), wl = /* @__PURE__ */ new Int32Array(16), bh0, bh1, bh2, bh3, bh4, bh5, bh6, bh7, bl0, bl1, bl2, bl3, bl4, bl5, bl6, bl7, th, tl, i, j, h, l, a, b, c, d;
@@ -102255,21 +102255,21 @@ function crypto_hashblocks_hl(hh, hl, m, n) {
 }
 function crypto_hash(out, m, n) {
 	var hh = /* @__PURE__ */ new Int32Array(8), hl = /* @__PURE__ */ new Int32Array(8), x = /* @__PURE__ */ new Uint8Array(256), i, b = n;
-	hh[0] = 1779033703;
-	hh[1] = 3144134277;
-	hh[2] = 1013904242;
-	hh[3] = 2773480762;
-	hh[4] = 1359893119;
-	hh[5] = 2600822924;
+	hh[0] = 0x6a09e667;
+	hh[1] = 0xbb67ae85;
+	hh[2] = 0x3c6ef372;
+	hh[3] = 0xa54ff53a;
+	hh[4] = 0x510e527f;
+	hh[5] = 0x9b05688c;
 	hh[6] = 528734635;
-	hh[7] = 1541459225;
-	hl[0] = 4089235720;
-	hl[1] = 2227873595;
-	hl[2] = 4271175723;
-	hl[3] = 1595750129;
-	hl[4] = 2917565137;
+	hh[7] = 0x5be0cd19;
+	hl[0] = 0xf3bcc908;
+	hl[1] = 0x84caa73b;
+	hl[2] = 0xfe94f82b;
+	hl[3] = 0x5f1d36f1;
+	hl[4] = 0xade682d1;
 	hl[5] = 725511199;
-	hl[6] = 4215389547;
+	hl[6] = 0xfb41bd6b;
 	hl[7] = 327033209;
 	crypto_hashblocks_hl(hh, hl, m, n);
 	n %= 128;
@@ -102698,135 +102698,135 @@ function des(keys, message, encrypt, mode, iv, padding) {
 		16842756
 	];
 	const spfunction2 = [
-		-2146402272,
-		-2147450880,
+		-0x7fef7fe0,
+		-0x7fff8000,
 		32768,
 		1081376,
 		1048576,
 		32,
-		-2146435040,
-		-2147450848,
-		-2147483616,
-		-2146402272,
-		-2146402304,
-		-2147483648,
-		-2147450880,
+		-0x7fefffe0,
+		-0x7fff7fe0,
+		-0x7fffffe0,
+		-0x7fef7fe0,
+		-0x7fef8000,
+		-0x80000000,
+		-0x7fff8000,
 		1048576,
 		32,
-		-2146435040,
+		-0x7fefffe0,
 		1081344,
 		1048608,
-		-2147450848,
+		-0x7fff7fe0,
 		0,
-		-2147483648,
+		-0x80000000,
 		32768,
 		1081376,
-		-2146435072,
+		-0x7ff00000,
 		1048608,
-		-2147483616,
+		-0x7fffffe0,
 		0,
 		1081344,
 		32800,
-		-2146402304,
-		-2146435072,
+		-0x7fef8000,
+		-0x7ff00000,
 		32800,
 		0,
 		1081376,
-		-2146435040,
+		-0x7fefffe0,
 		1048576,
-		-2147450848,
-		-2146435072,
-		-2146402304,
+		-0x7fff7fe0,
+		-0x7ff00000,
+		-0x7fef8000,
 		32768,
-		-2146435072,
-		-2147450880,
+		-0x7ff00000,
+		-0x7fff8000,
 		32,
-		-2146402272,
+		-0x7fef7fe0,
 		1081376,
 		32,
 		32768,
-		-2147483648,
+		-0x80000000,
 		32800,
-		-2146402304,
+		-0x7fef8000,
 		1048576,
-		-2147483616,
+		-0x7fffffe0,
 		1048608,
-		-2147450848,
-		-2147483616,
+		-0x7fff7fe0,
+		-0x7fffffe0,
 		1048608,
 		1081344,
 		0,
-		-2147450880,
+		-0x7fff8000,
 		32800,
-		-2147483648,
-		-2146435040,
-		-2146402272,
+		-0x80000000,
+		-0x7fefffe0,
+		-0x7fef7fe0,
 		1081344
 	];
 	const spfunction3 = [
 		520,
-		134349312,
+		0x8020200,
 		0,
-		134348808,
-		134218240,
+		0x8020008,
+		0x8000200,
 		0,
 		131592,
-		134218240,
+		0x8000200,
 		131080,
-		134217736,
-		134217736,
+		0x8000008,
+		0x8000008,
 		131072,
-		134349320,
+		0x8020208,
 		131080,
-		134348800,
+		0x8020000,
 		520,
-		134217728,
+		0x8000000,
 		8,
-		134349312,
+		0x8020200,
 		512,
 		131584,
-		134348800,
-		134348808,
+		0x8020000,
+		0x8020008,
 		131592,
-		134218248,
+		0x8000208,
 		131584,
 		131072,
-		134218248,
+		0x8000208,
 		8,
-		134349320,
+		0x8020208,
 		512,
-		134217728,
-		134349312,
-		134217728,
+		0x8000000,
+		0x8020200,
+		0x8000000,
 		131080,
 		520,
 		131072,
-		134349312,
-		134218240,
+		0x8020200,
+		0x8000200,
 		0,
 		512,
 		131080,
-		134349320,
-		134218240,
-		134217736,
+		0x8020208,
+		0x8000200,
+		0x8000008,
 		512,
 		0,
-		134348808,
-		134218248,
+		0x8020008,
+		0x8000208,
 		131072,
-		134217728,
-		134349320,
+		0x8000000,
+		0x8020208,
 		8,
 		131592,
 		131584,
-		134217736,
-		134348800,
-		134218248,
+		0x8000008,
+		0x8020000,
+		0x8000208,
 		520,
-		134348800,
+		0x8020000,
 		131592,
 		8,
-		134348808,
+		0x8020008,
 		131584
 	];
 	const spfunction4 = [
@@ -102899,67 +102899,67 @@ function des(keys, message, encrypt, mode, iv, padding) {
 		256,
 		34078976,
 		34078720,
-		1107296512,
+		0x42000100,
 		524288,
 		256,
-		1073741824,
+		0x40000000,
 		34078720,
-		1074266368,
+		0x40080100,
 		524288,
 		33554688,
-		1074266368,
-		1107296512,
-		1107820544,
+		0x40080100,
+		0x42000100,
+		0x42080000,
 		524544,
-		1073741824,
+		0x40000000,
 		33554432,
-		1074266112,
-		1074266112,
+		0x40080000,
+		0x40080000,
 		0,
-		1073742080,
-		1107820800,
-		1107820800,
+		0x40000100,
+		0x42080100,
+		0x42080100,
 		33554688,
-		1107820544,
-		1073742080,
+		0x42080000,
+		0x40000100,
 		0,
-		1107296256,
+		0x42000000,
 		34078976,
 		33554432,
-		1107296256,
+		0x42000000,
 		524544,
 		524288,
-		1107296512,
+		0x42000100,
 		256,
 		33554432,
-		1073741824,
+		0x40000000,
 		34078720,
-		1107296512,
-		1074266368,
+		0x42000100,
+		0x40080100,
 		33554688,
-		1073741824,
-		1107820544,
+		0x40000000,
+		0x42080000,
 		34078976,
-		1074266368,
+		0x40080100,
 		256,
 		33554432,
-		1107820544,
-		1107820800,
+		0x42080000,
+		0x42080100,
 		524544,
-		1107296256,
-		1107820800,
+		0x42000000,
+		0x42080100,
 		34078720,
 		0,
-		1074266112,
-		1107296256,
+		0x40080000,
+		0x42000000,
 		524544,
 		33554688,
-		1073742080,
+		0x40000100,
 		524288,
 		0,
-		1074266112,
+		0x40080000,
 		34078976,
-		1073742080
+		0x40000100
 	];
 	const spfunction6 = [
 		536870928,
@@ -103211,7 +103211,7 @@ function des(keys, message, encrypt, mode, iv, padding) {
 	while (m < len) {
 		left = message[m++] << 24 | message[m++] << 16 | message[m++] << 8 | message[m++];
 		right = message[m++] << 24 | message[m++] << 16 | message[m++] << 8 | message[m++];
-		temp = (left >>> 4 ^ right) & 252645135;
+		temp = (left >>> 4 ^ right) & 0xf0f0f0f;
 		right ^= temp;
 		left ^= temp << 4;
 		temp = (left >>> 16 ^ right) & 65535;
@@ -103220,10 +103220,10 @@ function des(keys, message, encrypt, mode, iv, padding) {
 		temp = (right >>> 2 ^ left) & 858993459;
 		left ^= temp;
 		right ^= temp << 2;
-		temp = (right >>> 8 ^ left) & 16711935;
+		temp = (right >>> 8 ^ left) & 0xff00ff;
 		left ^= temp;
 		right ^= temp << 8;
-		temp = (left >>> 1 ^ right) & 1431655765;
+		temp = (left >>> 1 ^ right) & 0x55555555;
 		right ^= temp;
 		left ^= temp << 1;
 		left = left << 1 | left >>> 31;
@@ -103244,10 +103244,10 @@ function des(keys, message, encrypt, mode, iv, padding) {
 		}
 		left = left >>> 1 | left << 31;
 		right = right >>> 1 | right << 31;
-		temp = (left >>> 1 ^ right) & 1431655765;
+		temp = (left >>> 1 ^ right) & 0x55555555;
 		right ^= temp;
 		left ^= temp << 1;
-		temp = (right >>> 8 ^ left) & 16711935;
+		temp = (right >>> 8 ^ left) & 0xff00ff;
 		left ^= temp;
 		right ^= temp << 8;
 		temp = (right >>> 2 ^ left) & 858993459;
@@ -103256,7 +103256,7 @@ function des(keys, message, encrypt, mode, iv, padding) {
 		temp = (left >>> 16 ^ right) & 65535;
 		right ^= temp;
 		left ^= temp << 16;
-		temp = (left >>> 4 ^ right) & 252645135;
+		temp = (left >>> 4 ^ right) & 0xf0f0f0f;
 		right ^= temp;
 		left ^= temp << 4;
 		result[k++] = left >>> 24;
@@ -103329,20 +103329,20 @@ function desCreateKeys(key) {
 	const pc2bytes3 = [
 		0,
 		2097152,
-		134217728,
-		136314880,
+		0x8000000,
+		0x8200000,
 		8192,
 		2105344,
-		134225920,
-		136323072,
+		0x8002000,
+		0x8202000,
 		131072,
 		2228224,
-		134348800,
-		136445952,
+		0x8020000,
+		0x8220000,
 		139264,
 		2236416,
-		134356992,
-		136454144
+		0x8022000,
+		0x8222000
 	];
 	const pc2bytes4 = [
 		0,
@@ -103491,20 +103491,20 @@ function desCreateKeys(key) {
 	const pc2bytes12 = [
 		0,
 		4096,
-		134217728,
-		134221824,
+		0x8000000,
+		0x8001000,
 		524288,
 		528384,
-		134742016,
-		134746112,
+		0x8080000,
+		0x8081000,
 		16,
 		4112,
-		134217744,
-		134221840,
+		0x8000010,
+		0x8001010,
 		524304,
 		528400,
-		134742032,
-		134746128
+		0x8080010,
+		0x8081010
 	];
 	const pc2bytes13 = [
 		0,
@@ -103552,7 +103552,7 @@ function desCreateKeys(key) {
 	for (let j = 0; j < iterations; j++) {
 		let left = key[m++] << 24 | key[m++] << 16 | key[m++] << 8 | key[m++];
 		let right = key[m++] << 24 | key[m++] << 16 | key[m++] << 8 | key[m++];
-		temp = (left >>> 4 ^ right) & 252645135;
+		temp = (left >>> 4 ^ right) & 0xf0f0f0f;
 		right ^= temp;
 		left ^= temp << 4;
 		temp = (right >>> -16 ^ left) & 65535;
@@ -103564,17 +103564,17 @@ function desCreateKeys(key) {
 		temp = (right >>> -16 ^ left) & 65535;
 		left ^= temp;
 		right ^= temp << -16;
-		temp = (left >>> 1 ^ right) & 1431655765;
+		temp = (left >>> 1 ^ right) & 0x55555555;
 		right ^= temp;
 		left ^= temp << 1;
-		temp = (right >>> 8 ^ left) & 16711935;
+		temp = (right >>> 8 ^ left) & 0xff00ff;
 		left ^= temp;
 		right ^= temp << 8;
-		temp = (left >>> 1 ^ right) & 1431655765;
+		temp = (left >>> 1 ^ right) & 0x55555555;
 		right ^= temp;
 		left ^= temp << 1;
 		temp = left << 8 | right >>> 20 & 240;
-		left = right << 24 | right << 8 & 16711680 | right >>> 8 & 65280 | right >>> 24 & 240;
+		left = right << 24 | right << 8 & 0xff0000 | right >>> 8 & 65280 | right >>> 24 & 240;
 		right = temp;
 		for (let i = 0; i < shifts.length; i++) {
 			if (shifts[i]) {
@@ -104103,2067 +104103,2067 @@ function OpenPGPSymEncCAST5() {
 	const sBox = new Array(8);
 	sBox[0] = [
 		821772500,
-		2678128395,
-		1810681135,
-		1059425402,
+		0x9fa0ff0b,
+		0x6beccd2f,
+		0x3f258c7a,
 		505495343,
-		2617265619,
-		1610868032,
-		3483355465,
-		3218386727,
-		2294005173,
-		3791863952,
-		2563806837,
-		1852023008,
+		0x9c004dd3,
+		0x6003e540,
+		0xcf9fc949,
+		0xbfd4af27,
+		0x88bbbdb5,
+		0xe2034090,
+		0x98d09675,
+		0x6e63a0e0,
 		365126098,
-		3269944861,
+		0xc2e7661d,
 		584384398,
 		677919599,
-		3229601881,
-		4280515016,
-		2002735330,
-		1136869587,
-		3744433750,
-		2289869850,
-		2731719981,
-		2714362070,
+		0xc07fd059,
+		0xff2379c8,
+		0x775f50e2,
+		0x43c340d3,
+		0xdf2f8656,
+		0x887ca41a,
+		0xa2d2bd2d,
+		0xa1c9e0d6,
 		879511577,
-		1639411079,
+		0x61b76d87,
 		575934255,
 		717107937,
-		2857637483,
+		0xaa54166b,
 		576097850,
-		2731753936,
+		0xa2d341d0,
 		1725645e3,
-		2810460463,
+		0xa784392f,
 		5111599,
 		767152862,
-		2543075244,
-		1251459544,
-		1383482551,
-		3052681127,
-		3089939183,
-		3612463449,
-		1878520045,
-		1510570527,
-		2189125840,
-		2431448366,
+		0x97943fac,
+		0x4a97c1d8,
+		0x527644b7,
+		0xb5f437a7,
+		0xb82cbaef,
+		0xd751d159,
+		0x6ff7f0ed,
+		0x5a097a1f,
+		0x827b68d0,
+		0x90ecf52e,
 		582008916,
-		3163445557,
-		1265446783,
-		1354458274,
-		3529918736,
-		3202711853,
-		3073581712,
-		3912963487,
-		3029263377,
-		1275016285,
-		4249207360,
-		2905708351,
-		3304509486,
-		1442611557,
-		3585198765,
-		2712415662,
-		2731849581,
-		3248163920,
-		2283946226,
-		208555832,
-		2766454743,
-		1331405426,
-		1447828783,
-		3315356441,
-		3108627284,
-		2957404670,
-		2981538698,
-		3339933917,
-		1669711173,
+		0xbc8e5935,
+		0x4b6d2f7f,
+		0x50bb64a2,
+		0xd2664910,
+		0xbee5812d,
+		0xb7332290,
+		0xe93b159f,
+		0xb48ee411,
+		0x4bff345d,
+		0xfd45c240,
+		0xad31973f,
+		0xc4f6d02e,
+		0x55fc8165,
+		0xd5b1caad,
+		0xa1ac2dae,
+		0xa2d4b76d,
+		0xc19b0c50,
+		0x882240f2,
+		0xc6e4f38,
+		0xa4e4bfd7,
+		0x4f5ba272,
+		0x564c1d2f,
+		0xc59c5319,
+		0xb949e354,
+		0xb04669fe,
+		0xb1b6ab8a,
+		0xc71358dd,
+		0x6385c545,
 		286233437,
-		1465092821,
-		1782121619,
-		3862771680,
+		0x57538ad5,
+		0x6a390493,
+		0xe63d37e0,
 		710211251,
 		980974943,
-		1651941557,
+		0x6276a0b5,
 		430374111,
-		2051154026,
+		0x7a42206a,
 		704238805,
-		4128970897,
-		3144820574,
-		2857402727,
+		0xf61b1891,
+		0xbb72275e,
+		0xaa508167,
 		948965521,
-		3333752299,
-		2227686284,
+		0xc6b505eb,
+		0x84c7cb8c,
 		718756367,
-		2269778983,
-		2731643755,
+		0x874a1427,
+		0xa2d1936b,
 		718440111,
-		2857816721,
-		3616097120,
-		1113355533,
-		2478022182,
+		0xaa56d291,
+		0xd7894360,
+		0x425c750d,
+		0x93b39e26,
 		410092745,
-		1811985197,
-		1944238868,
-		2696854588,
-		1415722873,
-		1682284203,
-		1060277122,
-		1998114690,
-		1503841958,
+		0x6c00b32d,
+		0x73e2bb14,
+		0xa0bebc3c,
+		0x54623779,
+		0x64459eab,
+		0x3f328b82,
+		0x7718cf82,
+		0x59a2cea6,
 		82706478,
-		2315155686,
-		1068173648,
+		0x89fe78e6,
+		0x3fab0950,
 		845149890,
-		2167947013,
-		1768146376,
-		1993038550,
-		3566826697,
-		3390574031,
+		0x81383f05,
+		0x6963c5c8,
+		0x76cb5ad6,
+		0xd49974c9,
+		0xca180dcf,
 		940016341,
-		3355073782,
-		2328040721,
+		0xc7fa5cf6,
+		0x8ac31511,
 		904371731,
-		1205506512,
-		4094660742,
-		2816623006,
+		0x47da91d0,
+		0xf40f9086,
+		0xa7e2419e,
 		825647681,
 		85914773,
-		2857843460,
-		1249926541,
-		1417871568,
+		0xaa573b04,
+		0x4a805d8d,
+		0x548300d0,
 		3287612,
-		3211054559,
-		3126306446,
-		1975924523,
-		1353700161,
-		2814456437,
-		2438597621,
-		1800716203,
+		0xbf64cddf,
+		0xba57a68e,
+		0x75c6372b,
+		0x50afd341,
+		0xa7c13275,
+		0x915a0bf5,
+		0x6b54bfab,
 		722146342,
-		2873936343,
-		1151126914,
-		4160483941,
-		2877670899,
+		0xab4cc9d7,
+		0x449ccd82,
+		0xf7fbf265,
+		0xab85c5f3,
 		458611604,
-		2866078500,
-		3483680063,
+		0xaad4e324,
+		0xcfa4bd3f,
 		770352098,
-		2652916994,
-		3367839148,
-		3940505011,
-		3585973912,
-		3809620402,
+		0x9e204d02,
+		0xc8bd25ac,
+		0xeadf55b3,
+		0xd5bd9e98,
+		0xe31231b2,
 		718646636,
-		2504206814,
-		2914927912,
-		3631288169,
-		2857486607,
-		2860018678,
+		0x954329de,
+		0xadbe4528,
+		0xd8710f69,
+		0xaa51c90f,
+		0xaa786bf6,
 		575749918,
-		2857478043,
+		0xaa51a79b,
 		718488780,
-		2069512688,
-		3548183469,
+		0x7b5a41f0,
+		0xd37cfbad,
 		453416197,
-		1106044049,
-		3032691430,
+		0x41ece491,
+		0xb4c332e6,
 		52586708,
-		3378514636,
-		3459808877,
-		3211506028,
-		1785789304,
-		218356169,
-		3571399134,
-		3759170522,
-		1194783844,
-		1523787992,
-		3007827094,
-		1975193539,
-		2555452411,
-		1341901877,
-		3045838698,
-		3776907964,
-		3217423946,
-		2802510864,
-		2889438986,
-		1057244207,
-		1636348243,
-		3761863214,
-		1462225785,
-		2632663439,
+		0xc9600acc,
+		0xce387e6d,
+		0xbf6bb16c,
+		0x6a70fb78,
+		0xd03d9c9,
+		0xd4df39de,
+		0xe01063da,
+		0x4736f464,
+		0x5ad328d8,
+		0xb347cc96,
+		0x75bb0fc3,
+		0x98511bfb,
+		0x4ffbcc35,
+		0xb58bcf6a,
+		0xe11f0abc,
+		0xbfc5fe4a,
+		0xa70aec10,
+		0xac39570a,
+		0x3f04442f,
+		0x6188b153,
+		0xe0397a2e,
+		0x5727cb79,
+		0x9ceb418f,
 		481089165,
 		718503062,
 		24497053,
-		3332243209,
-		3344655856,
-		3655024856,
-		3960371065,
-		1195698900,
-		2971415156,
-		3710176158,
-		2115785917,
-		4027663609,
-		3525578417,
-		2524296189,
-		2745972565,
-		3564906415,
-		1372086093,
-		1452307862,
-		2780501478,
-		1476592880,
-		3389271281,
+		0xc69dff09,
+		0xc75b65f0,
+		0xd9db40d8,
+		0xec0e7779,
+		0x4744ead4,
+		0xb11c3274,
+		0xdd24cb9e,
+		0x7e1c54bd,
+		0xf01144f9,
+		0xd2240eb1,
+		0x9675b3fd,
+		0xa3ac3755,
+		0xd47c27af,
+		0x51c85f4d,
+		0x56907596,
+		0xa5bb15e6,
+		0x580304f0,
+		0xca042cf1,
 		18495466,
-		2378148571,
+		0x8dbfaadb,
 		901398090,
 		891748256,
-		3279637769,
-		3157290713,
-		2560960102,
-		1447622437,
-		4284372637,
-		216884176,
-		2086908623,
-		1879786977,
-		3588903153,
-		2242455666,
-		2938092967,
-		3559082096,
-		2810645491,
+		0xc37b4d09,
+		0xbc306ed9,
+		0x98a52666,
+		0x5648f725,
+		0xff5e569d,
+		0xced63d0,
+		0x7c63b2cf,
+		0x700b45e1,
+		0xd5ea50f1,
+		0x85a92872,
+		0xaf1fbda7,
+		0xd4234870,
+		0xa7870bf3,
 		758861177,
-		1121993112,
-		215018983,
+		0x42e04198,
+		0xcd0ede7,
 		642190776,
-		4169236812,
-		1196255959,
-		2081185372,
-		3508738393,
+		0xf881814c,
+		0x474d6ad7,
+		0x7c0c5e5c,
+		0xd1231959,
 		941322904,
-		4124243163,
-		2877523539,
-		1848581667,
-		2205260958,
-		3180453958,
-		2589345134,
-		3694731276,
+		0xf5d2f4db,
+		0xab838653,
+		0x6e2f1e23,
+		0x83719c9e,
+		0xbd91e046,
+		0x9a56456e,
+		0xdc39200c,
 		550028657,
-		2519456284,
-		3789985535,
-		2973870856,
-		2093648313,
+		0x962bda1c,
+		0xe1e696ff,
+		0xb141ab08,
+		0x7cca89b9,
 		443148163,
 		46942275,
-		2734146937,
-		1117713533,
-		1115362972,
-		1523183689,
-		3717140224,
-		1551984063
+		0xa2f7c579,
+		0x429ef47d,
+		0x427b169c,
+		0x5ac9f049,
+		0xdd8f0f00,
+		0x5c8165bf
 	];
 	sBox[1] = [
 		522195092,
-		4010518363,
-		1776537470,
+		0xef0ba75b,
+		0x69e3cf7e,
 		960447360,
-		4267822970,
-		4005896314,
-		1435016340,
-		1929119313,
-		2913464185,
-		1310552629,
-		3579470798,
-		3724818106,
-		2579771631,
-		1594623892,
+		0xfe61cf7a,
+		0xeec5207a,
+		0x55889c94,
+		0x72fc0651,
+		0xada7ef79,
+		0x4e1d7235,
+		0xd55a63ce,
+		0xde0436ba,
+		0x99c430ef,
+		0x5f0c0794,
 		417127293,
-		2715217907,
-		2696228731,
-		1508390405,
-		3994398868,
-		3925858569,
-		3695444102,
-		4019471449,
-		3129199795,
-		3770928635,
-		3520741761,
+		0xa1d6eff3,
+		0xa0b52f7b,
+		0x59e83605,
+		0xee15b094,
+		0xe9ffd909,
+		0xdc440086,
+		0xef944459,
+		0xba83ccb3,
+		0xe0c3cdfb,
+		0xd1da4181,
 		990456497,
-		4187484609,
-		2783367035,
+		0xf997f1c1,
+		0xa5e6cf7b,
 		21106139,
-		3840405339,
+		0xe4e7ef5b,
 		631373633,
-		3783325702,
+		0xe180f806,
 		532942976,
 		396095098,
-		3548038825,
-		4267192484,
-		2564721535,
-		2011709262,
-		2039648873,
+		0xd37ac6a9,
+		0xfe5830a4,
+		0x98de8b7f,
+		0x77e83f4e,
+		0x79929269,
 		620404603,
-		3776170075,
-		2898526339,
-		3612357925,
-		4159332703,
-		1645490516,
-		223693667,
-		1567101217,
-		3362177881,
-		1029951347,
-		3470931136,
-		3570957959,
-		1550265121,
-		119497089,
+		0xe113c85b,
+		0xacc40083,
+		0xd7503525,
+		0xf7ea615f,
+		0x62143154,
+		0xd554b63,
+		0x5d681121,
+		0xc866c359,
+		0x3d63cf73,
+		0xcee234c0,
+		0xd4d87e87,
+		0x5c672b21,
+		0x71f6181,
 		972513919,
 		907948164,
-		3840628539,
-		1613718692,
-		3594177948,
+		0xe4eb573b,
+		0x602f64a4,
+		0xd63acd9c,
 		465323573,
-		2659255085,
+		0x9e81032d,
 		654439692,
-		2575596212,
-		2699288441,
-		3127702412,
+		0x99847ab4,
+		0xa0e3df79,
+		0xba6cf38c,
 		277098644,
 		624404830,
-		4100943870,
-		2717858591,
+		0xf46f6ffe,
+		0xa1ff3b1f,
 		546110314,
-		2403699828,
-		3655377447,
-		1321679412,
-		4236791657,
-		1045293279,
-		4010672264,
+		0x8f458c74,
+		0xd9e0a227,
+		0x4ec73a34,
+		0xfc884f69,
+		0x3e4de8df,
+		0xef0e0088,
 		895050893,
-		2319792268,
+		0x8a45388c,
 		494945126,
-		1914543101,
-		2777056443,
-		3894764339,
-		2219737618,
+		0x721d9bfd,
+		0xa58684bb,
+		0xe8256333,
+		0x844e8212,
 		311263384,
-		4275257268,
-		3458730721,
+		0xfed33fb4,
+		0xce280ae1,
 		669096869,
-		3584475730,
-		3835122877,
-		3319158237,
-		3949359204,
-		2005142349,
-		2713102337,
-		2228954793,
-		3769984788,
+		0xd5a6c252,
+		0xe49754bd,
+		0xc5d655dd,
+		0xeb667064,
+		0x77840b4d,
+		0xa1b6a801,
+		0x84db26a9,
+		0xe0b56714,
 		569394103,
-		3855636576,
-		1425027204,
-		108000370,
-		2736431443,
-		3671869269,
-		3043122623,
-		1750473702,
-		2211081108,
+		0xe5d05860,
+		0x54f03084,
+		0x66ff472,
+		0xa31aa153,
+		0xdadc4755,
+		0xb5625dbf,
+		0x68561be6,
+		0x83ca6b94,
 		762237499,
-		3972989403,
-		2798899386,
-		3061857628,
-		2943854345,
+		0xeccf01db,
+		0xa6d3d0ba,
+		0xb6803d5c,
+		0xaf77a709,
 		867476300,
 		964413654,
-		1591880597,
-		1594774276,
-		2179821409,
+		0x5ee22b95,
+		0x5f0e5304,
+		0x81ed6f61,
 		552026980,
-		3026064248,
-		3726140315,
-		2283577634,
-		3110545105,
-		2152310760,
+		0xb45e1378,
+		0xde18639b,
+		0x881ca122,
+		0xb96726d1,
+		0x8049a7e8,
 		582474363,
-		1582640421,
-		1383256631,
-		2043843868,
-		3322775884,
-		1217180674,
+		0x5e552d25,
+		0x5272d237,
+		0x79d2951c,
+		0xc60d894c,
+		0x488cb402,
 		463797851,
-		2763038571,
+		0xa4b09f6b,
 		480777679,
-		2718707717,
-		2289164131,
-		3118346187,
-		214354409,
-		200212307,
-		3810608407,
-		3025414197,
-		2674075964,
-		3997296425,
-		1847405948,
-		1342460550,
+		0xa20c3005,
+		0x8871df63,
+		0xb9de2fcb,
+		0xcc6c9e9,
+		0xbeeff53,
+		0xe3214517,
+		0xb4542835,
+		0x9f63293c,
+		0xee41e729,
+		0x6e1d2d7c,
+		0x50045286,
 		510035443,
-		4080271814,
+		0xf33401c6,
 		815934613,
 		833030224,
-		1620250387,
-		1945732119,
-		2703661145,
-		3966000196,
-		1388869545,
-		3456054182,
-		2687178561,
-		2092620194,
+		0x60930f13,
+		0x73f98417,
+		0xa1269859,
+		0xec645c44,
+		0x52c877a9,
+		0xcdff33a6,
+		0xa02b1741,
+		0x7cbad9a2,
 		562037615,
-		1356438536,
-		3409922145,
-		3261847397,
-		1688467115,
-		2150901366,
+		0x50d99c08,
+		0xcb3f4861,
+		0xc26bd765,
+		0x64a3f6ab,
+		0x80342676,
 		631725691,
-		3840332284,
+		0xe4e6d1fc,
 		549916902,
-		3455104640,
+		0xcdf0b680,
 		394546491,
 		837744717,
-		2114462948,
+		0x7e0824e4,
 		751520235,
-		2221554606,
-		2415360136,
-		3999097078,
-		2063029875,
+		0x846a3bae,
+		0x8ff77888,
+		0xee5d60f6,
+		0x7af75673,
 		803036379,
-		2702586305,
+		0xa11631c1,
 		821456707,
-		3019566164,
+		0xb3faec54,
 		360699898,
-		4018502092,
-		3511869016,
-		3677355358,
-		2402471449,
+		0xef8579cc,
+		0xd152de58,
+		0xdb2ffd5e,
+		0x8f32ce19,
 		812317050,
 		49299192,
-		2570164949,
-		3259169295,
-		2816732080,
-		3331213574,
-		3101303564,
-		2156015656,
-		3705598920,
-		3546263921,
-		143268808,
-		3200304480,
-		1638124008,
-		3165189453,
-		3341807610,
+		0x99319ad5,
+		0xc242fa0f,
+		0xa7e3ebb0,
+		0xc68e4906,
+		0xb8da230c,
+		0x80823028,
+		0xdcdef3c8,
+		0xd35fb171,
+		0x88a1bc8,
+		0xbec0c560,
+		0x61a3c9e8,
+		0xbca8f54d,
+		0xc72feffa,
 		578956953,
-		2193977524,
-		3638120073,
-		2333881532,
+		0x82c570b4,
+		0xd8d94e89,
+		0x8b1c34bc,
 		807278310,
 		658237817,
-		2969561766,
-		1641658566,
-		11683945,
-		3086995007,
-		148645947,
-		1138423386,
-		4158756760,
-		1981396783,
-		2401016740,
-		3699783584,
+		0xb0ffeaa6,
+		0x61d9b8c6,
+		0xb24869,
+		0xb7ffce3f,
+		0x8dc283b,
+		0x43daf65a,
+		0xf7e19798,
+		0x7619b72f,
+		0x8f1c9ba4,
+		0xdc8637a0,
 		380097457,
-		2680394679,
-		2803068651,
-		3334260286,
+		0x9fc393b7,
+		0xa7136eeb,
+		0xc6bcc63e,
 		441530178,
-		4016580796,
-		1375954390,
+		0xef6828bc,
+		0x520365d6,
 		761952171,
 		891809099,
-		2183123478,
-		157052462,
-		3683840763,
-		1592404427,
+		0x821fd216,
+		0x95c6e2e,
+		0xdb92f2fb,
+		0x5eea29cb,
 		341349109,
-		2438483839,
-		1417898363,
+		0x91584f7f,
+		0x5483697b,
 		644327628,
-		2233032776,
-		2353769706,
-		2201510100,
-		220455161,
-		1815641738,
-		182899273,
-		2995019788,
-		3627381533,
-		3702638151,
-		2890684138,
-		1052606899,
+		0x85196048,
+		0x8c4bacea,
+		0x833860d4,
+		0xd23e0f9,
+		0x6c387e8a,
+		0xae6d249,
+		0xb284600c,
+		0xd835731d,
+		0xdcb1c647,
+		0xac4c56ea,
+		0x3ebd81b3,
 		588164016,
-		1681439879,
-		4038439418,
-		2405343923,
-		4229449282,
-		167996282,
-		1336969661,
-		1688053129,
-		2739224926,
-		1543734051,
-		1046297529,
-		1138201970,
-		2121126012,
-		115334942,
-		1819067631,
-		1902159161,
-		1941945968,
-		2206692869,
-		1159982321
+		0x6438bc87,
+		0xf0b5b1fa,
+		0x8f5ea2b3,
+		0xfc184642,
+		0xa036b7a,
+		0x4fb089bd,
+		0x649da589,
+		0xa345415e,
+		0x5c038323,
+		0x3e5d3bb9,
+		0x43d79572,
+		0x7e6dd07c,
+		0x6dfdf1e,
+		0x6c6cc4ef,
+		0x7160a539,
+		0x73bfbe70,
+		0x83877605,
+		0x4523ecf1
 	];
 	sBox[2] = [
-		2381300288,
+		0x8defc240,
 		637164959,
-		3952098751,
-		3893414151,
-		1197506559,
+		0xeb903dbf,
+		0xe810c907,
+		0x47607fff,
 		916448331,
-		2350892612,
-		2932787856,
-		3199334847,
-		4009478890,
-		3905886544,
-		1373570990,
-		2450425862,
-		4037870920,
-		3778841987,
-		2456817877,
+		0x8c1fc644,
+		0xaececa90,
+		0xbeb1f9bf,
+		0xeefbcaea,
+		0xe8cf1950,
+		0x51df07ae,
+		0x920e8806,
+		0xf0ad0548,
+		0xe13c8d83,
+		0x927010d5,
 		286293407,
-		124026297,
-		3001279700,
-		1028597854,
-		3115296800,
-		4208886496,
-		2691114635,
-		2188540206,
-		1430237888,
-		1218109995,
-		3572471700,
+		0x7647db9,
+		0xb2e3e4d4,
+		0x3d4f285e,
+		0xb9afa820,
+		0xfade82e0,
+		0xa067268b,
+		0x8272792e,
+		0x553fb2c0,
+		0x489ae22b,
+		0xd4ef9794,
 		308166588,
 		570424558,
-		2187009021,
-		2455094765,
+		0x825b1bfd,
+		0x9255c5ed,
 		307733056,
-		1310360322,
-		3135275007,
-		1384269543,
-		2388071438,
+		0x4e1a8302,
+		0xbae07fff,
+		0x528246e7,
+		0x8e57140e,
 		863238079,
-		2359263624,
-		2801553128,
-		3380786597,
-		2831162807,
-		1470087780,
-		1728663345,
-		4072488799,
-		1090516929,
+		0x8c9f8188,
+		0xa6fc4ee8,
+		0xc982b5a5,
+		0xa8c01db7,
+		0x579fc264,
+		0x67094f31,
+		0xf2bd3f5f,
+		0x40fff7c1,
 		532123132,
-		2389430977,
-		1132193179,
-		2578464191,
-		3051079243,
-		1670234342,
-		1434557849,
-		2711078940,
-		1241591150,
-		3314043432,
-		3435360113,
-		3091448339,
-		1812415473,
-		2198440252,
-		267246943,
+		0x8e6bd2c1,
+		0x437be59b,
+		0x99b03dbf,
+		0xb5dbc64b,
+		0x638dc0e6,
+		0x55819d99,
+		0xa197c81c,
+		0x4a012d6e,
+		0xc5884a28,
+		0xccc36f71,
+		0xb843c213,
+		0x6c0743f1,
+		0x8309893c,
+		0xfeddd5f,
 		796911696,
-		3619716990,
+		0xd7c07f7e,
 		38830015,
-		1526438404,
-		2806502096,
+		0x5afb9a04,
+		0xa747d2d0,
 		374413614,
-		2943401790,
-		1489179520,
-		1603809326,
-		1920779204,
-		168801282,
-		260042626,
-		2358705581,
-		1563175598,
-		2397674057,
-		1356499128,
-		2217211040,
+		0xaf70bf3e,
+		0x58c31380,
+		0x5f98302e,
+		0x727cc3c4,
+		0xa0fb402,
+		0xf7fef82,
+		0x8c96fdad,
+		0x5d2c2aae,
+		0x8ee99a49,
+		0x50da88b8,
+		0x8427f4a0,
 		514611088,
-		2037363785,
-		2186468373,
-		4022173083,
-		2792511869,
-		2913485016,
-		1173701892,
-		4200428547,
-		3896427269,
-		1334932762,
-		2455136706,
+		0x796fb449,
+		0x8252dc15,
+		0xefbd7d9b,
+		0xa672597d,
+		0xada840d8,
+		0x45f54504,
+		0xfa5d7403,
+		0xe83ec305,
+		0x4f91751a,
+		0x925669c2,
 		602925377,
-		2835607854,
-		1613172210,
+		0xa903f12e,
+		0x60270df2,
 		41346230,
-		2499634548,
-		2457437618,
-		2188827595,
+		0x94fd6574,
+		0x927985b2,
+		0x8276dbcb,
 		41386358,
-		4172255629,
-		1313404830,
-		2405527007,
-		3801973774,
-		2217704835,
+		0xf8af918d,
+		0x4e48f79e,
+		0x8f616ddf,
+		0xe29d840e,
+		0x842f7d83,
 		873260488,
-		2528884354,
-		2478092616,
-		4012915883,
-		2555359016,
-		2006953883,
-		2463913485,
+		0x96bbb682,
+		0x93b4b148,
+		0xef303cab,
+		0x984faf28,
+		0x779faf9b,
+		0x92dc560d,
 		575479328,
-		2218240648,
-		2099895446,
+		0x8437aa88,
+		0x7d29dc96,
 		660001756,
-		2341502190,
-		3038761536,
-		3888151779,
-		3848713377,
-		3286851934,
-		1022894237,
-		1620365795,
-		3449594689,
-		1551255054,
-		15374395,
-		3570825345,
-		4249311020,
-		4151111129,
-		3181912732,
+		0x8b907cee,
+		0xb51fd240,
+		0xe7c07ce3,
+		0xe566b4a1,
+		0xc3e9615e,
+		0x3cf8209d,
+		0x6094d1e3,
+		0xcd9ca341,
+		0x5c76460e,
+		0xea983b,
+		0xd4d67881,
+		0xfd47572c,
+		0xf76cedd9,
+		0xbda8229c,
 		310226346,
-		1133119310,
+		0x438a074e,
 		530038928,
-		136043402,
-		2476768958,
-		3107506709,
-		2544909567,
-		1036173560,
-		2367337196,
-		1681395281,
-		1758231547,
-		3641649032,
+		0x81bdb8a,
+		0x93a07ebe,
+		0xb938ca15,
+		0x97b03cff,
+		0x3dc2c0f8,
+		0x8d1ab2ec,
+		0x64380e51,
+		0x68cc7bfb,
+		0xd90f2788,
 		306774401,
-		1575354324,
-		3716085866,
-		1990386196,
-		3114533736,
-		2455606671,
-		1262092282,
-		3124342505,
-		2768229131,
-		4210529083,
-		1833535011,
+		0x5de5ffd4,
+		0xdd7ef86a,
+		0x76a2e214,
+		0xb9a40368,
+		0x925d958f,
+		0x4b39fffa,
+		0xba39aee9,
+		0xa4ffd30b,
+		0xfaf7933b,
+		0x6d498623,
 		423410938,
 		660763973,
-		2187129978,
+		0x825cf47a,
 		1639812e3,
-		3508421329,
-		3467445492,
+		0xd11e42d1,
+		0xcead04f4,
 		310289298,
 		272797111,
-		2188552562,
-		2456863912,
+		0x8272a972,
+		0x9270c4a8,
 		310240523,
 		677093832,
-		1013118031,
+		0x3c62f44f,
 		901835429,
-		3892695601,
-		1116285435,
-		3036471170,
-		1337354835,
-		243122523,
+		0xe805d231,
+		0x428929fb,
+		0xb4fcdf82,
+		0x4fb66a53,
+		0xe7dc15b,
 		520626091,
 		277223598,
-		4244441197,
-		4194248841,
-		1766575121,
+		0xfcfd086d,
+		0xf9ff2889,
+		0x694bcc11,
 		594173102,
 		316590669,
 		742362309,
-		3536858622,
-		4176435350,
-		3838792410,
-		2501204839,
-		1229605004,
-		3115755532,
-		1552908988,
-		2312334149,
+		0xd2d02dfe,
+		0xf8ef5896,
+		0xe4cf52da,
+		0x95155b67,
+		0x494a488c,
+		0xb9b6a80c,
+		0x5c8f82bc,
+		0x89d36b45,
 		979407927,
-		3959474601,
-		1148277331,
-		176638793,
-		3614686272,
-		2083809052,
+		0xec00c9a9,
+		0x44715253,
+		0xa874b49,
+		0xd773bc40,
+		0x7c34671c,
 		40992502,
-		1340822838,
-		2731552767,
-		3535757508,
-		3560899520,
-		1354035053,
-		122129617,
+		0x4feb5536,
+		0xa2d02fff,
+		0xd2bf60c4,
+		0xd43f03c0,
+		0x50b4ef6d,
+		0x7478cd1,
 		7215240,
-		2732932949,
-		3118912700,
-		2718203926,
-		2539075635,
-		3609230695,
-		3725561661,
-		1928887091,
-		2882293555,
-		1988674909,
-		2063640240,
-		2491088897,
-		1459647954,
-		4189817080,
-		2302804382,
-		1113892351,
-		2237858528,
-		1927010603,
-		4002880361,
-		1856122846,
-		1594404395,
-		2944033133,
-		3855189863,
-		3474975698,
-		1643104450,
-		4054590833,
-		3431086530,
-		1730235576,
-		2984608721,
-		3084664418,
-		2131803598,
-		4178205752,
-		267404349,
-		1617849798,
-		1616132681,
-		1462223176,
+		0xa2e53f55,
+		0xb9e6d4bc,
+		0xa2048016,
+		0x97573833,
+		0xd7207d67,
+		0xde0f8f3d,
+		0x72f87b33,
+		0xabcc4f33,
+		0x7688c55d,
+		0x7b00a6b0,
+		0x947b0001,
+		0x570075d2,
+		0xf9bb88f8,
+		0x8942019e,
+		0x4264a5ff,
+		0x856302e0,
+		0x72dbd92b,
+		0xee971b69,
+		0x6ea22fde,
+		0x5f08ae2b,
+		0xaf7a616d,
+		0xe5c98767,
+		0xcf1febd2,
+		0x61efc8c2,
+		0xf1ac2571,
+		0xcc8239c2,
+		0x67214cb8,
+		0xb1e583d1,
+		0xb7dc3e62,
+		0x7f10bdce,
+		0xf90a5c38,
+		0xff0443d,
+		0x606e6dc6,
+		0x60543a49,
+		0x5727c148,
 		736725533,
-		2327058232,
+		0x8ab41738,
 		551665188,
-		2945899023,
-		1749386277,
-		2575514597,
-		1611482493,
+		0xaf96da0f,
+		0x68458425,
+		0x99833be5,
+		0x600d457d,
 		674206544,
-		2201269090,
-		3642560800,
+		0x8334b362,
+		0xd91d1120,
 		728599968,
-		1680547377,
-		2620414464,
-		1388111496,
+		0x642b1e31,
+		0x9c305a00,
+		0x52bce688,
 		453204106,
-		4156223445,
-		1094905244,
-		2754698257,
-		2201108165,
-		3757000246,
-		2704524545,
-		3922940700,
-		3996465027
+		0xf7baefd5,
+		0x4142ed9c,
+		0xa4315c11,
+		0x83323ec5,
+		0xdfef4636,
+		0xa133c501,
+		0xe9d3531c,
+		0xee353783
 	];
 	sBox[3] = [
-		2645754912,
+		0x9db30420,
 		532081118,
-		2814278639,
-		3530793624,
-		1246723035,
-		1689095255,
-		2236679235,
-		4194438865,
-		2116582143,
-		3859789411,
-		157234593,
-		2045505824,
-		4245003587,
-		1687664561,
-		4083425123,
+		0xa7be7bef,
+		0xd273a298,
+		0x4a4f7bdb,
+		0x64ad8c57,
+		0x85510443,
+		0xfa020ed1,
+		0x7e287aff,
+		0xe60fb663,
+		0x95f35a1,
+		0x79ebf120,
+		0xfd059d43,
+		0x6497b7b1,
+		0xf3641f63,
 		605965023,
 		672431967,
-		1336064205,
-		3376611392,
-		214114848,
-		4258466608,
-		3232053071,
+		0x4fa2b8cd,
+		0xc9430040,
+		0xcc32220,
+		0xfdd30b30,
+		0xc0a5374f,
 		489488601,
 		605322005,
-		3998028058,
-		264917351,
-		1912574028,
+		0xee4d111a,
+		0xfca5167,
+		0x71ff904c,
 		756637694,
 		436560991,
-		202637054,
-		135989450,
+		0xc13fefe,
+		0x81b08ca,
 		85393697,
-		2152923392,
-		3896401662,
-		2895836408,
-		2145855233,
-		3535335007,
-		115294817,
-		3147733898,
-		1922296357,
-		3464822751,
-		4117858305,
-		1037454084,
-		2725193275,
-		2127856640,
-		1417604070,
-		1148013728,
-		1827919605,
+		0x80530100,
+		0xe83e5efe,
+		0xac9af4f8,
+		0x7fe72701,
+		0xd2b8ee5f,
+		0x6df4261,
+		0xbb9e9b8a,
+		0x7293ea25,
+		0xce84ffdf,
+		0xf5718801,
+		0x3dd64b04,
+		0xa26f263b,
+		0x7ed48400,
+		0x547eebe6,
+		0x446d4ca0,
+		0x6cf3d6f5,
 		642362335,
-		2929772533,
+		0xaea0c7f5,
 		909348033,
-		1346338451,
-		3547799649,
+		0x503f7e93,
+		0xd3772061,
 		297154785,
-		1917849091,
-		4161712827,
-		2883604526,
-		3968694238,
-		1469521537,
-		3780077382,
-		3375584256,
-		1763717519,
-		136166297,
-		4290970789,
-		1295325189,
-		2134727907,
-		2798151366,
-		1566297257,
-		3672928234,
-		2677174161,
-		2672173615,
+		0x72500e03,
+		0xf80eb2bb,
+		0xabe0502e,
+		0xec8d77de,
+		0x57971e81,
+		0xe14f6746,
+		0xc9335400,
+		0x6920318f,
+		0x81dbb99,
+		0xffc304a5,
+		0x4d351805,
+		0x7f3d5ce3,
+		0xa6c866c6,
+		0x5d5bcca9,
+		0xdaec6fea,
+		0x9f926f91,
+		0x9f46222f,
 		965822077,
-		2780786062,
+		0xa5bf6d8e,
 		289653839,
-		1133871874,
-		3491843819,
+		0x43958302,
+		0xd0214eeb,
 		35685304,
-		1068898316,
+		0x3fb6180c,
 		418943774,
 		672553190,
 		642281022,
-		2346158704,
-		1954014401,
-		3037126780,
-		4079815205,
-		2030668546,
-		3840588673,
+		0x8bd78a70,
+		0x7477e4c1,
+		0xb506e07c,
+		0xf32d0a25,
+		0x79098b02,
+		0xe4eabb81,
 		672283427,
-		1776201016,
+		0x69dead38,
 		359975446,
-		3750173538,
+		0xdf871b62,
 		555499703,
-		2769985273,
+		0xa51a9ef9,
 		1324923,
 		69110472,
-		152125443,
-		3176785106,
-		3822147285,
-		1340634837,
+		0x9114003,
+		0xbd59e4d2,
+		0xe3d156d5,
+		0x4fe876d5,
 		798073664,
-		1434183902,
-		15393959,
-		216384236,
-		1303690150,
-		3881221631,
-		3711134124,
-		3960975413,
-		106373927,
-		2578434224,
-		1455997841,
-		1801814300,
-		1578393881,
-		1854262133,
-		3188178946,
-		3258078583,
-		2302670060,
-		1539295533,
-		3505142565,
-		3078625975,
-		2372746020,
+		0x557be8de,
+		0xeae4a7,
+		0xce5c2ec,
+		0x4db4bba6,
+		0xe756bdff,
+		0xdd3369ac,
+		0xec17b035,
+		0x6572327,
+		0x99afc8b0,
+		0x56c8c391,
+		0x6b65811c,
+		0x5e146119,
+		0x6e85cb75,
+		0xbe07c002,
+		0xc2325577,
+		0x893ff4ec,
+		0x5bbfc92d,
+		0xd0ec3b25,
+		0xb7801ab7,
+		0x8d6d3b24,
 		549938159,
-		3278284284,
-		2620926080,
-		181285381,
-		2865321098,
-		3970029511,
+		0xc366a5fc,
+		0x9c382880,
+		0xace3205,
+		0xaac9548a,
+		0xeca1d7c7,
 		68876850,
 		488006234,
-		1728155692,
-		2608167508,
+		0x6701902c,
+		0x9b757a54,
 		836007927,
-		2435231793,
+		0x9126b031,
 		919367643,
-		3339422534,
-		3655756360,
-		1457871481,
+		0xc70b8b46,
+		0xd9e66a48,
+		0x56e55a79,
 		40520939,
-		1380155135,
+		0x52437eff,
 		797931188,
-		234455205,
-		2255801827,
-		3990488299,
+		0xdf980a5,
+		0x8674cde3,
+		0xedda04eb,
 		397000196,
 		739833055,
-		3077865373,
-		2871719860,
-		4022553888,
+		0xb7747f9d,
+		0xab2af7b4,
+		0xefc34d20,
 		772369276,
 		390177364,
-		3853951029,
+		0xe5b6a035,
 		557662966,
 		740064294,
-		1640166671,
-		1699928825,
-		3535942136,
+		0x61c2f50f,
+		0x6552daf9,
+		0xd2c231f8,
 		622006121,
-		3625353122,
+		0xd8167fa2,
 		68743880,
 		1742502,
-		219489963,
-		1664179233,
-		1577743084,
-		1236991741,
+		0xd1526ab,
+		0x63315c21,
+		0x5e0a72ec,
+		0x49bafefd,
 		410585305,
-		2366487942,
+		0x8d0dbd86,
 		823226535,
-		1050371084,
-		3426619607,
-		3586839478,
-		212779912,
-		4147118561,
-		1819446015,
-		1911218849,
+		0x3e9b640c,
+		0xcc3e10d7,
+		0xd5cad3b6,
+		0xcaec388,
+		0xf73001e1,
+		0x6c728aff,
+		0x71eae2a1,
 		530248558,
-		3486241071,
-		3252585495,
-		2886188651,
-		3410272728,
-		2342195030,
+		0xcfcbd12f,
+		0xc1de8417,
+		0xac07be6b,
+		0xcb44a1d8,
+		0x8b9b0f56,
 		20547779,
-		2982490058,
-		3032363469,
-		3631753222,
+		0xb1c52fca,
+		0xb4be31cd,
+		0xd8782806,
 		312714466,
-		1870521650,
-		1493008054,
-		3491686656,
+		0x6f7de532,
+		0x58fd7eb6,
+		0xd01ee900,
 		615382978,
-		4103671749,
-		2534517445,
+		0xf4990fc5,
+		0x9711aac5,
 		1932181,
-		2196105170,
+		0x82e5e7d2,
 		278426614,
 		6369430,
-		3274544417,
-		2913018367,
+		0xc32d9521,
+		0xada121ff,
 		697336853,
-		2143000447,
-		2946413531,
+		0x7fbb977f,
+		0xaf9eb3db,
 		701099306,
-		1558357093,
-		2805003052,
-		3500818408,
-		2321334417,
-		3567135975,
-		216290473,
-		3591032198,
+		0x5ce2a465,
+		0xa730f32c,
+		0xd0aa3fe8,
+		0x8a5cc091,
+		0xd49e2ce7,
+		0xce454a9,
+		0xd60acd86,
 		23009561,
-		1996984579,
-		3735042806,
-		2024298078,
-		3739440863,
+		0x77079103,
+		0xdea03af6,
+		0x78a8565e,
+		0xdee356df,
 		569400510,
-		2339758983,
-		3016033873,
-		3097871343,
-		3639523026,
-		3844324983,
-		3256173865,
+		0x8b75e387,
+		0xb3c50651,
+		0xb8a5c3ef,
+		0xd8eeb6d2,
+		0xe523be77,
+		0xc2154529,
 		795471839,
-		2951117563,
-		4101031090,
-		4091603803,
-		3603732598,
+		0xafe67afb,
+		0xf470c4b2,
+		0xf3e0eb5b,
+		0xd6cc9876,
 		971261452,
 		534414648,
 		428311343,
-		3389027175,
-		2844869880,
+		0xca007367,
+		0xa99144f8,
 		694888862,
-		1227866773,
-		2456207019,
-		3043454569,
-		2614353370,
-		3749578031,
-		3676663836,
+		0x492fc295,
+		0x9266beab,
+		0xb5676e69,
+		0x9bd3ddda,
+		0xdf7e052f,
+		0xdb25701c,
 		459166190,
-		4132644070,
-		1794958188,
+		0xf65324e6,
+		0x6afce36c,
 		51825668,
-		2252611902,
-		3084671440,
-		2036672799,
-		3436641603,
-		1099053433,
-		2469121526,
-		3059204941,
-		1323291266,
-		2061838604,
-		1018778475,
-		2233344254,
-		2553501054,
+		0x8644213e,
+		0xb7dc59d0,
+		0x7965291f,
+		0xccd6fd43,
+		0x41823979,
+		0x932bcdf6,
+		0xb657c34d,
+		0x4edfd282,
+		0x7ae5290c,
+		0x3cb9536b,
+		0x851e20fe,
+		0x9833557e,
 		334295216,
-		3556750194,
-		1065731521,
-		183467730
+		0xd3ffb372,
+		0x3f85c5c1,
+		0xaef7ed2
 	];
 	sBox[4] = [
-		2127105028,
+		0x7ec90c04,
 		745436345,
-		2601412319,
-		2788391185,
-		3093987327,
+		0x9b0e66df,
+		0xa6337911,
+		0xb86a7fff,
 		500390133,
-		1155374404,
+		0x44dd9d44,
 		389092991,
-		150729210,
-		3891597772,
-		3523549952,
-		1935325696,
+		0x8fbf1fa,
+		0xe7f511cc,
+		0xd2051b00,
+		0x735aba00,
 		716645080,
 		946045387,
-		2901812282,
-		1774124410,
-		3869435775,
-		4039581901,
-		3293136918,
-		3438657920,
+		0xacf6243a,
+		0x69befd7a,
+		0xe6a2e77f,
+		0xf0c720cd,
+		0xc4494816,
+		0xccf5c180,
 		948246080,
 		363898952,
-		3867875531,
-		1286266623,
-		1598556673,
+		0xe68b18cb,
+		0x4caadeff,
+		0x5f480a01,
 		68334250,
 		630723836,
-		1104211938,
-		1312863373,
+		0x41d0efe2,
+		0x4e40b48d,
 		613332731,
-		2377784574,
-		1101634306,
+		0x8dba1cfe,
+		0x41a99b02,
 		441780740,
-		3129959883,
-		1917973735,
-		2510624549,
-		3238456535,
-		2544211978,
-		3308894634,
-		1299840618,
-		4076074851,
-		1756332096,
-		3977027158,
+		0xba8f65cb,
+		0x7251f4e7,
+		0x95a51725,
+		0xc106ecd7,
+		0x97a5980a,
+		0xc539b9aa,
+		0x4d79fe6a,
+		0xf2f3f763,
+		0x68af8040,
+		0xed0c9e56,
 		297047435,
-		3790297736,
-		2265573040,
-		3621810518,
-		1311375015,
-		1667687725,
+		0xe1eb5a88,
+		0x8709e6b0,
+		0xd7e07156,
+		0x4e29fea7,
+		0x6366e52d,
 		47300608,
-		3299642885,
-		2474112369,
-		201668394,
-		1468347890,
+		0xc4ac8e05,
+		0x9377f571,
+		0xc05372a,
+		0x578535f2,
 		576830978,
-		3594690761,
-		3742605952,
-		1958042578,
-		1747032512,
-		3558991340,
-		1408974056,
-		3366841779,
+		0xd642a0c9,
+		0xdf13a280,
+		0x74b55bd2,
+		0x682199c0,
+		0xd421e5ec,
+		0x53fb3ce8,
+		0xc8adedb3,
 		682131401,
-		1033214337,
-		1545599232,
-		4265137049,
-		206503691,
-		103024618,
-		2855227313,
-		1337551222,
-		2428998917,
-		2963842932,
-		4015366655,
-		3852247746,
-		2796956967,
-		3865723491,
-		3747938335,
-		247794022,
-		3755824572,
+		0x3d959981,
+		0x5c1ff900,
+		0xfe38d399,
+		0xc4eff0b,
+		0x62407ea,
+		0xaa2f4fb1,
+		0x4fb96976,
+		0x90c79505,
+		0xb0a8a774,
+		0xef55a1ff,
+		0xe59ca2c2,
+		0xa6b62d27,
+		0xe66a4263,
+		0xdf65001f,
+		0xec50966,
+		0xdfdd55bc,
 		702416469,
-		2434691994,
+		0x911e739a,
 		397379957,
 		851939612,
-		2314769512,
-		218229120,
-		1380406772,
+		0x89f89468,
+		0xd01e980,
+		0x524755f4,
 		62274761,
-		214451378,
-		3170103466,
-		2276210409,
-		3845813286,
+		0xcc844b2,
+		0xbcf3f0aa,
+		0x87ac36e9,
+		0xe53a7426,
 		28563499,
 		446592073,
-		1693330814,
-		3453727194,
+		0x64ee2d7e,
+		0xcddbb1da,
 		29968656,
-		3093872512,
-		220656637,
-		2470637031,
+		0xb868bf80,
+		0xd26f3fd,
+		0x9342ede7,
 		77972100,
-		1667708854,
-		1358280214,
-		4064765667,
-		2395616961,
+		0x636737b6,
+		0x50f5b616,
+		0xf24766e3,
+		0x8eca36c1,
 		325977563,
-		4277240721,
-		4220025399,
-		3605526484,
-		3355147721,
+		0xfef18391,
+		0xfb887a37,
+		0xd6e7f7d4,
+		0xc7fb7dc9,
 		811859167,
-		3069544926,
-		3962126810,
+		0xb6f589de,
+		0xec2941da,
 		652502677,
-		3075892249,
-		4132761541,
-		3498924215,
-		1217549313,
-		3250244479,
-		3858715919,
-		3053989961,
-		1538642152,
-		2279026266,
-		2875879137,
+		0xb7566419,
+		0xf654efc5,
+		0xd08d58b7,
+		0x48925401,
+		0xc1bacb7f,
+		0xe5ff550f,
+		0xb6083049,
+		0x5bb5d0e8,
+		0x87d72e5a,
+		0xab6a6ee1,
 		574252750,
-		3324769229,
-		2651358713,
-		1758150215,
-		141295887,
-		2719868960,
-		3515574750,
-		4093007735,
-		4194485238,
-		1082055363,
-		3417560400,
+		0xc62bf3cd,
+		0x9e0885f9,
+		0x68cb3e47,
+		0x86c010f,
+		0xa21de820,
+		0xd18b69de,
+		0xf3f65777,
+		0xfa02c3f6,
+		0x407edac3,
+		0xcbb3d550,
 		395511885,
-		2966884026,
-		179534037,
-		3646028556,
-		3738688086,
-		1092926436,
-		2496269142,
-		257381841,
-		3772900718,
-		1636087230,
-		1477059743,
-		2499234752,
-		3811018894,
-		2675660129,
-		3285975680,
+		0xb0d70eba,
+		0xab378d5,
+		0xd951fb0c,
+		0xded7da56,
+		0x4124bbe4,
+		0x94ca0b56,
+		0xf5755d1,
+		0xe0e1e56e,
+		0x6184b5be,
+		0x580a249f,
+		0x94f74bc0,
+		0xe327888e,
+		0x9f7b5561,
+		0xc3dc0280,
 		90732309,
-		1684827095,
-		1150307763,
-		1723134115,
-		3237045386,
-		1769919919,
-		1240018934,
+		0x646c6bd7,
+		0x44904db3,
+		0x66b4f0a3,
+		0xc0f1648a,
+		0x697ed5af,
+		0x49e92ff6,
 		815675215,
 		750138730,
-		2239792499,
-		1234303040,
-		1995484674,
-		138143821,
+		0x85808573,
+		0x4991f840,
+		0x76f0ae02,
+		0x83be84d,
 		675421338,
-		1145607174,
-		1936608440,
-		3238603024,
-		2345230278,
-		2105974004,
+		0x44489406,
+		0x736e4cb8,
+		0xc1092910,
+		0x8bc95fc6,
+		0x7d869cf4,
 		323969391,
 		779555213,
-		3004902369,
-		2861610098,
-		1017501463,
-		2098600890,
-		2628620304,
-		2940611490,
-		2682542546,
-		1171473753,
-		3656571411,
-		3687208071,
-		4091869518,
+		0xb31b2be1,
+		0xaa90b472,
+		0x3ca5d717,
+		0x7d161bba,
+		0x9cad9010,
+		0xaf462ba2,
+		0x9fe459d2,
+		0x45d34559,
+		0xd9f2da13,
+		0xdbc65487,
+		0xf3e4f94e,
 		393037935,
-		159126506,
-		1662887367,
-		1147106178,
+		0x97c13ea,
+		0x631da5c7,
+		0x445f7382,
 		391545844,
-		3452332695,
-		1891500680,
-		3016609650,
-		1851642611,
+		0xcdc66a97,
+		0x70be0288,
+		0xb3cdcf72,
+		0x6e5dd2f3,
 		546529401,
-		1167818917,
-		3194020571,
-		2848076033,
-		3953471836,
+		0x459b80a5,
+		0xbe60e2db,
+		0xa9c23101,
+		0xeba5315c,
 		575554290,
 		475796850,
-		4134673196,
+		0xf6721b2c,
 		450035699,
-		2351251534,
+		0x8c25404e,
 		844027695,
-		1080539133,
+		0x4067b7fd,
 		86184846,
-		1554234488,
-		3692025454,
-		1972511363,
-		2018339607,
-		1491841390,
-		1141460869,
-		1061690759,
-		4244549243,
-		2008416118,
-		2351104703,
-		2868147542,
-		1598468138,
+		0x5ca3bc78,
+		0xdc0fd66e,
+		0x75922283,
+		0x784d6b17,
+		0x58ebb16e,
+		0x44094f85,
+		0x3f481d87,
+		0xfcfeae7b,
+		0x77b5ff76,
+		0x8c2302bf,
+		0xaaf47556,
+		0x5f46b02a,
 		722020353,
-		1027143159,
-		212344630,
-		1387219594,
-		1725294528,
-		3745187956,
-		2500153616,
+		0x3d38f5f7,
+		0xca81f36,
+		0x52af4a8a,
+		0x66d5e7c0,
+		0xdf3b0874,
+		0x95055110,
 		458938280,
-		4129215917,
-		1828119673,
+		0xf61ed5ad,
+		0x6cf6e479,
 		544571780,
-		3503225445,
-		2297937496,
-		1241802790,
-		267843827,
-		2694610800,
-		1397140384,
-		1558801448,
-		3782667683,
-		1806446719,
+		0xd0cefa65,
+		0x88f7be58,
+		0x4a046826,
+		0xff6f8f3,
+		0xa09c7f70,
+		0x5346aba0,
+		0x5ce96c28,
+		0xe176eda3,
+		0x6bac307f,
 		929573330,
-		2234912681,
+		0x85360fa9,
 		400817706,
 		616011623,
-		4121520928,
-		3603768725,
-		1761550015,
-		1968522284,
-		4053731006,
-		4192232858,
-		4005120285,
+		0xf5a96b20,
+		0xd6cd2595,
+		0x68ff1ebf,
+		0x7555442c,
+		0xf19f06be,
+		0xf9e0659a,
+		0xeeb9491d,
 		872482584,
-		3140537016,
-		3894607381,
-		2287405443,
-		1963876937,
-		3663887957,
+		0xbb30cab8,
+		0xe822fe15,
+		0x88570983,
+		0x750e6249,
+		0xda627e55,
 		1584857e3,
-		2975024454,
-		1833426440,
-		4025083860
+		0xb1534546,
+		0x6d47de08,
+		0xefe9e7d4
 	];
 	sBox[5] = [
-		4143615901,
+		0xf6fa8f9d,
 		749497569,
-		1285769319,
-		3795025788,
-		2514159847,
+		0x4ca34867,
+		0xe2337f7c,
+		0x95db08e7,
 		23610292,
-		3974978748,
+		0xeced5cbc,
 		844452780,
-		3214870880,
-		3751928557,
-		2213566365,
-		1676510905,
+		0xbf9f0960,
+		0xdfa1e2ed,
+		0x83f0579d,
+		0x63ed86b9,
 		448177848,
-		3730751033,
-		4086298418,
-		2307502392,
+		0xde5ebe39,
+		0xf38ff732,
+		0x8989b138,
 		871450977,
-		3222878141,
-		4110862042,
-		3831651966,
-		2735270553,
-		1310974780,
-		2043402188,
-		1218528103,
-		2736035353,
-		4274605013,
-		2702448458,
-		3936360550,
-		2693061421,
-		162023535,
-		2827510090,
+		0xc01937bd,
+		0xf506c6da,
+		0xe4625e7e,
+		0xa308ea99,
+		0x4e23e33c,
+		0x79cbd7cc,
+		0x48a14367,
+		0xa3149619,
+		0xfec94bd5,
+		0xa114174a,
+		0xeaa01866,
+		0xa084db2d,
+		0x9a8486f,
+		0xa888614a,
 		687910808,
 		23484817,
-		3784910947,
-		3371371616,
+		0xe1992863,
+		0xc8f30c60,
 		779677500,
-		3503626546,
-		3473927188,
-		4157212626,
-		3500679282,
-		4248902014,
-		2466621104,
-		3899384794,
-		1958663117,
+		0xd0d51932,
+		0xcf0fec14,
+		0xf7ca07d2,
+		0xd0a82072,
+		0xfd41197e,
+		0x9305a6b0,
+		0xe86be3da,
+		0x74bed3cd,
 		925738300,
-		1283408968,
-		3669349440,
-		1840910019,
-		137959847,
-		2679828185,
-		1239142320,
-		1315376211,
-		1547541505,
-		1690155329,
+		0x4c7f4448,
+		0xdab5d440,
+		0x6dba0ec3,
+		0x83919a7,
+		0x9fbaeed9,
+		0x49dbcfb0,
+		0x4e670c53,
+		0x5c3d9c01,
+		0x64bdb941,
 		739140458,
-		3128809933,
-		3933172616,
-		3876308834,
+		0xba7dd9cd,
+		0xea6f7388,
+		0xe70bc762,
 		905091803,
-		1548541325,
-		4040461708,
-		3095483362,
-		144808038,
+		0x5c4cdd8d,
+		0xf0d48d8c,
+		0xb88153e2,
+		0x8a19866,
 		451078856,
 		676114313,
-		2861728291,
-		2469707347,
+		0xaa928223,
+		0x9334be53,
 		993665471,
 		373509091,
-		2599041286,
-		4025009006,
-		4170239449,
-		2149739950,
-		3275793571,
-		3749616649,
-		2794760199,
-		1534877388,
+		0x9aea3906,
+		0xefe8c36e,
+		0xf890cdd9,
+		0x80226dae,
+		0xc340a4a3,
+		0xdf7e9c09,
+		0xa694a807,
+		0x5b7c5ecc,
 		572371878,
-		2590613551,
-		1753320020,
-		3467782511,
-		1405125690,
-		4270405205,
+		0x9a69a02f,
+		0x68818a54,
+		0xceb2296f,
+		0x53c0843a,
+		0xfe893655,
 		633333386,
-		3026356924,
-		3475123903,
+		0xb4628abc,
+		0xcf222ebf,
 		632057672,
-		2846462855,
-		1404951397,
-		3882875879,
-		3915906424,
-		195638627,
-		2385783745,
-		3902872553,
-		1233155085,
-		3355999740,
-		2380578713,
-		2702246304,
-		2144565621,
-		3663341248,
-		3894384975,
-		2502479241,
-		4248018925,
-		3094885567,
-		1594115437,
+		0xa9a99387,
+		0x53bddb65,
+		0xe76ffbe7,
+		0xe967fd78,
+		0xba93563,
+		0x8e342bc1,
+		0xe8a11be9,
+		0x4980740d,
+		0xc8087dfc,
+		0x8de4bf99,
+		0xa11101a0,
+		0x7fd37975,
+		0xda5a26c0,
+		0xe81f994f,
+		0x9528cd89,
+		0xfd339fed,
+		0xb87834bf,
+		0x5f04456d,
 		572884632,
-		3385116731,
+		0xc9c4c83b,
 		767645374,
-		1331858858,
-		1475698373,
-		3793881790,
-		3532746431,
-		1321687957,
+		0x4f628daa,
+		0x57f55ec5,
+		0xe2220abe,
+		0xd2916ebf,
+		0x4ec75b95,
 		619889600,
-		1121017241,
-		3440213920,
-		2070816767,
-		2833025776,
-		1933951238,
-		4095615791,
+		0x42d15d99,
+		0xcd0d7fa0,
+		0x7b6e27ff,
+		0xa8dc8af0,
+		0x7345c106,
+		0xf41e232f,
 		890643334,
-		3874130214,
+		0xe6ea8926,
 		859025556,
 		360630002,
 		925594799,
-		1764062180,
-		3920222280,
-		4078305929,
+		0x692573e4,
+		0xe9a9d848,
+		0xf3160289,
 		979562269,
-		2810700344,
-		4087740022,
-		1949714515,
+		0xa787e238,
+		0xf3a5f676,
+		0x74364853,
 		546639971,
-		1165388173,
-		3069891591,
-		1495988560,
+		0x4576698d,
+		0xb6fad407,
+		0x592af950,
 		922170659,
-		1291546247,
-		2107952832,
-		1813327274,
-		3406010024,
-		3306028637,
-		4241950635,
-		153207855,
-		2313154747,
-		1608695416,
-		1150242611,
-		1967526857,
+		0x4cfb6e87,
+		0x7da4cec0,
+		0x6c152daa,
+		0xcb0396a8,
+		0xc50dfe5d,
+		0xfcd707ab,
+		0x921c42f,
+		0x89dff0bb,
+		0x5fe2be78,
+		0x448f4f33,
+		0x754613c9,
 		721801357,
-		1220138373,
-		3691287617,
-		3356069787,
-		2112743302,
-		3281662835,
-		1111556101,
-		1778980689,
-		250857638,
-		2298507990,
+		0x48b9d585,
+		0xdc049441,
+		0xc8098f9b,
+		0x7dede786,
+		0xc39a3373,
+		0x42410005,
+		0x6a091751,
+		0xef3c8a6,
+		0x890072d6,
 		673216130,
-		2846488510,
-		3207751581,
-		3562756981,
-		3008625920,
-		3417367384,
-		2198807050,
+		0xa9a9f7be,
+		0xbf32679d,
+		0xd45b5b75,
+		0xb353fd00,
+		0xcbb0e358,
+		0x830f220a,
 		529510932,
-		3547516680,
-		3426503187,
-		2364944742,
-		102533054,
-		2294910856,
-		1617093527,
-		1204784762,
-		3066581635,
-		1019391227,
-		1069574518,
-		1317995090,
-		1691889997,
-		3661132003,
+		0xd372cf08,
+		0xcc3c4a13,
+		0x8cf63166,
+		0x61c87be,
+		0x88c98f88,
+		0x6062e397,
+		0x47cf8e7a,
+		0xb6c85283,
+		0x3cc2acfb,
+		0x3fc06976,
+		0x4e8f0252,
+		0x64d8314d,
+		0xda3870e3,
 		510022745,
-		3238594800,
-		1362108837,
-		1817929911,
-		2184153760,
+		0xc10908f0,
+		0x513021a5,
+		0x6c5b68b7,
+		0x822f8aa0,
 		805817662,
-		1953603311,
-		3699844737,
-		120799444,
-		2118332377,
-		207536705,
-		2282301548,
-		4120041617,
-		145305846,
-		2508124933,
-		3086745533,
-		3261524335,
-		1877257368,
-		2977164480,
-		3160454186,
-		2503252186,
-		4221677074,
+		0x74719eef,
+		0xdc872681,
+		0x73340d4,
+		0x7e432fd9,
+		0xc5ec241,
+		0x8809286c,
+		0xf592d891,
+		0x8a930f6,
+		0x957ef305,
+		0xb7fbffbd,
+		0xc266e96f,
+		0x6fe4ac98,
+		0xb173ecc0,
+		0xbc60b42a,
+		0x953498da,
+		0xfba1ae12,
 		759945014,
-		254147243,
-		2767453419,
-		3801518371,
+		0xf25faab,
+		0xa4f3fceb,
+		0xe2969123,
 		629083197,
-		2471014217,
+		0x9348af49,
 		907280572,
-		3900796746,
+		0xe8816f4a,
 		940896768,
-		2751021123,
-		2625262786,
-		3161476951,
-		3661752313,
-		3260732218,
-		1425318020,
-		2977912069,
-		1496677566,
-		3988592072,
-		2140652971,
-		3126511541,
-		3069632175,
+		0xa3f94043,
+		0x9c7a54c2,
+		0xbc704f57,
+		0xda41e7f9,
+		0xc25ad33a,
+		0x54f4a084,
+		0xb17f5505,
+		0x59357cbe,
+		0xedbd15c8,
+		0x7f97c5ab,
+		0xba5ac7b5,
+		0xb6f6deaf,
 		977771578,
-		1392695845,
-		1698528874,
-		1411812681,
-		1369733098,
-		1343739227,
-		3620887944,
-		1142123638,
+		0x5302da25,
+		0x653d7e6a,
+		0x54268d49,
+		0x51a477ea,
+		0x5017d55b,
+		0xd7d25d88,
+		0x44136c76,
 		67414216,
-		3102056737,
-		3088749194,
-		1626167401,
-		2546293654,
-		3941374235,
+		0xb8e5a121,
+		0xb81a928a,
+		0x60ed5869,
+		0x97c55b96,
+		0xeaec991b,
 		697522451,
 		33404913,
-		143560186,
-		2595682037,
+		0x88e8dfa,
+		0x9ab6f6f5,
 		994885535,
-		1247667115,
-		3859094837,
-		2699155541,
-		3547024625,
-		4114935275,
-		2968073508,
-		3199963069,
-		2732024527,
-		1237921620,
+		0x4a5de3ab,
+		0xe6051d35,
+		0xa0e1d855,
+		0xd36b4cf1,
+		0xf544edeb,
+		0xb0e93524,
+		0xbebb8fbd,
+		0xa2d762cf,
+		0x49c92f54,
 		951448369,
-		1898488916,
-		1211705605,
-		2790989240,
-		2233243581,
-		3598044975
+		0x7128a454,
+		0x48392905,
+		0xa65b1db8,
+		0x851c97bd,
+		0xd675cf2f
 	];
 	sBox[6] = [
-		2246066201,
+		0x85e04019,
 		858518887,
-		1714274303,
-		3485882003,
+		0x662dbfff,
+		0xcfc65693,
 		713916271,
-		2879113490,
-		3730835617,
+		0xab9bc912,
+		0xde6008a1,
 		539548191,
 		36158695,
-		1298409750,
+		0x4d642916,
 		419087104,
-		1358007170,
+		0x50f18b82,
 		749914897,
-		2989680476,
-		1261868530,
-		2995193822,
-		2690628854,
-		3443622377,
-		3780124940,
-		3796824509,
-		2976433025,
-		4259637129,
+		0xb232e75c,
+		0x4b3695f2,
+		0xb28707de,
+		0xa05fbcf6,
+		0xcd4181e9,
+		0xe150210c,
+		0xe24ef1bd,
+		0xb168c381,
+		0xfde4e789,
 		1551479e3,
 		512490819,
-		1296650241,
+		0x4d495001,
 		951993153,
-		2436689437,
-		2460458047,
-		144139966,
-		3136204276,
+		0x913cee1d,
+		0x92a79c3f,
+		0x89766be,
+		0xbaeeadf4,
 		310820559,
-		3068840729,
+		0xb6eacb19,
 		643875328,
-		1969602020,
-		1680088954,
-		2185813161,
-		3283332454,
+		0x7565bde4,
+		0x64241f7a,
+		0x8248dca9,
+		0xc3b3ad66,
 		672358534,
-		198762408,
+		0xbd8dfa8,
 		896343282,
 		276269502,
-		3014846926,
+		0xb3b2e9ce,
 		84060815,
-		197145886,
+		0xbc0351e,
 		376173866,
-		3943890818,
-		3813173521,
-		3545068822,
-		1316698879,
-		1598252827,
-		2633424951,
-		1233235075,
+		0xeb12ff82,
+		0xe3486911,
+		0xd34d7516,
+		0x4e7b3aff,
+		0x5f43671b,
+		0x9cf6e037,
+		0x4981ac83,
 		859989710,
-		2358460855,
-		3503838400,
-		3409603720,
-		1203513385,
-		1193654839,
-		2792018475,
-		2060853022,
-		207403770,
-		1144516871,
-		3068631394,
-		1121114134,
-		177607304,
-		3785736302,
+		0x8c9341b7,
+		0xd0d854c0,
+		0xcb3a6c88,
+		0x47bc2829,
+		0x4725ba37,
+		0xa66ad22b,
+		0x7ad61f1e,
+		0xc5cbafa,
+		0x4437f107,
+		0xb6e79962,
+		0x42d2d816,
+		0xa961288,
+		0xe1a5c06e,
 		326409831,
-		1929119770,
-		2983279095,
-		4183308101,
-		3474579288,
-		3200513878,
-		3228482096,
-		119610148,
-		1170376745,
-		3378393471,
-		3163473169,
+		0x72fc081a,
+		0xb1d139f7,
+		0xf9583745,
+		0xcf19df58,
+		0xbec3f756,
+		0xc06eba30,
+		0x7211b24,
+		0x45c28829,
+		0xc95e317f,
+		0xbc8ec511,
 		951863017,
-		3337026068,
-		3135789130,
-		2907618374,
-		1183797387,
-		2015970143,
-		4045674555,
-		2182986399,
-		2952138740,
-		3928772205,
+		0xc6e6fa14,
+		0xbae8584a,
+		0xad4ebc46,
+		0x468f508b,
+		0x7829435f,
+		0xf124183b,
+		0x821dba9f,
+		0xaff60ff4,
+		0xea2c4e6d,
 		384012900,
-		2454997643,
-		10178499,
-		2879818989,
-		2596892536,
-		111523738,
-		2995089006,
+		0x92544a8b,
+		0x9b4fc3,
+		0xaba68ced,
+		0x9ac96f78,
+		0x6a5b79a,
+		0xb2856e6e,
 		451689641,
-		3196290696,
-		235406569,
-		1441906262,
-		3890558523,
-		3013735005,
-		4158569349,
-		1644036924,
+		0xbe838688,
+		0xe0804e9,
+		0x55f1be56,
+		0xe7e5363b,
+		0xb3a1f25d,
+		0xf7debb85,
+		0x61fe033c,
 		376726067,
-		1006849064,
-		3664579700,
-		2041234796,
-		1021632941,
-		1374734338,
-		2566452058,
+		0x3c034c28,
+		0xda6d0c74,
+		0x79aac56c,
+		0x3ce4e1ad,
+		0x51f0c802,
+		0x98f8f35a,
 		371631263,
-		4007144233,
+		0xeed82b29,
 		490221539,
-		206551450,
-		3140638584,
-		1053219195,
-		1853335209,
-		3412429660,
-		3562156231,
+		0xc4fb99a,
+		0xbb325778,
+		0x3ec6d97b,
+		0x6e77a6a9,
+		0xcb658b5c,
+		0xd45230c7,
 		735133835,
-		1623211703,
-		3104214392,
-		2738312436,
-		4096837757,
-		3366392578,
-		3110964274,
-		3956598718,
-		3196820781,
-		2038037254,
-		3877786376,
-		2339753847,
+		0x60c03eb7,
+		0xb9068d78,
+		0xa33754f4,
+		0xf430c87d,
+		0xc8a71302,
+		0xb96d8c32,
+		0xebd4e7be,
+		0xbe8b9d2d,
+		0x7979fb06,
+		0xe7225308,
+		0x8b75cf77,
 		300912036,
-		3766732888,
-		2372630639,
-		1516443558,
-		4200396704,
-		1574567987,
-		4069441456,
-		4122592016,
-		2699739776,
-		146372218,
-		2748961456,
-		2043888151,
+		0xe083c858,
+		0x8d6b786f,
+		0x5a6317a6,
+		0xfa5cf7a0,
+		0x5dda0033,
+		0xf28ebfb0,
+		0xf5b9c310,
+		0xa0eac280,
+		0x8b9767a,
+		0xa3d9d2b0,
+		0x79d34217,
 		35287437,
-		2596680554,
+		0x9ac6336a,
 		655490400,
-		1132482787,
-		110692520,
-		1031794116,
-		2188192751,
-		1324057718,
-		1217253157,
+		0x438050e3,
+		0x69908a8,
+		0x3d7fedc4,
+		0x826d2bef,
+		0x4eeb8476,
+		0x488dcf25,
 		919197030,
 		686247489,
-		3261139658,
-		1028237775,
-		3135486431,
-		3059715558,
-		2460921700,
+		0xc2610aca,
+		0x3d49a9cf,
+		0xbae3b9df,
+		0xb65f8de6,
+		0x92aeaf64,
 		986174950,
-		2661811465,
-		4062904701,
-		2752986992,
-		3709736643,
+		0x9ea80509,
+		0xf22b017d,
+		0xa4173f70,
+		0xdd1e16c3,
 		367056889,
-		1353824391,
+		0x50b1b887,
 		731860949,
-		1650113154,
-		1778481506,
+		0x625aba82,
+		0x6a017962,
 		784341916,
 		357075625,
-		3608602432,
-		1074092588,
-		2480052770,
-		3811426202,
+		0xd716e740,
+		0x40055a2c,
+		0x93d29a22,
+		0xe32dbf9a,
 		92751289,
 		877911070,
-		3600361838,
-		1231880047,
+		0xd699296e,
+		0x496cff6f,
 		480201094,
-		3756190983,
-		3094495953,
+		0xdfe2ed07,
+		0xb87242d1,
 		434011822,
 		87971354,
 		363687820,
-		1717726236,
-		1901380172,
-		3926403882,
-		2481662265,
+		0x66626c1c,
+		0x7154c24c,
+		0xea082b2a,
+		0x93eb2939,
 		400339184,
-		1490350766,
-		2661455099,
-		1389319756,
-		2558787174,
+		0x58d4f2ae,
+		0x9ea294fb,
+		0x52cf564c,
+		0x9883fe66,
 		784598401,
-		1983468483,
+		0x763953c3,
 		30828846,
-		3550527752,
-		2716276238,
-		3841122214,
-		1765724805,
-		1955612312,
-		1277890269,
-		1333098070,
-		1564029816,
-		2704417615,
-		1026694237,
-		3287671188,
-		1260819201,
-		3349086767,
-		1016692350,
-		1582273796,
-		1073413053,
-		1995943182,
+		0xd3a0c108,
+		0xa1e7160e,
+		0xe4f2dfa6,
+		0x693ed285,
+		0x74904698,
+		0x4c2b0edd,
+		0x4f757656,
+		0x5d393378,
+		0xa132234f,
+		0x3d321c5d,
+		0xc3f5e194,
+		0x4b269301,
+		0xc79f022f,
+		0x3c997e7e,
+		0x5e4f9504,
+		0x3ffafbbd,
+		0x76f7ad0e,
 		694588404,
-		1025494639,
-		3323872702,
-		3551898420,
-		4146854327,
+		0x3d1fce6f,
+		0xc61e45be,
+		0xd3b5ab34,
+		0xf72bf9b7,
 		453260480,
-		1316140391,
-		1435673405,
-		3038941953,
-		3486689407,
-		1622062951,
+		0x4e72b567,
+		0x5592a33d,
+		0xb5229301,
+		0xcfd2a87f,
+		0x60aeb767,
 		403978347,
 		817677117,
 		950059133,
-		4246079218,
-		3278066075,
-		1486738320,
-		1417279718,
+		0xfd1606f2,
+		0xc363519b,
+		0x589dd390,
+		0x5479f8e6,
 		481875527,
-		2549965225,
-		3933690356,
+		0x97fd61a9,
+		0xea7759f4,
 		760697757,
-		1452955855,
-		3897451437,
-		1177426808,
-		1702951038,
-		4085348628,
-		2447005172,
-		1084371187,
-		3516436277,
-		3068336338,
-		1073369276,
-		1027665953,
-		3284188590,
-		1230553676,
-		1368340146,
-		2226246512,
-		267243139,
-		2274220762,
-		4070734279,
-		2497715176,
-		2423353163,
-		2504755875
+		0x569a58cf,
+		0xe84e63ad,
+		0x462e1b78,
+		0x6580f87e,
+		0xf3817914,
+		0x91da55f4,
+		0x40a230f3,
+		0xd1988f35,
+		0xb6e318d2,
+		0x3ffa50bc,
+		0x3d40f021,
+		0xc3c0bdae,
+		0x4958c24c,
+		0x518f36b2,
+		0x84b1d370,
+		0xfedce83,
+		0x878ddada,
+		0xf2a279c7,
+		0x94e01be8,
+		0x90716f4b,
+		0x954b8aa3
 	];
 	sBox[7] = [
-		3793104909,
-		3151888380,
-		2817252029,
+		0xe216300d,
+		0xbbddfffc,
+		0xa7ebdabd,
 		895778965,
-		2005530807,
-		3871412763,
-		237245952,
+		0x7789f8b7,
+		0xe6c1121b,
+		0xe241600,
 		86829237,
 		296341424,
-		3851759377,
-		3974600970,
-		2475086196,
+		0xe5952f11,
+		0xece7990a,
+		0x9386d174,
 		709006108,
-		1994621201,
-		2972577594,
+		0x76e38111,
+		0xb12def3a,
 		937287164,
-		3734691505,
-		168608556,
-		3189338153,
-		2225080640,
-		3139713551,
-		3033610191,
-		3025041904,
+		0xde9adeb1,
+		0xa0cc32c,
+		0xbe197029,
+		0x84a00940,
+		0xbb243a0f,
+		0xb4d137cf,
+		0xb44e79f0,
 		77524477,
-		185966941,
-		1208824168,
-		2344345178,
-		1721625922,
-		3354191921,
-		1066374631,
-		1927223579,
-		1971335949,
-		2483503697,
-		1551748602,
-		2881383779,
-		2856329572,
-		3003241482,
+		0xb15a15d,
+		0x480d3168,
+		0x8bbbde5a,
+		0x669ded42,
+		0xc7ece831,
+		0x3f8f95e7,
+		0x72df191b,
+		0x7580330d,
+		0x94074251,
+		0x5c7dcdfa,
+		0xabbe6d63,
+		0xaa402164,
+		0xb301d40a,
 		48746954,
-		1398218158,
-		2050065058,
+		0x53571dae,
+		0x7a3182a2,
 		313056748,
-		4255789917,
+		0xfdaa335d,
 		393167848,
-		1912293076,
+		0x71fb46d4,
 		940740642,
-		3465845460,
-		3091687853,
-		2522601570,
-		2197016661,
-		1727764327,
+		0xce949ad4,
+		0xb84769ad,
+		0x965bd862,
+		0x82f3d055,
+		0x66fb9767,
 		364383054,
 		492521376,
-		1291706479,
-		3264136376,
-		1474851438,
-		1685747964,
-		2575719748,
-		1619776915,
-		1814040067,
+		0x4cfde06f,
+		0xc28ec4b8,
+		0x57e8726e,
+		0x647a78fc,
+		0x99865d44,
+		0x608bd593,
+		0x6c200e03,
 		970743798,
-		1561002147,
-		2925768690,
-		2123093554,
-		1880132620,
-		3151188041,
+		0x5d0b00a3,
+		0xae63aff2,
+		0x7e8bd632,
+		0x70108c0c,
+		0xbbd35049,
 		697884420,
-		2550985770,
-		2607674513,
-		2659114323,
-		110200136,
-		1489731079,
+		0x980cf42a,
+		0x9b6df491,
+		0x9e7edd53,
+		0x6918548,
+		0x58cb7e07,
 		997519150,
-		1378877361,
-		3527870668,
+		0x522fffb1,
+		0xd24708cc,
 		478029773,
-		2766872923,
-		1022481122,
+		0xa4eb215b,
+		0x3cf1d2e2,
 		431258168,
-		1112503832,
+		0x424f7618,
 		897933369,
-		2635587303,
+		0x9d17dee7,
 		669726182,
-		3383752315,
+		0xc9aff67b,
 		918222264,
-		163866573,
-		3246985393,
-		3776823163,
-		114105080,
-		1903216136,
+		0x9c467cd,
+		0xc18910b1,
+		0xe11dbf7b,
+		0x6cd1af8,
+		0x7170c608,
 		761148244,
-		3571337562,
-		1690750982,
-		3166750252,
-		1037045171,
-		1888456500,
-		2010454850,
+		0xd4de495a,
+		0x64c6d006,
+		0xbcc0c62c,
+		0x3dd00db3,
+		0x708f8f34,
+		0x77d51b42,
 		642736655,
 		616092351,
 		365016990,
-		1185228132,
-		4174898510,
-		1043824992,
-		2023083429,
-		2241598885,
-		3863320456,
-		3279669087,
-		3674716684,
-		108438443,
-		2132974366,
+		0x46a52564,
+		0xf8d7e54e,
+		0x3e378160,
+		0x7895cda5,
+		0x859c15a5,
+		0xe6459788,
+		0xc37bc75f,
+		0xdb07ba0c,
+		0x676a3ab,
+		0x7f229b1e,
 		830746235,
 		606445527,
-		4173263986,
-		2204105912,
-		1844756978,
-		2532684181,
-		4245352700,
-		2969441100,
-		3796921661,
-		1335562986,
-		4061524517,
-		2720232303,
-		2679424040,
+		0xf8bef472,
+		0x835ffcb8,
+		0x6df4c1f2,
+		0x96f5b195,
+		0xfd0af0fc,
+		0xb0fe134c,
+		0xe2506d3d,
+		0x4f9b12ea,
+		0xf215f225,
+		0xa223736f,
+		0x9fb4c428,
 		634407289,
 		885462008,
-		3294724487,
-		3933892248,
-		2094100220,
+		0xc4618187,
+		0xea7a6e98,
+		0x7cd16efc,
 		339117932,
-		4048830727,
-		3202280980,
-		1458155303,
-		2689246273,
-		1022871705,
-		2464987878,
-		3714515309,
+		0xf1544107,
+		0xbedeee14,
+		0x56e9af27,
+		0xa04aa441,
+		0x3cf7c899,
+		0x92ecbae6,
+		0xdd67016d,
 		353796843,
-		2822958815,
-		4256850100,
-		4052777845,
+		0xa842eedf,
+		0xfdba60b4,
+		0xf1907b75,
 		551748367,
 		618185374,
-		3778635579,
-		4020649912,
-		1904685140,
-		3069366075,
-		2670879810,
-		3407193292,
-		2954511620,
-		4058283405,
-		2219449317,
-		3135758300,
-		1120655984,
-		3447565834,
-		1474845562,
-		3577699062,
+		0xe139673b,
+		0xefa63fb8,
+		0x71873054,
+		0xb6f2cf3b,
+		0x9f326442,
+		0xcb15a4cc,
+		0xb01a4504,
+		0xf1e47d8d,
+		0x844a1be5,
+		0xbae7dfdc,
+		0x42cbda70,
+		0xcd7dae0a,
+		0x57e85b7a,
+		0xd53f5af6,
 		550456716,
-		3466908712,
-		2043752612,
+		0xcea4d428,
+		0x79d130a4,
 		881257467,
 		869518812,
-		2005220179,
+		0x77853b53,
 		938474677,
-		3305539448,
-		3850417126,
-		1315485940,
-		3318264702,
-		226533026,
+		0xc5068778,
+		0xe580b3e6,
+		0x4e68b8f4,
+		0xc5c8b37e,
+		0xd809ea2,
 		965733244,
 		321539988,
-		1136104718,
+		0x43b7950e,
 		804158748,
 		573969341,
-		3708209826,
+		0xdd06caa2,
 		937399083,
-		3290727049,
-		2901666755,
-		1461057207,
-		4013193437,
-		4066861423,
-		3242773476,
-		2421326174,
-		1581322155,
-		3028952165,
+		0xc4248289,
+		0xacf3ebc3,
+		0x5715f6b7,
+		0xef3478dd,
+		0xf267616f,
+		0xc148cbe4,
+		0x9052815e,
+		0x5e410fab,
+		0xb48a2465,
 		786071460,
-		3900391652,
-		3918438532,
-		1485433313,
-		4023619836,
-		3708277595,
-		3678951060,
+		0xe87b40e4,
+		0xe98ea084,
+		0x5889e9e1,
+		0xefd390fc,
+		0xdd07d35b,
+		0xdb485694,
 		953673138,
-		1467089153,
-		1930354364,
-		1533292819,
-		2492563023,
-		1346121658,
-		1685000834,
-		1965281866,
-		3765933717,
-		4190206607,
-		2052792609,
-		3515332758,
+		0x57720101,
+		0x730edebc,
+		0x5b643113,
+		0x94917e4f,
+		0x503c2fba,
+		0x646f1282,
+		0x7523d24a,
+		0xe0779695,
+		0xf9c17a8f,
+		0x7a5b2121,
+		0xd187b896,
 		690371149,
-		3125873887,
-		2180283551,
-		2903598061,
-		3933952357,
+		0xba510cdf,
+		0x81f47c9f,
+		0xad1163ed,
+		0xea7b5965,
 		436236910,
 		289419410,
-		14314871,
-		1242357089,
-		2904507907,
-		1616633776,
-		2666382180,
+		0xda6d77,
+		0x4a0cdd61,
+		0xad1f4603,
+		0x605bdfb0,
+		0x9eedc364,
 		585885352,
-		3471299210,
-		2699507360,
-		1432659641,
+		0xcee7d28a,
+		0xa0e736a0,
+		0x5564a6b9,
 		277164553,
-		3354103607,
+		0xc7eb8f37,
 		770115018,
-		2303809295,
-		3741942315,
-		3177781868,
-		2853364978,
-		2269453327,
-		3774259834,
+		0x8951570f,
+		0xdf09822b,
+		0xbd691a6c,
+		0xaa12e4f2,
+		0x87451c0f,
+		0xe0f6a27a,
 		987383833,
-		1290892879,
-		225909803,
-		1741533526,
+		0x4cf1764f,
+		0xd771c2b,
+		0x67cdb156,
 		890078084,
-		1496906255,
-		1111072499,
+		0x5938fa0f,
+		0x42399ef3,
 		916028167,
-		243534141,
-		1252605537,
-		2204162171,
+		0xe84093d,
+		0x4aa93e61,
+		0x8360d87b,
 		531204876,
 		290011180,
-		3916834213,
-		102027703,
-		237315147,
-		209093447,
-		1486785922,
-		220223953,
-		2758195998,
-		4175039106,
+		0xe97625a5,
+		0x614d1b7,
+		0xe25244b,
+		0xc768347,
+		0x589e8d82,
+		0xd2059d1,
+		0xa466bb1e,
+		0xf8da0a82,
 		82940208,
-		3127791296,
-		2569425252,
+		0xba6e4ec0,
+		0x99265164,
 		518464269,
-		1353887104,
-		3941492737,
-		2377294467,
-		3935040926
+		0x50b2ad80,
+		0xeaee6801,
+		0x8db2a283,
+		0xea8bf59e
 	];
 }
 function CAST5(key) {
@@ -106196,7 +106196,7 @@ CAST5.keySize = CAST5.prototype.keySize = 16;
 *     All rights for these routines are reserved to Michiel van Everdingen.
 *
 */
-var MAXINT = 4294967295;
+var MAXINT = 0xffffffff;
 function rotw(w, n) {
 	return (w << n | w >>> 32 - n) & MAXINT;
 }
@@ -106640,1061 +106640,1061 @@ function Blowfish() {}
 Blowfish.prototype.BLOCKSIZE = 8;
 Blowfish.prototype.SBOXES = [
 	[
-		3509652390,
-		2564797868,
+		0xd1310ba6,
+		0x98dfb5ac,
 		805139163,
-		3491422135,
-		3101798381,
-		1780907670,
-		3128725573,
-		4046225305,
+		0xd01adfb7,
+		0xb8e1afed,
+		0x6a267e96,
+		0xba7c9045,
+		0xf12c7f99,
 		614570311,
-		3012652279,
-		134345442,
-		2240740374,
-		1667834072,
-		1901547113,
-		2757295779,
-		4103290238,
-		227898511,
-		1921955416,
-		1904987480,
-		2182433518,
-		2069144605,
-		3260701109,
-		2620446009,
+		0xb3916cf7,
+		0x801f2e2,
+		0x858efc16,
+		0x636920d8,
+		0x71574e69,
+		0xa458fea3,
+		0xf4933d7e,
+		0xd95748f,
+		0x728eb658,
+		0x718bcd58,
+		0x82154aee,
+		0x7b54a41d,
+		0xc25a59b5,
+		0x9c30d539,
 		720527379,
-		3318853667,
+		0xc5d1b023,
 		677414384,
-		3393288472,
-		3101374703,
-		2390351024,
-		1614419982,
-		1822297739,
-		2954791486,
-		3608508353,
-		3174124327,
-		2024746970,
-		1432378464,
-		3864339955,
-		2857741204,
-		1464375394,
-		1676153920,
-		1439316330,
+		0xca417918,
+		0xb8db38ef,
+		0x8e79dcb0,
+		0x603a180e,
+		0x6c9e0e8b,
+		0xb01e8a3e,
+		0xd71577c1,
+		0xbd314b27,
+		0x78af2fda,
+		0x55605c60,
+		0xe65525f3,
+		0xaa55ab94,
+		0x57489862,
+		0x63e81440,
+		0x55ca396a,
 		715854006,
-		3033291828,
+		0xb4cc5c34,
 		289532110,
-		2706671279,
-		2087905683,
-		3018724369,
-		1668267050,
+		0xa15486af,
+		0x7c72e993,
+		0xb3ee1411,
+		0x636fbc2a,
 		732546397,
-		1947742710,
-		3462151702,
-		2609353502,
-		2950085171,
-		1814351708,
-		2050118529,
+		0x741831f6,
+		0xce5c3e16,
+		0x9b87931e,
+		0xafd6ba33,
+		0x6c24cf5c,
+		0x7a325381,
 		680887927,
 		999245976,
-		1800124847,
-		3300911131,
-		1713906067,
-		1641548236,
-		4213287313,
-		1216130144,
-		1575780402,
-		4018429277,
-		3917837745,
-		3693486850,
-		3949271944,
+		0x6b4bb9af,
+		0xc4bfe81b,
+		0x66282193,
+		0x61d809cc,
+		0xfb21a991,
+		0x487cac60,
+		0x5dec8032,
+		0xef845d5d,
+		0xe98575b1,
+		0xdc262302,
+		0xeb651b88,
 		596196993,
-		3549867205,
-		258830323,
-		2213823033,
+		0xd396acc5,
+		0xf6d6ff3,
+		0x83f44239,
 		772490370,
-		2760122372,
-		1774776394,
-		2652871518,
+		0xa4842004,
+		0x69c8f04a,
+		0x9e1f9b5e,
 		566650946,
-		4142492826,
-		1728879713,
-		2882767088,
-		1783734482,
-		3629395816,
-		2517608232,
-		2874225571,
-		1861159788,
+		0xf6e96c9a,
+		0x670c9c61,
+		0xabd388f0,
+		0x6a51a0d2,
+		0xd8542f68,
+		0x960fa728,
+		0xab5133a3,
+		0x6eef0b6c,
 		326777828,
-		3124490320,
-		2130389656,
-		2716951837,
+		0xba3bf050,
+		0x7efb2a98,
+		0xa1f1651d,
 		967770486,
-		1724537150,
-		2185432712,
-		2364442137,
-		1164943284,
-		2105845187,
+		0x66ca593e,
+		0x82430e88,
+		0x8cee8619,
+		0x456f9fb4,
+		0x7d84a5c3,
 		998989502,
-		3765401048,
-		2244026483,
-		1075463327,
-		1455516326,
-		1322494562,
+		0xe06f75d8,
+		0x85c12073,
+		0x401a449f,
+		0x56c16aa6,
+		0x4ed3aa62,
 		910128902,
 		469688178,
-		1117454909,
+		0x429b023d,
 		936433444,
-		3490320968,
-		3675253459,
-		1240580251,
-		122909385,
-		2157517691,
+		0xd00a1248,
+		0xdb0fead3,
+		0x49f1c09b,
+		0x75372c9,
+		0x80991b7b,
 		634681816,
-		4142456567,
-		3825094682,
-		3061402683,
-		2540495037,
+		0xf6e8def7,
+		0xe3fe501a,
+		0xb6794c3b,
+		0x976ce0bd,
 		79693498,
-		3249098678,
-		1084186820,
-		1583128258,
+		0xc1a94fb6,
+		0x409f60c4,
+		0x5e5c9ec2,
 		426386531,
-		1761308591,
-		1047286709,
+		0x68fb6faf,
+		0x3e6c53b5,
 		322548459,
 		995290223,
-		1845252383,
-		2603652396,
-		3431023940,
-		2942221577,
-		3202600964,
-		3727903485,
-		1712269319,
+		0x6dfc511f,
+		0x9b30952c,
+		0xcc814544,
+		0xaf5ebd09,
+		0xbee3d004,
+		0xde334afd,
+		0x660f2807,
 		422464435,
-		3234572375,
-		1170764815,
-		3523960633,
-		3117677531,
-		1434042557,
+		0xc0cba857,
+		0x45c8740f,
+		0xd20b5f39,
+		0xb9d3fbdb,
+		0x5579c0bd,
 		442511882,
-		3600875718,
-		1076654713,
-		1738483198,
-		4213154764,
-		2393238008,
-		3677496056,
-		1014306527,
-		4251020053,
+		0xd6a100c6,
+		0x402c7279,
+		0x679f25fe,
+		0xfb1fa3cc,
+		0x8ea5e9f8,
+		0xdb3222f8,
+		0x3c7516df,
+		0xfd616b15,
 		793779912,
-		2902807211,
+		0xad0552ab,
 		842905082,
-		4246964064,
-		1395751752,
-		1040244610,
-		2656851899,
-		3396308128,
+		0xfd238760,
+		0x53317b48,
+		0x3e00df82,
+		0x9e5c57bb,
+		0xca6f8ca0,
 		445077038,
-		3742853595,
-		3577915638,
+		0xdf1769db,
+		0xd542a8f6,
 		679411651,
-		2892444358,
-		2354009459,
-		1767581616,
-		3150600392,
-		3791627101,
-		3102740896,
+		0xac6732c6,
+		0x8c4f5573,
+		0x695b27b0,
+		0xbbca58c8,
+		0xe1ffa35d,
+		0xb8f011a0,
 		284835224,
-		4246832056,
-		1258075500,
+		0xfd2183b8,
+		0x4afcb56c,
 		768725851,
-		2589189241,
-		3069724005,
-		3532540348,
-		1274779536,
-		3789419226,
-		2764799539,
-		1660621633,
-		3471099624,
-		4011903706,
+		0x9a53e479,
+		0xb6f84565,
+		0xd28e49bc,
+		0x4bfb9790,
+		0xe1ddf2da,
+		0xa4cb7e33,
+		0x62fb1341,
+		0xcee4c6e8,
+		0xef20cada,
 		913787905,
-		3497959166,
+		0xd07e9efe,
 		737222580,
-		2514213453,
-		2928710040,
-		3937242737,
-		1804850592,
-		3499020752,
-		2949064160,
-		2386320175,
-		2390070455,
-		2415321851,
-		4061277028,
-		2290661394,
-		2416832540,
-		1336762016,
-		1754252060,
-		3520065937,
-		3014181293,
+		0x95dbda4d,
+		0xae909198,
+		0xeaad8e71,
+		0x6b93d5a0,
+		0xd08ed1d0,
+		0xafc725e0,
+		0x8e3c5b2f,
+		0x8e7594b7,
+		0x8ff6e2fb,
+		0xf2122b64,
+		0x8888b812,
+		0x900df01c,
+		0x4fad5ea0,
+		0x688fc31c,
+		0xd1cff191,
+		0xb3a8c1ad,
 		791618072,
-		3188594551,
-		3933548030,
-		2332172193,
-		3852520463,
-		3043980520,
+		0xbe0e1777,
+		0xea752dfe,
+		0x8b021fa1,
+		0xe5a0cc0f,
+		0xb56f74e8,
 		413987798,
-		3465142937,
-		3030929376,
-		4245938359,
-		2093235073,
-		3534596313,
+		0xce89e299,
+		0xb4a84fe0,
+		0xfd13e0b7,
+		0x7cc43b81,
+		0xd2ada8d9,
 		375366246,
-		2157278981,
-		2479649556,
+		0x80957705,
+		0x93cc7314,
 		555357303,
-		3870105701,
-		2008414854,
-		3344188149,
-		4221384143,
-		3956125452,
-		2067696032,
-		3594591187,
-		2921233993,
+		0xe6ad2065,
+		0x77b5fa86,
+		0xc75442f5,
+		0xfb9d35cf,
+		0xebcdaf0c,
+		0x7b3e89a0,
+		0xd6411bd3,
+		0xae1e7e49,
 		2428461,
 		544322398,
 		577241275,
-		1471733935,
+		0x57b8e0af,
 		610547355,
-		4027169054,
-		1432588573,
-		1507829418,
-		2025931657,
-		3646575487,
+		0xf009b91e,
+		0x5563911d,
+		0x59dfa6aa,
+		0x78c14389,
+		0xd95a537f,
 		545086370,
 		48609733,
-		2200306550,
-		1653985193,
+		0x83260376,
+		0x6295cfa9,
 		298326376,
-		1316178497,
-		3007786442,
-		2064951626,
+		0x4e734a41,
+		0xb3472dca,
+		0x7b14a94a,
 		458293330,
-		2589141269,
-		3591329599,
-		3164325604,
+		0x9a532915,
+		0xd60f573f,
+		0xbc9bc6e4,
 		727753846,
-		2179363840,
-		146436021,
-		1461446943,
-		4069977195,
+		0x81e67400,
+		0x8ba6fb5,
+		0x571be91f,
+		0xf296ec6b,
 		705550613,
-		3059967265,
-		3887724982,
-		4281599278,
-		3313849956,
-		1404054877,
-		2845806497,
-		146425753,
-		1854211946
+		0xb6636521,
+		0xe7b9f9b6,
+		0xff34052e,
+		0xc5855664,
+		0x53b02d5d,
+		0xa99f8fa1,
+		0x8ba4799,
+		0x6e85076a
 	],
 	[
-		1266315497,
-		3048417604,
-		3681880366,
-		3289982499,
+		0x4b7a70e9,
+		0xb5b32944,
+		0xdb75092e,
+		0xc4192623,
 		290971e4,
-		1235738493,
-		2632868024,
-		2414719590,
-		3970600049,
-		1771706367,
-		1449415276,
-		3266420449,
+		0x49a7df7d,
+		0x9cee60b8,
+		0x8fedb266,
+		0xecaa8c71,
+		0x699a17ff,
+		0x5664526c,
+		0xc2b19ee1,
 		422970021,
-		1963543593,
-		2690192192,
-		3826793022,
-		1062508698,
-		1531092325,
-		1804592342,
-		2583117782,
-		2714934279,
-		4024971509,
-		1294809318,
-		4028980673,
-		1289560198,
-		2221992742,
-		1669523910,
+		0x75094c29,
+		0xa0591340,
+		0xe4183a3e,
+		0x3f54989a,
+		0x5b429d65,
+		0x6b8fe4d6,
+		0x99f73fd6,
+		0xa1d29c07,
+		0xefe830f5,
+		0x4d2d38e6,
+		0xf0255dc1,
+		0x4cdd2086,
+		0x8470eb26,
+		0x6382e9c6,
 		35572830,
-		157838143,
-		1052438473,
-		1016535060,
-		1802137761,
-		1753167236,
-		1386275462,
-		3080475397,
-		2857371447,
-		1040679964,
-		2145300060,
-		2390574316,
-		1461121720,
-		2956646967,
-		4031777805,
-		4028374788,
+		0x9686b3f,
+		0x3ebaefc9,
+		0x3c971814,
+		0x6b6a70a1,
+		0x687f3584,
+		0x52a0e286,
+		0xb79c5305,
+		0xaa500737,
+		0x3e07841c,
+		0x7fdeae5c,
+		0x8e7d44ec,
+		0x5716f2b8,
+		0xb03ada37,
+		0xf0500c0d,
+		0xf01c1f04,
 		33600511,
-		2920084762,
-		1018524850,
+		0xae0cf51a,
+		0x3cb574b2,
 		629373528,
-		3691585981,
-		3515945977,
-		2091462646,
-		2486323059,
+		0xdc0921bd,
+		0xd19113f9,
+		0x7ca92ff6,
+		0x94324773,
 		586499841,
 		988145025,
 		935516892,
-		3367335476,
-		2599673255,
-		2839830854,
-		265290510,
-		3972581182,
-		2759138881,
-		3795373465,
-		1005194799,
+		0xc8b57634,
+		0x9af3dda7,
+		0xa9446146,
+		0xfd0030e,
+		0xecc8c73e,
+		0xa4751e41,
+		0xe238cd99,
+		0x3bea0e2f,
 		847297441,
 		406762289,
-		1314163512,
-		1332590856,
-		1866599683,
-		4127851711,
+		0x4e548b38,
+		0x4f6db908,
+		0x6f420d03,
+		0xf60a04bf,
 		750260880,
 		613907577,
-		1450815602,
-		3165620655,
-		3734664991,
-		3650291728,
-		3012275730,
-		3704569646,
-		1427272223,
+		0x5679b072,
+		0xbcaf89af,
+		0xde9a771f,
+		0xd9930810,
+		0xb38bae12,
+		0xdccf3f2e,
+		0x5512721f,
 		778793252,
-		1343938022,
-		2676280711,
-		2052605720,
-		1946737175,
-		3164576444,
-		3914038668,
-		3967478842,
-		3682934266,
-		1661551462,
-		3294938066,
-		4011595847,
+		0x501adde6,
+		0x9f84cd87,
+		0x7a584718,
+		0x7408da17,
+		0xbc9f9abc,
+		0xe94b7d8c,
+		0xec7aec3a,
+		0xdb851dfa,
+		0x63094366,
+		0xc464c3d2,
+		0xef1c1847,
 		840292616,
-		3712170807,
+		0xdd433b37,
 		616741398,
 		312560963,
 		711312465,
-		1351876610,
+		0x50940002,
 		322626781,
-		1910503582,
+		0x71dff89e,
 		271666773,
-		2175563734,
-		1594956187,
+		0x81ac77d6,
+		0x5f11199b,
 		70604529,
-		3617834859,
-		1007753275,
-		1495573769,
-		4069517037,
-		2549218298,
-		2663038764,
+		0xd7a3c76b,
+		0x3c11183b,
+		0x5924a509,
+		0xf28fe6ed,
+		0x97f1fbfa,
+		0x9ebabf2c,
 		504708206,
-		2263041392,
-		3941167025,
-		2249088522,
-		1514023603,
-		1998579484,
-		1312622330,
+		0x86e34570,
+		0xeae96fb1,
+		0x860e5e0a,
+		0x5a3e2ab3,
+		0x771fe71c,
+		0x4e3d06fa,
 		694541497,
-		2582060303,
-		2151582166,
-		1382467621,
+		0x99e71d0f,
+		0x803e89d6,
+		0x5266c825,
 		776784248,
-		2618340202,
-		3323268794,
-		2497899128,
-		2784771155,
+		0x9c10b36a,
+		0xc6150eba,
+		0x94e2ea78,
+		0xa5fc3c53,
 		503983604,
-		4076293799,
+		0xf2f74ea7,
 		907881277,
 		423175695,
 		432175456,
-		1378068232,
-		4145222326,
-		3954048622,
-		3938656102,
-		3820766613,
-		2793130115,
-		2977904593,
+		0x5223a708,
+		0xf71312b6,
+		0xebadfe6e,
+		0xeac31f66,
+		0xe3bc4595,
+		0xa67bc883,
+		0xb17f37d1,
 		26017576,
-		3274890735,
-		3194772133,
-		1700274565,
-		1756076034,
-		4006520079,
-		3677328699,
+		0xc332ddef,
+		0xbe6c5aa5,
+		0x65582185,
+		0x68ab9802,
+		0xeecea50f,
+		0xdb2f953b,
 		720338349,
-		1533947780,
+		0x5b6e2f84,
 		354530856,
 		688349552,
-		3973924725,
-		1637815568,
+		0xecdd4775,
+		0x619f1510,
 		332179504,
-		3949051286,
+		0xeb61bd96,
 		53804574,
-		2852348879,
-		3044236432,
-		1282449977,
-		3583942155,
-		3416972820,
-		4006381244,
-		1617046695,
-		2628476075,
-		3002303598,
-		1686838959,
+		0xaa0363cf,
+		0xb5735c90,
+		0x4c70a239,
+		0xd59e9e0b,
+		0xcbaade14,
+		0xeecc86bc,
+		0x60622ca7,
+		0x9cab5cab,
+		0xb2f3846e,
+		0x648b1eaf,
 		431878346,
-		2686675385,
-		1700445008,
-		1080580658,
-		1009431731,
+		0xa02369b9,
+		0x655abb50,
+		0x40685a32,
+		0x3c2ab4b3,
 		832498133,
-		3223435511,
-		2605976345,
-		2271191193,
-		2516031870,
-		1648197032,
-		4164389018,
-		2548247927,
+		0xc021b8f7,
+		0x9b540b19,
+		0x875fa099,
+		0x95f7997e,
+		0x623d7da8,
+		0xf837889a,
+		0x97e32d77,
 		300782431,
 		375919233,
-		238389289,
-		3353747414,
-		2531188641,
-		2019080857,
-		1475708069,
+		0xe358829,
+		0xc7e61fd6,
+		0x96dedfa1,
+		0x7858ba99,
+		0x57f584a5,
 		455242339,
-		2609103871,
+		0x9b83c3ff,
 		448939670,
-		3451063019,
-		1395535956,
-		2413381860,
-		1841049896,
-		1491858159,
+		0xcdb30aeb,
+		0x532e3054,
+		0x8fd948e4,
+		0x6dbc3128,
+		0x58ebf2ef,
 		885456874,
-		4264095073,
-		4001119347,
-		1565136089,
-		3898914787,
-		1108368660,
+		0xfe28ed61,
+		0xee7c3c73,
+		0x5d4a14d9,
+		0xe864b7e3,
+		0x42105d14,
 		540939232,
-		1173283510,
-		2745871338,
-		3681308437,
-		4207628240,
-		3343053890,
-		4016749493,
-		1699691293,
-		1103962373,
-		3625875870,
-		2256883143,
-		3830138730,
-		1031889488,
-		3479347698,
-		1535977030,
-		4236805024,
-		3251091107,
-		2132092099,
-		1774941330,
-		1199868427,
-		1452454533,
-		157007616,
-		2904115357,
+		0x45eee2b6,
+		0xa3aaabea,
+		0xdb6c4f15,
+		0xfacb4fd0,
+		0xc742f442,
+		0xef6abbb5,
+		0x654f3b1d,
+		0x41cd2105,
+		0xd81e799e,
+		0x86854dc7,
+		0xe44b476a,
+		0x3d816250,
+		0xcf62a1f2,
+		0x5b8d2646,
+		0xfc8883a0,
+		0xc1c7b6a3,
+		0x7f1524c3,
+		0x69cb7492,
+		0x47848a0b,
+		0x5692b285,
+		0x95bbf00,
+		0xad19489d,
 		342012276,
 		595725824,
-		1480756522,
-		206960106,
+		0x58428d2a,
+		0xc55f5ea,
 		497939518,
 		591360097,
 		863170706,
-		2375253569,
-		3596610801,
-		1814182875,
-		2094937945,
-		3421402208,
-		1082520231,
-		3463918190,
-		2785509508,
+		0x8d937e41,
+		0xd65fecf1,
+		0x6c223bdb,
+		0x7cde3759,
+		0xcbee7460,
+		0x4085f2a7,
+		0xce77326e,
+		0xa6078084,
 		435703966,
-		3908032597,
-		1641649973,
-		2842273706,
-		3305899714,
-		1510255612,
-		2148256476,
-		2655287854,
-		3276092548,
-		4258621189,
-		236887753,
-		3681803219,
+		0xe8efd855,
+		0x61d99735,
+		0xa969a7aa,
+		0xc50c06c2,
+		0x5a04abfc,
+		0x800bcadc,
+		0x9e447a2e,
+		0xc3453484,
+		0xfdd56705,
+		0xe1e9ec9,
+		0xdb73dbd3,
 		274041037,
-		1734335097,
-		3815195456,
-		3317970021,
-		1899903192,
-		1026095262,
-		4050517792,
+		0x675fda79,
+		0xe3674340,
+		0xc5c43465,
+		0x713e38d8,
+		0x3d28f89e,
+		0xf16dff20,
 		356393447,
-		2410691914,
-		3873677099,
-		3682840055
+		0x8fb03d4a,
+		0xe6e39f2b,
+		0xdb83adf7
 	],
 	[
-		3913112168,
-		2491498743,
-		4132185628,
-		2489919796,
-		1091903735,
-		1979897079,
-		3170134830,
-		3567386728,
-		3557303409,
+		0xe93d5a68,
+		0x948140f7,
+		0xf64c261c,
+		0x94692934,
+		0x411520f7,
+		0x7602d4f7,
+		0xbcf46b2e,
+		0xd4a20068,
+		0xd4082471,
 		857797738,
-		1136121015,
-		1342202287,
+		0x43b7d4b7,
+		0x500061af,
 		507115054,
-		2535736646,
+		0x97244546,
 		337727348,
-		3213592640,
-		1301675037,
-		2528481711,
-		1895095763,
-		1721773893,
-		3216771564,
+		0xbf8b8840,
+		0x4d95fc1d,
+		0x96b591af,
+		0x70f4ddd3,
+		0x66a02f45,
+		0xbfbc09ec,
 		62756741,
-		2142006736,
+		0x7fac6dd0,
 		835421444,
-		2531993523,
-		1442658625,
-		3659876326,
-		2882144922,
+		0x96eb27b3,
+		0x55fd3941,
+		0xda2547e6,
+		0xabca0a9a,
 		676362277,
-		1392781812,
-		170690266,
-		3921047035,
-		1759253602,
-		3611846912,
-		1745797284,
+		0x530429f4,
+		0xa2c86da,
+		0xe9b66dfb,
+		0x68dc1462,
+		0xd7486900,
+		0x680ec0a4,
 		664899054,
-		1329594018,
-		3901205900,
-		3045908486,
-		2062866102,
-		2865634940,
-		3543621612,
-		3464012697,
-		1080764994,
+		0x4f3ffea2,
+		0xe887ad8c,
+		0xb58ce006,
+		0x7af4d6b6,
+		0xaace1e7c,
+		0xd3375fec,
+		0xce78a399,
+		0x406b2a42,
 		553557557,
-		3656615353,
-		3996768171,
+		0xd9f385b9,
+		0xee39d7ab,
 		991055499,
 		499776247,
-		1265440854,
+		0x4b6d1856,
 		648242737,
-		3940784050,
+		0xeae397b2,
 		980351604,
-		3713745714,
-		1749149687,
-		3396870395,
-		4211799374,
-		3640570775,
-		1161844396,
-		3125318951,
-		1431517754,
+		0xdd5b4332,
+		0x6841e7f7,
+		0xca7820fb,
+		0xfb0af54e,
+		0xd8feb397,
+		0x454056ac,
+		0xba489527,
+		0x55533a3a,
 		545492359,
-		4268468663,
-		3499529547,
-		1437099964,
-		2702547544,
-		3433638243,
-		2581715763,
-		2787789398,
-		1060185593,
-		1593081372,
-		2418618748,
-		4260947970,
+		0xfe6ba9b7,
+		0xd096954b,
+		0x55a867bc,
+		0xa1159a58,
+		0xcca92963,
+		0x99e1db33,
+		0xa62a4a56,
+		0x3f3125f9,
+		0x5ef47e1c,
+		0x9029317c,
+		0xfdf8e802,
 		69676912,
-		2159744348,
+		0x80bb155c,
 		86519011,
-		2512459080,
-		3838209314,
-		1220612927,
-		3339683548,
-		133810670,
-		1090789135,
-		1078426020,
-		1569222167,
+		0x95c11548,
+		0xe4c66d22,
+		0x48c1133f,
+		0xc70f86dc,
+		0x7f9c9ee,
+		0x41041f0f,
+		0x404779a4,
+		0x5d886e17,
 		845107691,
-		3583754449,
-		4072456591,
-		1091646820,
+		0xd59bc0d1,
+		0xf2bcc18f,
+		0x41113564,
 		628848692,
-		1613405280,
-		3757631651,
+		0x602a9c60,
+		0xdff8e8a3,
 		526609435,
-		236106946,
+		0xe12b4c2,
 		48312990,
-		2942717905,
-		3402727701,
-		1797494240,
+		0xaf664fd1,
+		0xcad18115,
+		0x6b2395e0,
 		859738849,
 		992217954,
-		4005476642,
-		2243076622,
-		3870952857,
-		3732016268,
+		0xeebeb922,
+		0x85b2a20e,
+		0xe6ba0d99,
+		0xde720c8c,
 		765654824,
-		3490871365,
-		2511836413,
-		1685915746,
-		3888969200,
-		1414112111,
-		2273134842,
-		3281911079,
-		4080962846,
-		172450625,
-		2569994100,
+		0xd0127845,
+		0x95b794fd,
+		0x647d0862,
+		0xe7ccf5f0,
+		0x5449a36f,
+		0x877d48fa,
+		0xc39dfd27,
+		0xf33e8d1e,
+		0xa476341,
+		0x992eff74,
 		980381355,
-		4109958455,
-		2819808352,
-		2716589560,
-		2568741196,
-		3681446669,
-		3329971472,
-		1835478071,
+		0xf4f8fd37,
+		0xa812dc60,
+		0xa1ebddf8,
+		0x991be14c,
+		0xdb6e6b0d,
+		0xc67b5510,
+		0x6d672c37,
 		660984891,
-		3704678404,
-		4045999559,
-		3422617507,
-		3040415634,
-		1762651403,
-		1719377915,
-		3470491036,
-		2693910283,
-		3642056355,
-		3138596744,
-		1364962596,
-		2073328063,
-		1983633131,
+		0xdcd0e804,
+		0xf1290dc7,
+		0xcc00ffa3,
+		0xb5390f92,
+		0x690fed0b,
+		0x667b9ffb,
+		0xcedb7d9c,
+		0xa091cf0b,
+		0xd9155ea3,
+		0xbb132f88,
+		0x515bad24,
+		0x7b9479bf,
+		0x763bd6eb,
 		926494387,
-		3423689081,
-		2150032023,
-		4096667949,
-		1749200295,
-		3328846651,
+		0xcc115979,
+		0x8026e297,
+		0xf42e312d,
+		0x6842ada7,
+		0xc66a2b3b,
 		309677260,
-		2016342300,
-		1779581495,
-		3079819751,
-		111262694,
-		1274766160,
+		0x782ef11c,
+		0x6a124237,
+		0xb79251e7,
+		0x6a1bbe6,
+		0x4bfb6350,
 		443224088,
 		298511866,
-		1025883608,
-		3806446537,
-		1145181785,
-		168956806,
-		3641502830,
-		3584813610,
-		1689216846,
-		3666258015,
-		3200248200,
-		1692713982,
-		2646376535,
-		4042768518,
-		1618508792,
-		1610833997,
-		3523052358,
-		4130873264,
-		2001055236,
-		3610705100,
-		2202168115,
-		4028541809,
-		2961195399,
-		1006657119,
-		2006996926,
-		3186142756,
-		1430667929,
-		3210227297,
-		1314452623,
-		4074634658,
-		4101304120,
-		2273951170,
-		1399257539,
-		3367210612,
-		3027628629,
-		1190975929,
-		2062231137,
-		2333990788,
-		2221543033,
-		2438960610,
-		1181637006,
+		0x3d25bdd8,
+		0xe2e1c3c9,
+		0x44421659,
+		0xa121386,
+		0xd90cec6e,
+		0xd5abea2a,
+		0x64af674e,
+		0xda86a85f,
+		0xbebfe988,
+		0x64e4c3fe,
+		0x9dbc8057,
+		0xf0f7c086,
+		0x60787bf8,
+		0x6003604d,
+		0xd1fd8346,
+		0xf6381fb0,
+		0x7745ae04,
+		0xd736fccc,
+		0x83426b33,
+		0xf01eab71,
+		0xb0804187,
+		0x3c005e5f,
+		0x77a057be,
+		0xbde8ae24,
+		0x55464299,
+		0xbf582e61,
+		0x4e58f48f,
+		0xf2ddfda2,
+		0xf474ef38,
+		0x8789bdc2,
+		0x5366f9c3,
+		0xc8b38e74,
+		0xb475f255,
+		0x46fcd9b9,
+		0x7aeb2661,
+		0x8b1ddf84,
+		0x846a0e79,
+		0x915f95e2,
+		0x466e598e,
 		548689776,
-		2362791313,
-		3372408396,
-		3104550113,
-		3145860560,
+		0x8cd55591,
+		0xc902de4c,
+		0xb90bace1,
+		0xbb8205d0,
 		296247880,
-		1970579870,
-		3078560182,
-		3769228297,
-		1714227617,
-		3291629107,
-		3898220290,
-		166772364,
-		1251581989,
+		0x7574a99e,
+		0xb77f19b6,
+		0xe0a9dc09,
+		0x662d09a1,
+		0xc4324633,
+		0xe85a1f02,
+		0x9f0be8c,
+		0x4a99a025,
 		493813264,
 		448347421,
-		195405023,
-		2709975567,
+		0xba5a4df,
+		0xa186f20f,
 		677966185,
-		3703036547,
-		1463355134,
-		2715995803,
-		1338867538,
-		1343315457,
-		2802222074,
-		2684532164,
-		233230375,
-		2599980071,
-		2000651841,
-		3277868038,
-		1638401717,
-		4028070440,
-		3237316320,
+		0xdcb7da83,
+		0x573906fe,
+		0xa1e2ce9b,
+		0x4fcd7f52,
+		0x50115e01,
+		0xa70683fa,
+		0xa002b5c4,
+		0xde6d027,
+		0x9af88c27,
+		0x773f8641,
+		0xc3604c06,
+		0x61a806b5,
+		0xf0177a28,
+		0xc0f586e0,
 		6314154,
 		819756386,
 		300326615,
 		590932579,
-		1405279636,
-		3267499572,
-		3150704214,
-		2428286686,
-		3959192993,
-		3461946742,
-		1862657033,
-		1266418056,
+		0x53c2dd94,
+		0xc2c21634,
+		0xbbcbee56,
+		0x90bcb6de,
+		0xebfc7da1,
+		0xce591d76,
+		0x6f05e409,
+		0x4b7c0188,
 		963775037,
-		2089974820,
-		2263052895,
-		1917689273,
+		0x7c927c24,
+		0x86e3725f,
+		0x724d9db9,
 		448879540,
-		3550394620,
-		3981727096,
-		150775221,
-		3627908307,
-		1303187396,
+		0xd39eb8fc,
+		0xed545578,
+		0x8fca5b5,
+		0xd83d7cd3,
+		0x4dad0fc4,
 		508620638,
-		2975983352,
-		2726630617,
-		1817252668,
-		1876281319,
-		1457606340,
+		0xb161e6f8,
+		0xa28514d9,
+		0x6c51133c,
+		0x6fd5c7e7,
+		0x56e14ec4,
 		908771278,
-		3720792119,
-		3617206836,
-		2455994898,
-		1729034894,
-		1080033504
+		0xddc6c837,
+		0xd79a3234,
+		0x92638212,
+		0x670efa8e,
+		0x406000e0
 	],
 	[
 		976866871,
-		3556439503,
-		2881648439,
-		1522871579,
-		1555064734,
-		1336096578,
-		3548522304,
-		2579274686,
-		3574697629,
-		3205460757,
-		3593280638,
-		3338716283,
-		3079412587,
+		0xd3faf5cf,
+		0xabc27737,
+		0x5ac52d1b,
+		0x5cb0679e,
+		0x4fa33742,
+		0xd3822740,
+		0x99bc9bbe,
+		0xd5118e9d,
+		0xbf0f7315,
+		0xd62d1c7e,
+		0xc700c47b,
+		0xb78c1b6b,
 		564236357,
-		2993598910,
-		1781952180,
-		1464380207,
-		3163844217,
-		3332601554,
-		1699332808,
-		1393555694,
-		1183702653,
-		3581086237,
-		1288719814,
+		0xb26eb1be,
+		0x6a366eb4,
+		0x5748ab2f,
+		0xbc946e79,
+		0xc6a376d2,
+		0x6549c2c8,
+		0x530ff8ee,
+		0x468dde7d,
+		0xd5730a1d,
+		0x4cd04dc6,
 		691649499,
-		2847557200,
-		2895455976,
-		3193889540,
-		2717570544,
-		1781354906,
-		1676643554,
-		2592534050,
-		3230253752,
-		1126444790,
-		2770207658,
-		2633158820,
-		2210423226,
-		2615765581,
-		2414155088,
-		3127139286,
+		0xa9ba4650,
+		0xac9526e8,
+		0xbe5ee304,
+		0xa1fad5f0,
+		0x6a2d519a,
+		0x63ef8ce2,
+		0x9a86ee22,
+		0xc089c2b8,
+		0x43242ef6,
+		0xa51e03aa,
+		0x9cf2d0a4,
+		0x83c061ba,
+		0x9be96a4d,
+		0x8fe51550,
+		0xba645bd6,
 		673620729,
-		2805611233,
-		1269405062,
-		4015350505,
-		3341807571,
-		4149409754,
-		1057255273,
-		2012875353,
-		2162469141,
-		2276492801,
-		2601117357,
+		0xa73a3ae1,
+		0x4ba99586,
+		0xef5562e9,
+		0xc72fefd3,
+		0xf752f7da,
+		0x3f046f69,
+		0x77fa0a59,
+		0x80e4a915,
+		0x87b08601,
+		0x9b09e6ad,
 		993977747,
-		3918593370,
-		2654263191,
+		0xe990fd5a,
+		0x9e34d797,
 		753973209,
 		36408145,
-		2530585658,
+		0x96d5ac3a,
 		25011837,
-		3520020182,
-		2088578344,
+		0xd1cf3ed6,
+		0x7c7d2d28,
 		530523599,
-		2918365339,
-		1524020338,
-		1518925132,
-		3760827505,
-		3759777254,
-		1202760957,
-		3985898139,
-		3906192525,
+		0xadf2b89b,
+		0x5ad6b472,
+		0x5a88f54c,
+		0xe029ac71,
+		0xe019a5e6,
+		0x47b0acfd,
+		0xed93fa9b,
+		0xe8d3c48d,
 		674977740,
-		4174734889,
-		2031300136,
-		2019492241,
-		3983892565,
-		4153806404,
-		3822280332,
+		0xf8d56629,
+		0x79132e28,
+		0x785f0191,
+		0xed756055,
+		0xf7960e44,
+		0xe3d35e8c,
 		352677332,
-		2297720250,
+		0x88f46dba,
 		60907813,
 		90501309,
-		3286998549,
-		1016092578,
-		2535922412,
-		2839152426,
+		0xc3eb9e15,
+		0x3c9057a2,
+		0x97271aec,
+		0xa93a072a,
 		457141659,
 		509813237,
-		4120667899,
+		0xf59c66fb,
 		652014361,
-		1966332200,
-		2975202805,
+		0x7533d928,
+		0xb155fdf5,
 		55981186,
-		2327461051,
+		0x8aba3cbb,
 		676427537,
-		3255491064,
-		2882294119,
-		3433927263,
-		1307055953,
+		0xc20ad9f8,
+		0xabcc5167,
+		0xccad925f,
+		0x4de81751,
 		942726286,
 		933058658,
-		2468411793,
-		3933900994,
-		4215176142,
-		1361170020,
-		2001714738,
-		2830558078,
-		3274259782,
-		1222529897,
-		1679025792,
-		2729314320,
-		3714953764,
-		1770335741,
-		151462246,
-		3013232138,
-		1682292957,
-		1483529935,
+		0x9320f991,
+		0xea7a90c2,
+		0xfb3e7bce,
+		0x5121ce64,
+		0x774fbe32,
+		0xa8b6e37e,
+		0xc3293d46,
+		0x48de5369,
+		0x6413e680,
+		0xa2ae0810,
+		0xdd6db224,
+		0x69852dfd,
+		0x9072166,
+		0xb39a460a,
+		0x6445c0dd,
+		0x586cdecf,
 		471910574,
-		1539241949,
+		0x5bbef7dd,
 		458788160,
-		3436315007,
-		1807016891,
-		3718408830,
+		0xccd2017f,
+		0x6bb4e3bb,
+		0xdda26a7e,
 		978976581,
-		1043663428,
-		3165965781,
-		1927990952,
-		4200891579,
-		2372276910,
-		3208408903,
-		3533431907,
-		1412390302,
-		2931980059,
-		4132332400,
-		1947078029,
-		3881505623,
-		4168226417,
-		2941484381,
-		1077988104,
-		1320477388,
+		0x3e350a44,
+		0xbcb4cdd5,
+		0x72eacea8,
+		0xfa6484bb,
+		0x8d6612ae,
+		0xbf3c6f47,
+		0xd29be463,
+		0x542f5d9e,
+		0xaec2771b,
+		0xf64e6370,
+		0x740e0d8d,
+		0xe75b1357,
+		0xf8721671,
+		0xaf537d5d,
+		0x4040cb08,
+		0x4eb4e2cc,
 		886195818,
 		18198404,
 		3786409e3,
-		2509781533,
-		112762804,
-		3463356488,
-		1866414978,
+		0x95983a1d,
+		0x6b89fb4,
+		0xce6ea048,
+		0x6f3f3b82,
 		891333506,
 		18488651,
 		661792760,
-		1628790961,
-		3885187036,
-		3141171499,
+		0x611560b1,
+		0xe7933fdc,
+		0xbb3a792b,
 		876946877,
-		2693282273,
-		1372485963,
+		0xa08839e1,
+		0x51ce794b,
 		791857591,
-		2686433993,
-		3759982718,
-		3167212022,
-		3472953795,
-		2716379847,
+		0xa01fbac9,
+		0xe01cc87e,
+		0xbcc7d1f6,
+		0xcf0111c3,
+		0xa1e8aac7,
 		445679433,
-		3561995674,
-		3504004811,
-		3574258232,
+		0xd44fbd9a,
+		0xd0dadecb,
+		0xd50ada38,
 		54117162,
-		3331405415,
-		2381918588,
-		3769707343,
-		4154350007,
-		1140177722,
-		4074052095,
+		0xc6913667,
+		0x8df9317c,
+		0xe0b12b4f,
+		0xf79e59b7,
+		0x43f5bb3a,
+		0xf2d519ff,
 		668550556,
-		3214352940,
+		0xbf97222c,
 		367459370,
-		261225585,
-		2610173221,
-		4209349473,
-		3468074219,
-		3265815641,
+		0xf91fc71,
+		0x9b941525,
+		0xfae59361,
+		0xceb69ceb,
+		0xc2a86459,
 		314222801,
-		3066103646,
-		3808782860,
+		0xb6c1075e,
+		0xe3056a0c,
 		282218597,
-		3406013506,
-		3773591054,
+		0xcb03a442,
+		0xe0ec6e0e,
 		379116347,
-		1285071038,
+		0x4c98a0be,
 		846784868,
-		2669647154,
-		3771962079,
-		3550491691,
-		2305946142,
+		0x9f1f9532,
+		0xe0d392df,
+		0xd3a0342b,
+		0x8971f21e,
 		453669953,
-		1268987020,
-		3317592352,
-		3279303384,
-		3744833421,
-		2610507566,
-		3859509063,
-		266596637,
-		3847019092,
+		0x4ba3348c,
+		0xc5be7120,
+		0xc37632d8,
+		0xdf359f8d,
+		0x9b992f2e,
+		0xe60b6f47,
+		0xfe3f11d,
+		0xe54cda54,
 		517658769,
-		3462560207,
-		3443424879,
+		0xce6279cf,
+		0xcd3e7e6f,
 		370717030,
-		4247526661,
-		2224018117,
-		4143653529,
-		4112773975,
-		2788324899,
-		2477274417,
-		1456262402,
-		2901442914,
-		1517677493,
-		1846949527,
-		2295493580,
-		3734397586,
-		2176403920,
-		1280348187,
-		1908823572,
-		3871786941,
+		0xfd2c1d05,
+		0x848fd2c5,
+		0xf6fb2299,
+		0xf523f357,
+		0xa6327623,
+		0x93a83531,
+		0x56cccd02,
+		0xacf08162,
+		0x5a75ebb5,
+		0x6e163697,
+		0x88d273cc,
+		0xde966292,
+		0x81b949d0,
+		0x4c50901b,
+		0x71c65614,
+		0xe6c6c7bd,
 		846861322,
-		1172426758,
-		3287448474,
-		3383383037,
-		1655181056,
-		3139813346,
+		0x45e1d006,
+		0xc3f27b9a,
+		0xc9aa53fd,
+		0x62a80f00,
+		0xbb25bfe2,
 		901632758,
-		1897031941,
-		2986607138,
-		3066810236,
-		3447102507,
-		1393639104,
+		0x71126905,
+		0xb2040222,
+		0xb6cbcf7c,
+		0xcd769c2b,
+		0x53113ec0,
 		373351379,
 		950779232,
 		625454576,
-		3124240540,
-		4148612726,
-		2007998917,
+		0xba38209c,
+		0xf746ce76,
+		0x77afa1c5,
 		544563296,
-		2244738638,
-		2330496472,
-		2058025392,
-		1291430526,
+		0x85cbfe4e,
+		0x8ae88dd8,
+		0x7aaaf9b0,
+		0x4cf9aa7e,
 		424198748,
 		50039436,
 		29584100,
-		3605783033,
-		2429876329,
-		2791104160,
-		1057563949,
-		3255363231,
-		3075367218,
-		3463963227,
-		1469046755,
+		0xd6ebe1f9,
+		0x90d4f869,
+		0xa65cdea0,
+		0x3f09252d,
+		0xc208e69f,
+		0xb74e6132,
+		0xce77e25b,
+		0x578fdfe3,
 		985887462
 	]
 ];
 Blowfish.prototype.PARRAY = [
 	608135816,
-	2242054355,
+	0x85a308d3,
 	320440878,
 	57701188,
-	2752067618,
+	0xa4093822,
 	698298832,
-	137296536,
-	3964562569,
-	1160258022,
+	0x82efa98,
+	0xec4e6c89,
+	0x452821e6,
 	953160567,
-	3193202383,
+	0xbe5466cf,
 	887688300,
-	3232508343,
-	3380367581,
-	1065670069,
-	3041331479,
-	2450970073,
-	2306472731
+	0xc0ac29b7,
+	0xc97c50dd,
+	0x3f84d5b5,
+	0xb5470917,
+	0x9216d5d9,
+	0x8979fb1b
 ];
 Blowfish.prototype.NN = 16;
 Blowfish.prototype._clean = function(xx) {
-	if (xx < 0) xx = (xx & 2147483647) + 2147483648;
+	if (xx < 0) xx = (xx & 0x7fffffff) + 0x80000000;
 	return xx;
 };
 Blowfish.prototype._F = function(xx) {
@@ -107845,22 +107845,22 @@ function G$1(v, m, a, b, c, d, ix, iy) {
 	v[b + 1] = xor0 >>> 31 ^ xor1 << 1;
 }
 var BLAKE2B_IV32 = new Uint32Array([
-	4089235720,
-	1779033703,
-	2227873595,
-	3144134277,
-	4271175723,
-	1013904242,
-	1595750129,
-	2773480762,
-	2917565137,
-	1359893119,
+	0xf3bcc908,
+	0x6a09e667,
+	0x84caa73b,
+	0xbb67ae85,
+	0xfe94f82b,
+	0x3c6ef372,
+	0x5f1d36f1,
+	0xa54ff53a,
+	0xade682d1,
+	0x510e527f,
 	725511199,
-	2600822924,
-	4215389547,
+	0x9b05688c,
+	0xfb41bd6b,
 	528734635,
 	327033209,
-	1541459225
+	0x5be0cd19
 ]);
 var SIGMA = new Uint8Array([
 	0,
@@ -108065,7 +108065,7 @@ function compress(S, last) {
 	}
 	v[24] ^= S.t0[0];
 	v[25] ^= S.t0[1];
-	const f0 = last ? 4294967295 : 0;
+	const f0 = last ? 0xffffffff : 0;
 	v[28] ^= f0;
 	v[29] ^= f0;
 	for (let i = 0; i < 12; i++) {
@@ -108146,14 +108146,14 @@ var OUTBYTES_MAX = 64;
 var BLOCKBYTES = 128;
 var TYPE = 2;
 var VERSION = 19;
-var TAGBYTES_MAX = 4294967295;
+var TAGBYTES_MAX = 0xffffffff;
 var TAGBYTES_MIN = 4;
-var SALTBYTES_MAX = 4294967295;
+var SALTBYTES_MAX = 0xffffffff;
 var SALTBYTES_MIN = 8;
-var passwordBYTES_MAX = 4294967295;
+var passwordBYTES_MAX = 0xffffffff;
 var passwordBYTES_MIN = 8;
-var MEMBYTES_MAX = 4294967295;
-var ADBYTES_MAX = 4294967295;
+var MEMBYTES_MAX = 0xffffffff;
+var ADBYTES_MAX = 0xffffffff;
 var SECRETBYTES_MAX = 32;
 var ARGON2_BLOCK_SIZE = 1024;
 var ARGON2_PREHASH_DIGEST_LENGTH = 64;
@@ -108473,8 +108473,8 @@ function requireBzip2() {
 	bzip2.crcTable = [
 		0,
 		79764919,
-		159529838,
-		222504665,
+		0x9823b6e,
+		0xd4326d9,
 		319059676,
 		398814059,
 		445009330,
@@ -108485,59 +108485,59 @@ function requireBzip2() {
 		726387553,
 		890018660,
 		835552979,
-		1015980042,
+		0x3c8ea00a,
 		944750013,
-		1276238704,
-		1221641927,
-		1167319070,
-		1095957929,
-		1595256236,
-		1540665371,
-		1452775106,
-		1381403509,
-		1780037320,
-		1859660671,
-		1671105958,
-		1733955601,
-		2031960084,
-		2111593891,
-		1889500026,
-		1952343757,
-		2552477408,
-		2632100695,
-		2443283854,
-		2506133561,
-		2334638140,
-		2414271883,
-		2191915858,
-		2254759653,
-		3190512472,
-		3135915759,
-		3081330742,
-		3009969537,
-		2905550212,
-		2850959411,
-		2762807018,
-		2691435357,
-		3560074640,
-		3505614887,
-		3719321342,
-		3648080713,
-		3342211916,
-		3287746299,
-		3467911202,
-		3396681109,
-		4063920168,
-		4143685023,
-		4223187782,
-		4286162673,
-		3779000052,
-		3858754371,
-		3904687514,
-		3967668269,
+		0x4c11db70,
+		0x48d0c6c7,
+		0x4593e01e,
+		0x4152fda9,
+		0x5f15adac,
+		0x5bd4b01b,
+		0x569796c2,
+		0x52568b75,
+		0x6a1936c8,
+		0x6ed82b7f,
+		0x639b0da6,
+		0x675a1011,
+		0x791d4014,
+		0x7ddc5da3,
+		0x709f7b7a,
+		0x745e66cd,
+		0x9823b6e0,
+		0x9ce2ab57,
+		0x91a18d8e,
+		0x95609039,
+		0x8b27c03c,
+		0x8fe6dd8b,
+		0x82a5fb52,
+		0x8664e6e5,
+		0xbe2b5b58,
+		0xbaea46ef,
+		0xb7a96036,
+		0xb3687d81,
+		0xad2f2d84,
+		0xa9ee3033,
+		0xa4ad16ea,
+		0xa06c0b5d,
+		0xd4326d90,
+		0xd0f37027,
+		0xddb056fe,
+		0xd9714b49,
+		0xc7361b4c,
+		0xc3f706fb,
+		0xceb42022,
+		0xca753d95,
+		0xf23a8028,
+		0xf6fb9d9f,
+		0xfbb8bb46,
+		0xff79a6f1,
+		0xe13ef6f4,
+		0xe5ffeb43,
+		0xe8bccd9a,
+		0xec7dd02d,
 		881225847,
 		809987520,
-		1023691545,
+		0x3d044b19,
 		969234094,
 		662832811,
 		591600412,
@@ -108549,184 +108549,184 @@ function requireBzip2() {
 		533576470,
 		25881363,
 		88864420,
-		134795389,
-		214552010,
-		2023205639,
-		2086057648,
-		1897238633,
-		1976864222,
-		1804852699,
-		1867694188,
-		1645340341,
-		1724971778,
-		1587496639,
-		1516133128,
-		1461550545,
-		1406951526,
-		1302016099,
-		1230646740,
-		1142491917,
-		1087903418,
-		2896545431,
-		2825181984,
-		2770861561,
-		2716262478,
-		3215044683,
-		3143675388,
-		3055782693,
-		3001194130,
-		2326604591,
-		2389456536,
-		2200899649,
-		2280525302,
-		2578013683,
-		2640855108,
-		2418763421,
-		2498394922,
-		3769900519,
-		3832873040,
-		3912640137,
-		3992402750,
-		4088425275,
-		4151408268,
-		4197601365,
-		4277358050,
-		3334271071,
-		3263032808,
-		3476998961,
-		3422541446,
-		3585640067,
-		3514407732,
-		3694837229,
-		3640369242,
-		1762451694,
-		1842216281,
-		1619975040,
-		1682949687,
-		2047383090,
-		2127137669,
-		1938468188,
-		2001449195,
-		1325665622,
-		1271206113,
-		1183200824,
-		1111960463,
-		1543535498,
-		1489069629,
-		1434599652,
-		1363369299,
+		0x808d07d,
+		0xcc9cdca,
+		0x7897ab07,
+		0x7c56b6b0,
+		0x71159069,
+		0x75d48dde,
+		0x6b93dddb,
+		0x6f52c06c,
+		0x6211e6b5,
+		0x66d0fb02,
+		0x5e9f46bf,
+		0x5a5e5b08,
+		0x571d7dd1,
+		0x53dc6066,
+		0x4d9b3063,
+		0x495a2dd4,
+		0x44190b0d,
+		0x40d816ba,
+		0xaca5c697,
+		0xa864db20,
+		0xa527fdf9,
+		0xa1e6e04e,
+		0xbfa1b04b,
+		0xbb60adfc,
+		0xb6238b25,
+		0xb2e29692,
+		0x8aad2b2f,
+		0x8e6c3698,
+		0x832f1041,
+		0x87ee0df6,
+		0x99a95df3,
+		0x9d684044,
+		0x902b669d,
+		0x94ea7b2a,
+		0xe0b41de7,
+		0xe4750050,
+		0xe9362689,
+		0xedf73b3e,
+		0xf3b06b3b,
+		0xf771768c,
+		0xfa325055,
+		0xfef34de2,
+		0xc6bcf05f,
+		0xc27dede8,
+		0xcf3ecb31,
+		0xcbffd686,
+		0xd5b88683,
+		0xd1799b34,
+		0xdc3abded,
+		0xd8fba05a,
+		0x690ce0ee,
+		0x6dcdfd59,
+		0x608edb80,
+		0x644fc637,
+		0x7a089632,
+		0x7ec98b85,
+		0x738aad5c,
+		0x774bb0eb,
+		0x4f040d56,
+		0x4bc510e1,
+		0x46863638,
+		0x42472b8f,
+		0x5c007b8a,
+		0x58c1663d,
+		0x558240e4,
+		0x51435d53,
 		622672798,
 		568075817,
 		748617968,
 		677256519,
 		907627842,
 		853037301,
-		1067152940,
+		0x3f9b762c,
 		995781531,
 		51762726,
-		131386257,
-		177728840,
-		240578815,
+		0x7d4cb91,
+		0xa97ed48,
+		0xe56f0ff,
 		269590778,
 		349224269,
 		429104020,
 		491947555,
-		4046411278,
-		4126034873,
-		4172115296,
-		4234965207,
-		3794477266,
-		3874110821,
-		3953728444,
-		4016571915,
-		3609705398,
-		3555108353,
-		3735388376,
-		3664026991,
-		3290680682,
-		3236090077,
-		3449943556,
-		3378572211,
-		3174993278,
-		3120533705,
-		3032266256,
-		2961025959,
-		2923101090,
-		2868635157,
-		2813903052,
-		2742672763,
-		2604032198,
-		2683796849,
-		2461293480,
-		2524268063,
-		2284983834,
-		2364738477,
-		2175806836,
-		2238787779,
-		1569362073,
-		1498123566,
-		1409854455,
-		1355396672,
-		1317987909,
-		1246755826,
-		1192025387,
-		1137557660,
-		2072149281,
-		2135122070,
-		1912620623,
-		1992383480,
-		1753615357,
-		1816598090,
-		1627664531,
-		1707420964,
+		0xf12f560e,
+		0xf5ee4bb9,
+		0xf8ad6d60,
+		0xfc6c70d7,
+		0xe22b20d2,
+		0xe6ea3d65,
+		0xeba91bbc,
+		0xef68060b,
+		0xd727bbb6,
+		0xd3e6a601,
+		0xdea580d8,
+		0xda649d6f,
+		0xc423cd6a,
+		0xc0e2d0dd,
+		0xcda1f604,
+		0xc960ebb3,
+		0xbd3e8d7e,
+		0xb9ff90c9,
+		0xb4bcb610,
+		0xb07daba7,
+		0xae3afba2,
+		0xaafbe615,
+		0xa7b8c0cc,
+		0xa379dd7b,
+		0x9b3660c6,
+		0x9ff77d71,
+		0x92b45ba8,
+		0x9675461f,
+		0x8832161a,
+		0x8cf30bad,
+		0x81b02d74,
+		0x857130c3,
+		0x5d8a9099,
+		0x594b8d2e,
+		0x5408abf7,
+		0x50c9b640,
+		0x4e8ee645,
+		0x4a4ffbf2,
+		0x470cdd2b,
+		0x43cdc09c,
+		0x7b827d21,
+		0x7f436096,
+		0x7200464f,
+		0x76c15bf8,
+		0x68860bfd,
+		0x6c47164a,
+		0x61043093,
+		0x65c52d24,
 		295390185,
 		358241886,
 		404320391,
 		483945776,
 		43990325,
-		106832002,
-		186451547,
-		266083308,
+		0x65e2082,
+		0xb1d065b,
+		0xfdc1bec,
 		932423249,
 		861060070,
-		1041341759,
+		0x3e119d3f,
 		986742920,
 		613929101,
 		542559546,
 		756411363,
 		701822548,
-		3316196985,
-		3244833742,
-		3425377559,
-		3370778784,
-		3601682597,
-		3530312978,
-		3744426955,
-		3689838204,
-		3819031489,
-		3881883254,
-		3928223919,
-		4007849240,
-		4037393693,
-		4100235434,
-		4180117107,
-		4259748804,
-		2310601993,
-		2373574846,
-		2151335527,
-		2231098320,
-		2596047829,
-		2659030626,
-		2470359227,
-		2550115596,
-		2947551409,
-		2876312838,
-		2788305887,
-		2733848168,
-		3165939309,
-		3094707162,
-		3040238851,
-		2985771188
+		0xc5a92679,
+		0xc1683bce,
+		0xcc2b1d17,
+		0xc8ea00a0,
+		0xd6ad50a5,
+		0xd26c4d12,
+		0xdf2f6bcb,
+		0xdbee767c,
+		0xe3a1cbc1,
+		0xe760d676,
+		0xea23f0af,
+		0xeee2ed18,
+		0xf0a5bd1d,
+		0xf464a0aa,
+		0xf9278673,
+		0xfde69bc4,
+		0x89b8fd09,
+		0x8d79e0be,
+		0x803ac667,
+		0x84fbdbd0,
+		0x9abc8bd5,
+		0x9e7d9662,
+		0x933eb0bb,
+		0x97ffad0c,
+		0xafb010b1,
+		0xab710d06,
+		0xa6322bdf,
+		0xa2f33668,
+		0xbcb4666d,
+		0xb8757bda,
+		0xb5365d03,
+		0xb1f740b4
 	];
 	bzip2.array = function(bytes) {
 		var bit = 0, byte = 0;
@@ -108943,14 +108943,14 @@ function requireBzip2() {
 				outbyte = current;
 			}
 			while (copies--) {
-				crc = (crc << 8 ^ this.crcTable[(crc >> 24 ^ outbyte) & 255]) & 4294967295;
+				crc = (crc << 8 ^ this.crcTable[(crc >> 24 ^ outbyte) & 255]) & 0xffffffff;
 				stream(outbyte);
 			}
 			if (current != previous) run = 0;
 		}
 		crc = (crc ^ -1) >>> 0;
 		if ((crc | 0) != (crcblock | 0)) message.Error("Error in bzip2: crc32 do not match");
-		streamCRC = (crc ^ (streamCRC << 1 | streamCRC >>> 31)) & 4294967295;
+		streamCRC = (crc ^ (streamCRC << 1 | streamCRC >>> 31)) & 0xffffffff;
 		return streamCRC;
 	};
 	bzip2_1 = bzip2;
@@ -109016,7 +109016,7 @@ function requireUnbzip2Stream() {
 	const bz2 = requireBzip2();
 	const bitIterator = requireBit_iterator();
 	unbzip2Stream_1 = unbzip2Stream;
-	function unbzip2Stream(input, maxDecompressedBytes = Infinity) {
+	function unbzip2Stream(input, maxDecompressedBytes = 1e400) {
 		const bufferQueue = [];
 		let hasBytes = 0;
 		let blockSize = 0;
@@ -109241,7 +109241,7 @@ function keptZip(version, name) {
 function readKept(path) {
 	try {
 		const stats = lstatSync(path);
-		return stats.isFile() && stats.size < 536870912 ? readFileSync$1(path) : void 0;
+		return stats.isFile() && stats.size < 536870912 ? readFileSync(path) : void 0;
 	} catch {
 		return;
 	}
@@ -109268,7 +109268,7 @@ async function download(url) {
 		throw new Error(`Could not download ${url}: ${message(error)}`, { cause: error });
 	}
 	try {
-		return readFileSync$1(file);
+		return readFileSync(file);
 	} finally {
 		rmSync(file, { force: true });
 	}
@@ -109689,7 +109689,7 @@ function snapshotReports(directory, reports = /* @__PURE__ */ new Map()) {
 	for (const entry of entries) {
 		const path = join(directory, entry.name);
 		if (entry.isDirectory() && !SKIPPED.has(entry.name)) snapshotReports(path, reports);
-		else if (entry.isFile() && entry.name === "report-task.txt") reports.set(path, readFileSync$1(path, "utf8"));
+		else if (entry.isFile() && entry.name === "report-task.txt") reports.set(path, readFileSync(path, "utf8"));
 	}
 	return reports;
 }
@@ -109731,7 +109731,7 @@ async function direct(inputs) {
 		projectKey: inputs.projectKey,
 		tool: tool.name,
 		scannerVersion: inputs.scannerVersion,
-		report: readReport(readFileSync$1(report, "utf8")),
+		report: readReport(readFileSync(report, "utf8")),
 		warnings: warningCount()
 	}));
 }
@@ -109828,8 +109828,8 @@ async function simulate(tool, workingDirectory, temp, inputs) {
 		}
 	});
 	if (exitCode !== 0) throw new ToolFailure(buildFailure(tool, exitCode, errorOutput), errors.end());
-	if (!existsSync$1(dump)) throw new Error(missingDump(tool));
-	const text = readFileSync$1(dump, "utf8");
+	if (!existsSync(dump)) throw new Error(missingDump(tool));
+	const text = readFileSync(dump, "utf8");
 	rmSync(dump);
 	return resolveModuleBases(npm ? parseNpmDump(text) : parseProperties(text), workingDirectory);
 }
@@ -109839,16 +109839,16 @@ function nodeTypes(tool, workingDirectory, workspace) {
 		const bytes = types.files.reduce((sum, path) => sum + statSync(path).size, 0);
 		const outside = types.outside > 0 ? `, leaving out ${types.outside} links that lead outside the workspace` : "";
 		info(`Shipping ${types.files.length} type declaration files (${Math.ceil(bytes / 1048576)} MB) and ${types.links.length} links from node_modules${outside}`);
-	} else if ((tool.name === "npm" || tool.name === "scanner") && existsSync$1(join(workingDirectory, "package.json"))) info("No type declarations found in node_modules: the analysis of pull requests resolves fewer types");
+	} else if ((tool.name === "npm" || tool.name === "scanner") && existsSync(join(workingDirectory, "package.json"))) info("No type declarations found in node_modules: the analysis of pull requests resolves fewer types");
 	return types;
 }
 function pullRequestNumber() {
 	const eventPath = process.env.GITHUB_EVENT_PATH;
 	if (process.env.GITHUB_EVENT_NAME !== "pull_request" || !eventPath) return void 0;
-	return JSON.parse(readFileSync$1(eventPath, "utf8")).pull_request.number;
+	return JSON.parse(readFileSync(eventPath, "utf8")).pull_request.number;
 }
 function warnWithoutSettings(tool, directory, buildArguments) {
-	if (tool.name === "scanner" && !existsSync$1(join(directory, "sonar-project.properties")) && !buildArguments.some((arg) => arg.startsWith("-Dsonar.sources="))) warn(`No sonar-project.properties in ${directory}, so the scanner analyses the whole directory: add one with sonar.sources or point working-directory at the project`);
+	if (tool.name === "scanner" && !existsSync(join(directory, "sonar-project.properties")) && !buildArguments.some((arg) => arg.startsWith("-Dsonar.sources="))) warn(`No sonar-project.properties in ${directory}, so the scanner analyses the whole directory: add one with sonar.sources or point working-directory at the project`);
 }
 async function executable(tool, version) {
 	return tool.name === "scanner" ? installScanner(version) : tool.executable;
@@ -109896,7 +109896,7 @@ async function analyze(inputs, report) {
 	const eventPath = process.env.GITHUB_EVENT_PATH;
 	await analyzeRun(inputs, {
 		eventName: process.env.GITHUB_EVENT_NAME ?? "",
-		event: eventPath ? JSON.parse(readFileSync$1(eventPath, "utf8")) : {},
+		event: eventPath ? JSON.parse(readFileSync(eventPath, "utf8")) : {},
 		repository: process.env.GITHUB_REPOSITORY ?? "",
 		sha: process.env.GITHUB_SHA ?? "",
 		refName: process.env.GITHUB_REF_NAME ?? "",
@@ -109964,7 +109964,7 @@ async function analyzeCommit(inputs, context, origin, workspace, found) {
 	const removedLinks = removeOutwardLinks(workspace);
 	const artifact = await downloadArtifact(found, temp);
 	checkNoLinks(artifact);
-	const manifest = readManifest(readFileSync$1(join(artifact, "settings.json"), "utf8"), name);
+	const manifest = readManifest(readFileSync(join(artifact, "settings.json"), "utf8"), name);
 	let pullRequest;
 	let choiceWarning;
 	if (origin.pullRequests) {
@@ -109989,7 +109989,7 @@ async function analyzeCommit(inputs, context, origin, workspace, found) {
 		...unpackWorkspace(join(artifact, "workspace"), workspace, resolved.sourceRoots, resolved.reports),
 		...recreateLinks(workspace, manifest.links)
 	];
-	if (existsSync$1(join(artifact, "home"))) cpSync(join(artifact, "home"), home, { recursive: true });
+	if (existsSync(join(artifact, "home"))) cpSync(join(artifact, "home"), home, { recursive: true });
 	warnLeftOut(leftOut, (counts) => `The analysis left out ${counts}. The job summary lists them and the log says why.`);
 	if (choiceWarning) warn(choiceWarning);
 	const properties = resolved.properties;
@@ -110040,13 +110040,13 @@ async function analyzeCommit(inputs, context, origin, workspace, found) {
 		untested: off,
 		turnedOn,
 		leftOut,
-		report: existsSync$1(reportTask) ? readReport(readFileSync$1(reportTask, "utf8")) : void 0,
+		report: existsSync(reportTask) ? readReport(readFileSync(reportTask, "utf8")) : void 0,
 		warnings: warningCount()
 	}));
 	return { analysed: true };
 }
 async function withoutCommands(run) {
-	const resume = randomUUID();
+	const resume = randomUUID$2();
 	info(`::stop-commands::${resume}`);
 	try {
 		return await run();
@@ -110067,7 +110067,7 @@ function logUntestedLanguages(languages, buildArguments) {
 function followsUntrustedRun(eventName) {
 	const eventPath = process.env.GITHUB_EVENT_PATH;
 	if (eventName !== "workflow_run" || !eventPath) return false;
-	const { workflow_run: run, repository } = JSON.parse(readFileSync$1(eventPath, "utf8"));
+	const { workflow_run: run, repository } = JSON.parse(readFileSync(eventPath, "utf8"));
 	return run.event.startsWith("pull_request") || run.head_repository.full_name.toLowerCase() !== (process.env.GITHUB_REPOSITORY ?? "").toLowerCase() || run.head_branch !== repository.default_branch && [run.actor, run.triggering_actor].some((account) => account?.type === "Bot");
 }
 async function dispatch(inputs, report) {

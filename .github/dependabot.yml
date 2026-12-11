@@ -64,6 +64,24 @@ updates:
         patterns: ['*']
         update-types: ['minor', 'patch']
 
+  - package-ecosystem: 'uv'
+    directory: '/fixtures/uv'
+    schedule:
+      interval: 'weekly'
+    cooldown:
+      default-days: 7
+    groups:
+      fixtures-uv:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+
+  - package-ecosystem: 'pip'
+    directory: '/.github/actions/build-fixture/uv'
+    schedule:
+      interval: 'weekly'
+    cooldown:
+      default-days: 7
+
   - package-ecosystem: 'npm'
     directory: '/'
     schedule:

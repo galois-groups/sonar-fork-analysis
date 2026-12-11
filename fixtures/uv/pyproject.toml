@@ -1,0 +1,7 @@
+# A uv workspace. uv keeps one virtual environment at the root for all its members. The action
+# analyses the member in packages/app and finds pysonar in that environment.
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[dependency-groups]
+dev = ["pysonar>=1.8", "pytest", "pytest-cov"]

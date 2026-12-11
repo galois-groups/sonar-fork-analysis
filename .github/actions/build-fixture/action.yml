@@ -4,7 +4,7 @@ description:
   the action.'
 inputs:
   fixture:
-    description: 'The fixture: maven, gradle, npm, pnpm, python or infra.'
+    description: 'The fixture: maven, gradle, npm, pnpm, python, uv or infra.'
     required: true
 runs:
   using: composite
@@ -54,12 +54,12 @@ runs:
         pnpm -r test
 
     - name: 'Set up Python'
-      if: inputs.fixture == 'python'
+      if: inputs.fixture == 'python' || inputs.fixture == 'uv'
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
-        python-version-file: fixtures/python/.python-version
+        python-version-file: fixtures/${{ inputs.fixture }}/.python-version
 
-    # In the project's own virtual environment, where the action looks for pysonar first.
+    # Without pysonar, so the action runs the latest release.
     - name: 'Test the Python fixture'
       if: inputs.fixture == 'python'
       shell: bash
@@ -69,3 +69,19 @@ runs:
         if [ "$RUNNER_OS" = Windows ]; then bin=.venv/Scripts; else bin=.venv/bin; fi
         "$bin/python" -m pip install --require-hashes --no-deps -r requirements.txt
         "$bin/python" -m pytest
+
+    # The members aren't packages, so uv builds nothing and only installs the wheels uv.lock pins. It
+    # must use the Python set up above, not download one.
+    - name: 'Test the uv fixture'
+      if: inputs.fixture == 'uv'
+      shell: bash
+      working-directory: fixtures/uv
+      env:
+        UV_PYTHON_DOWNLOADS: never
+      run: |
+        if [ "$RUNNER_OS" = Windows ]; then bin=Scripts; else bin=bin; fi
+        python -m venv "$RUNNER_TEMP/uv"
+        "$RUNNER_TEMP/uv/$bin/python" -m pip install --require-hashes --no-deps -r "$GITHUB_ACTION_PATH/uv/requirements.txt"
+        "$RUNNER_TEMP/uv/$bin/uv" sync --locked --no-build
+        cd packages/app
+        "../../.venv/$bin/python" -m pytest

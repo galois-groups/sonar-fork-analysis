@@ -1247,7 +1247,8 @@ describe('run in analyze mode', () => {
       'sonar.java.binaries': '{workspace}/target/classes',
       'sonar.host.url': 'https://evil.example.com',
       'sonar.sca.enabled': 'true',
-      'sonar.scanner.autoconfig.enabled': 'true'
+      'sonar.scanner.autoconfig.enabled': 'true',
+      'sonar.plugins.loadAll': 'true'
     })
 
     await run()
@@ -1282,6 +1283,8 @@ describe('run in analyze mode', () => {
     expect(settings).not.toContain('sonar.sca.enabled=true')
     expect(settings).toContain('sonar.scanner.autoconfig.enabled=false')
     expect(settings).not.toContain('sonar.scanner.autoconfig.enabled=true')
+    expect(settings).toContain('sonar.plugins.loadAll=false')
+    expect(settings).not.toContain('sonar.plugins.loadAll=true')
     expect(
       readFileSync(join(project, 'target', 'classes', 'App.class'), 'utf8')
     ).toBe('bytes')

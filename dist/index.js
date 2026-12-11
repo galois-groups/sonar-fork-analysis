@@ -79274,7 +79274,9 @@ function trustedProperties(target, analysed, workingDirectory, languages) {
 		["sonar.scm.revision", analysed.headSha],
 		["sonar.working.directory", workingDirectory],
 		["sonar.sca.enabled", "false"],
-		["sonar.scanner.autoconfig.enabled", "false"]
+		["sonar.scanner.autoconfig.enabled", "false"],
+		["sonar.plugins.loadAll", "false"],
+		["sonar.plugins.downloadOnlyRequired", "true"]
 	]);
 	for (const language of untestedLanguages(languages)) properties.set(`sonar.lang.patterns.${language}`, NO_FILE);
 	if (target.organization) properties.set("sonar.organization", target.organization);

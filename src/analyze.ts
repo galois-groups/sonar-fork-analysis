@@ -706,7 +706,11 @@ export function trustedProperties(
     // build; this turns off all of it, including the readers deriving the project's layout from its
     // build files (SonarCloud engine 13.14, Gradle from 13.16, behind server-side feature flags;
     // SonarQube's from 13.15, Gradle from 13.16).
-    ['sonar.scanner.autoconfig.enabled', 'false']
+    ['sonar.scanner.autoconfig.enabled', 'false'],
+    // Turning languages off below works only while the engine loads just the analyzers of the
+    // languages it finds. These are the engine's defaults, but a server's settings could change them.
+    ['sonar.plugins.loadAll', 'false'],
+    ['sonar.plugins.downloadOnlyRequired', 'true']
   ])
   // Files of untested languages get no language, so the engine never loads those analyzers.
   for (const language of untestedLanguages(languages))

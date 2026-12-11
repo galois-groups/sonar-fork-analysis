@@ -1026,6 +1026,8 @@ describe('trustedProperties', () => {
       'sonar.working.directory': '/tmp/scannerwork',
       'sonar.sca.enabled': 'false',
       'sonar.scanner.autoconfig.enabled': 'false',
+      'sonar.plugins.loadAll': 'false',
+      'sonar.plugins.downloadOnlyRequired': 'true',
       'sonar.lang.patterns.php': NO_FILE,
       'sonar.lang.patterns.rust': NO_FILE,
       'sonar.organization': 'org',

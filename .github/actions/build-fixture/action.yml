@@ -36,6 +36,19 @@ runs:
           fixtures/${{ inputs.fixture }}/${{ case(inputs.fixture == 'pnpm',
           'pnpm-lock.yaml', 'package-lock.json') }}
 
+    - name: 'Set up Python'
+      if: inputs.fixture == 'python' || inputs.fixture == 'uv'
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version-file: .python-version
+
+    # The latest uv. The cache key reads only the uv fixture's files.
+    - name: 'Set up uv'
+      if: inputs.fixture == 'uv'
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        working-directory: fixtures/uv
+
     - name: 'Test the npm fixture'
       if: inputs.fixture == 'npm'
       shell: bash
@@ -52,12 +65,6 @@ runs:
       run: |
         pnpm install --frozen-lockfile
         pnpm -r test
-
-    - name: 'Set up Python'
-      if: inputs.fixture == 'python' || inputs.fixture == 'uv'
-      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-      with:
-        python-version-file: .python-version
 
     # Without pysonar, so the action runs the latest release.
     - name: 'Test the Python fixture'
@@ -79,9 +86,7 @@ runs:
       env:
         UV_PYTHON_DOWNLOADS: never
       run: |
-        if [ "$RUNNER_OS" = Windows ]; then bin=Scripts; else bin=bin; fi
-        python -m venv "$RUNNER_TEMP/uv"
-        "$RUNNER_TEMP/uv/$bin/python" -m pip install --require-hashes --no-deps -r "$GITHUB_ACTION_PATH/uv/requirements.txt"
-        "$RUNNER_TEMP/uv/$bin/uv" sync --locked --no-build
+        uv sync --locked --no-build
         cd packages/app
+        if [ "$RUNNER_OS" = Windows ]; then bin=Scripts; else bin=bin; fi
         "../../.venv/$bin/python" -m pytest

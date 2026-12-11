@@ -69,9 +69,9 @@ Then run `npm run all` and open a pull request of its own. The changes to
 The pnpm, Python and uv fixtures need no refresh. The pnpm fixture's only
 indirect dependency comes with `@types/node`, which Dependabot updates. The
 Python fixture's `requirements.txt` pins every package with its hashes, so
-Dependabot updates all of them. So do the uv fixture's `uv.lock` and the
-`requirements.txt` that pins uv for it. To add a package to a
-`requirements.txt`, rerun the command at the top of the file.
+Dependabot updates all of them. It also updates the uv fixture's `uv.lock`. To
+add a package to the Python fixture, rerun the command at the top of its
+`requirements.txt`.
 
 Third-party actions added to a workflow must also be added to the repository's
 allowed actions.

@@ -72,21 +72,16 @@ runs:
       shell: bash
       working-directory: fixtures/python
       run: |
-        python -m venv .venv
-        if [ "$RUNNER_OS" = Windows ]; then bin=.venv/Scripts; else bin=.venv/bin; fi
-        "$bin/python" -m pip install --require-hashes --no-deps -r requirements.txt
-        "$bin/python" -m pytest
+        pip install --require-hashes --no-deps -r requirements.txt
+        pytest
 
     # The members aren't packages, so uv builds nothing and only installs the wheels uv.lock pins. It
-    # must use the Python set up above, not download one.
+    # must use the Python set up above, not download one. The dev group, which has pysonar, is the
+    # workspace root's.
     - name: 'Test the uv fixture'
       if: inputs.fixture == 'uv'
       shell: bash
-      working-directory: fixtures/uv
+      working-directory: fixtures/uv/packages/app
       env:
         UV_PYTHON_DOWNLOADS: never
-      run: |
-        uv sync --locked --no-build
-        cd packages/app
-        if [ "$RUNNER_OS" = Windows ]; then bin=Scripts; else bin=bin; fi
-        "../../.venv/$bin/python" -m pytest
+      run: uv run --locked --no-build --group dev pytest

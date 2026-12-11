@@ -78172,6 +78172,11 @@ If the error persists, please check whether Actions and API requests are operati
 	}
 };
 new DefaultArtifactClient();
+// src/program.ts
+async function runProgram(path, args, options) {
+	const escaped = path.replaceAll("\"", String.raw`\"`);
+	return exec(`"${escaped}"`, args, options);
+}
 // src/properties.ts
 function parseProperties(text) {
 	const properties = /* @__PURE__ */ new Map();
@@ -78399,7 +78404,7 @@ var OFFLINE_PROXY = ["-Dsonar.scanner.proxyHost=127.0.0.1", "-Dsonar.scanner.pro
 async function scannerServer(scanner, args, options, dump) {
 	const errors = new ErrorLines("scanner");
 	try {
-		const exitCode = await exec(scanner, [
+		const exitCode = await runProgram(scanner, [
 			...args,
 			...OFFLINE_PROXY,
 			`-Dsonar.scanner.internal.dumpToFile=${dump}`
@@ -109823,7 +109828,7 @@ async function direct(inputs) {
 	const reportsBefore = snapshotReports(workingDirectory);
 	let errorOutput = "";
 	const errors = new ErrorLines(tool.name);
-	const exitCode = await exec(await executable(tool, inputs.scannerVersion), args, {
+	const exitCode = await runProgram(await executable(tool, inputs.scannerVersion), args, {
 		cwd: workingDirectory,
 		env,
 		ignoreReturnCode: true,
@@ -109934,7 +109939,7 @@ async function simulate(tool, workingDirectory, temp, inputs) {
 		errorOutput += data.toString();
 	};
 	const errors = new ErrorLines(tool.name);
-	const exitCode = await exec(await executable(tool, inputs.scannerVersion), args, {
+	const exitCode = await runProgram(await executable(tool, inputs.scannerVersion), args, {
 		cwd: workingDirectory,
 		env,
 		ignoreReturnCode: true,
@@ -110148,7 +110153,7 @@ async function analyzeCommit(inputs, context, origin, workspace, found) {
 	info(`Analysing ${name}`);
 	env.SONAR_TOKEN = inputs.token;
 	const errors = new ErrorLines("scanner");
-	const exitCode = await withoutCommands(() => exec(scanner, args, {
+	const exitCode = await withoutCommands(() => runProgram(scanner, args, {
 		cwd,
 		env,
 		ignoreReturnCode: true,

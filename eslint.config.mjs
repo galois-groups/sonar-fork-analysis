@@ -130,6 +130,25 @@ export default defineConfig(
     }
   },
   {
+    files: ['src/**'],
+    ignores: ['src/program.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@actions/exec',
+              importNames: ['exec'],
+              message:
+                'Use runProgram() from program.ts: exec splits a path at its spaces.'
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
     files: ['__tests__/**', '__fixtures__/**'],
     extends: [vitest.configs.recommended],
     // Its test is Vitest's, with .prop added.

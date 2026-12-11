@@ -215,7 +215,10 @@ a pattern no file can match. Files of those languages are still indexed, but
 without a language. Their analyzers never load in the job that has the token.
 `sonar.lang.patterns.<language>` replaces the language's own file suffixes and
 patterns. So the build can still carry those, but they can't turn a language
-back on.
+back on. A server's settings could make the engine load every analyzer from the
+start. So the Sonar workflow also sets `sonar.plugins.loadAll` to `false` for
+SonarQube Cloud and `sonar.plugins.downloadOnlyRequired` to `true` for
+SonarQube.
 
 Without the server's list, the action can't know which languages to turn off. So
 if it can't get the list, it stops without analysing. All this relies on how the
@@ -358,4 +361,8 @@ One sample project also holds a PHP file with a known issue. It checks that
 untested languages stay off on the fork path. The direct analysis must report
 the issue, but the fork path must not analyse the file.
 
-Older SonarQube Server versions and commercial editions aren't tested.
+Older SonarQube Server versions and commercial editions aren't tested. Neither
+are plugins that an admin adds to a SonarQube Server. A plugin with a language
+of its own stays off like any untested language. But a plugin that adds rules to
+a tested language still runs in the job that has the token. So does a plugin
+that runs whatever the language.

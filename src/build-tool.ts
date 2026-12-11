@@ -124,10 +124,10 @@ function detectName(directory: string): BuildTool['name'] {
   if (maven) return 'maven'
   if (gradle) return 'gradle'
   if (existsSync(join(directory, 'package.json'))) return 'npm'
-  // Before pyproject.toml: Python projects that already have a sonar-project.properties keep the CLI.
-  if (existsSync(join(directory, 'sonar-project.properties'))) return 'scanner'
+  // Last: the npm scanner and pysonar read sonar-project.properties too.
   if (existsSync(join(directory, 'pyproject.toml'))) return 'python'
+  if (existsSync(join(directory, 'sonar-project.properties'))) return 'scanner'
   throw new Error(
-    `No Maven or Gradle build, package.json, sonar-project.properties or pyproject.toml found in '${directory}', set the working-directory input`
+    `No Maven or Gradle build, package.json, pyproject.toml or sonar-project.properties found in '${directory}', set the working-directory input`
   )
 }

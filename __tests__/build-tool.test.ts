@@ -200,11 +200,11 @@ describe('detectBuildTool', () => {
       expect(detectBuildTool(directory).executable).toBe('pipx')
     })
 
-    it('keeps the scanner CLI for a Python project with sonar-project.properties, unless asked', () => {
+    it('runs pysonar on a Python project with sonar-project.properties, which it also reads, unless asked', () => {
       noPysonarOnPath()
       const directory = project('pyproject.toml', 'sonar-project.properties')
-      expect(detectBuildTool(directory).name).toBe('scanner')
-      expect(detectBuildTool(directory, 'python').name).toBe('python')
+      expect(detectBuildTool(directory).name).toBe('python')
+      expect(detectBuildTool(directory, 'scanner').name).toBe('scanner')
     })
 
     it('prefers a Node project to pyproject.toml', () => {
@@ -234,7 +234,7 @@ describe('detectBuildTool', () => {
 
   it('points at working-directory when nothing is found', () => {
     expect(() => detectBuildTool(project('README.md'))).toThrow(
-      /No Maven or Gradle build, package.json, sonar-project.properties or pyproject.toml found in .*, set the working-directory input/
+      /No Maven or Gradle build, package.json, pyproject.toml or sonar-project.properties found in .*, set the working-directory input/
     )
   })
 })

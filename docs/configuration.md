@@ -35,9 +35,9 @@ build-arguments: |
 ## Build tools
 
 The action picks the build tool from the files in the working directory. Maven
-or Gradle come first, then the npm scanner for a `package.json`, then Sonar's
-scanner for a `sonar-project.properties`, then pysonar for a `pyproject.toml`.
-So a Python project with a `sonar-project.properties` keeps the scanner CLI.
+or Gradle come first, then the npm scanner for a `package.json`, then pysonar
+for a `pyproject.toml`. Sonar's scanner CLI comes last, for a
+`sonar-project.properties`. The npm scanner and pysonar read that file too.
 [`build-tool`](#inputs) forces one.
 
 ### Maven and Gradle

@@ -79385,9 +79385,9 @@ function detectName(directory) {
 	if (maven) return "maven";
 	if (gradle) return "gradle";
 	if (existsSync(join(directory, "package.json"))) return "npm";
-	if (existsSync(join(directory, "sonar-project.properties"))) return "scanner";
 	if (existsSync(join(directory, "pyproject.toml"))) return "python";
-	throw new Error(`No Maven or Gradle build, package.json, sonar-project.properties or pyproject.toml found in '${directory}', set the working-directory input`);
+	if (existsSync(join(directory, "sonar-project.properties"))) return "scanner";
+	throw new Error(`No Maven or Gradle build, package.json, pyproject.toml or sonar-project.properties found in '${directory}', set the working-directory input`);
 }
 // src/direct.ts
 var DEFAULT_GOALS = {

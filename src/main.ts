@@ -1,6 +1,5 @@
 import * as core from '@actions/core'
 import { DefaultArtifactClient, GHESNotSupportedError } from '@actions/artifact'
-import { exec } from '@actions/exec'
 import {
   cpSync,
   existsSync,
@@ -69,6 +68,7 @@ import {
   typeInformation,
   type TypeInformation
 } from './prepare.js'
+import { runProgram } from './program.js'
 import { parseNpmDump, parseProperties, parsePythonDump } from './properties.js'
 import { findNewReport, snapshotReports } from './report.js'
 import { installScanner } from './scanner.js'
@@ -121,7 +121,7 @@ async function direct(inputs: Inputs): Promise<void> {
   const reportsBefore = snapshotReports(workingDirectory)
   let errorOutput = ''
   const errors = new ErrorLines(tool.name)
-  const exitCode = await exec(
+  const exitCode = await runProgram(
     await executable(tool, inputs.scannerVersion),
     args,
     {
@@ -333,7 +333,7 @@ async function simulate(
     errorOutput += data.toString()
   }
   const errors = new ErrorLines(tool.name)
-  const exitCode = await exec(
+  const exitCode = await runProgram(
     await executable(tool, inputs.scannerVersion),
     args,
     {
@@ -709,7 +709,7 @@ async function analyzeCommit(
   env.SONAR_TOKEN = inputs.token
   const errors = new ErrorLines('scanner')
   const exitCode = await withoutCommands(() =>
-    exec(scanner, args, {
+    runProgram(scanner, args, {
       cwd,
       env,
       ignoreReturnCode: true,

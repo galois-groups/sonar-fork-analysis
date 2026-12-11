@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { exec } from '../__fixtures__/exec.js'
 import { answer, request } from '../__fixtures__/http.js'
 
-vi.doMock('@actions/exec', () => ({ exec }))
+vi.doMock('../src/program.js', () => ({ runProgram: exec }))
 vi.doMock('../src/http.js', () => ({ request }))
 
 const {

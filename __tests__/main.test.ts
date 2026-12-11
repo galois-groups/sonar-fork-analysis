@@ -22,7 +22,8 @@ import { answer, request } from '../__fixtures__/http.js'
 
 // Mocks must be declared before the module under test is imported.
 vi.doMock('@actions/core', () => core)
-vi.doMock('@actions/exec', () => ({ exec, getExecOutput }))
+vi.doMock('@actions/exec', () => ({ getExecOutput }))
+vi.doMock('../src/program.js', () => ({ runProgram: exec }))
 vi.doMock('../src/http.js', () => ({ request }))
 const installScanner = vi.fn<(version?: string) => Promise<string>>(
   async () => '/opt/sonar-scanner/bin/sonar-scanner'

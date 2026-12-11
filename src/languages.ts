@@ -1,6 +1,6 @@
-import { exec } from '@actions/exec'
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { request, type Answer } from './http.js'
+import { runProgram } from './program.js'
 import { parseProperties } from './properties.js'
 import { retry } from './retry.js'
 import { ErrorLines, ToolFailure } from './tool-errors.js'
@@ -95,7 +95,7 @@ export async function scannerServer(
 ): Promise<string> {
   const errors = new ErrorLines('scanner')
   try {
-    const exitCode = await exec(
+    const exitCode = await runProgram(
       scanner,
       [
         ...args,

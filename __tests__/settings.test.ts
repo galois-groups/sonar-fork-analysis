@@ -195,7 +195,10 @@ describe('isAllowed', () => {
     'sonar.rpg.leftMarginWidth',
     'sonar.docker.file.patterns',
     'sonar.python.file.suffixes',
-    'sonar.cobol.file.suffixes'
+    'sonar.cobol.file.suffixes',
+    'sonar.filesize.limit',
+    'sonar.cpd.py.minimumTokens',
+    'sonar.cpd.java.minimumLines'
   ])('allows %s', (key) => {
     expect(isAllowed(key)).toBe(true)
   })
@@ -215,6 +218,7 @@ describe('isAllowed', () => {
     'sonar.lang.patterns.py.file.suffixes',
     // A DD name with a dot is not one the path checks recognise.
     'sonar.pli.includeDdname.a.b.path',
+    'sonar.cpd.a.b.minimumTokens',
     'env.COVERAGE_REPORTPATHS'
   ])('refuses %s', (key) => {
     expect(isAllowed(key)).toBe(false)

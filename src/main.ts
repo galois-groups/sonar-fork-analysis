@@ -60,13 +60,16 @@ import {
   directArtifactName,
   missingDump,
   npmSimulationProperties,
+  pythonSimulationProperties,
   resolveModuleBases,
+  simulationFailure,
   simulationProperties,
+  STAND_IN_SCRIPT,
   stageAnalysis,
   typeInformation,
   type TypeInformation
 } from './prepare.js'
-import { parseNpmDump, parseProperties } from './properties.js'
+import { parseNpmDump, parseProperties, parsePythonDump } from './properties.js'
 import { findNewReport, snapshotReports } from './report.js'
 import { installScanner } from './scanner.js'
 import { forgetSecrets, secret } from './secrets.js'
@@ -99,7 +102,11 @@ import {
 async function direct(inputs: Inputs): Promise<void> {
   if (!inputs.projectKey) throw new Error('Input required: project-key')
   const workingDirectory = resolve(inputs.workingDirectory)
-  const tool = detectBuildTool(workingDirectory, inputs.buildTool)
+  const tool = detectBuildTool(
+    workingDirectory,
+    inputs.buildTool,
+    resolve(process.env.GITHUB_WORKSPACE ?? process.cwd())
+  )
   warnWithoutSettings(tool, workingDirectory, inputs.buildArguments)
   const args = sonarBuildArguments(
     tool,
@@ -192,7 +199,11 @@ async function prepare(inputs: Inputs): Promise<void> {
   if (!inputs.projectKey) throw new Error('Input required: project-key')
   const name = artifactName(inputs.projectKey)
   const workingDirectory = resolve(inputs.workingDirectory)
-  const tool = detectBuildTool(workingDirectory, inputs.buildTool)
+  const tool = detectBuildTool(
+    workingDirectory,
+    inputs.buildTool,
+    resolve(process.env.GITHUB_WORKSPACE ?? process.cwd())
+  )
   warnWithoutSettings(tool, workingDirectory, inputs.buildArguments)
   const temp = tempDirectory()
   const settings = await simulate(tool, workingDirectory, temp, inputs)
@@ -276,25 +287,38 @@ async function simulate(
   inputs: Inputs
 ): Promise<Map<string, string>> {
   const npm = tool.name === 'npm'
-  const dump = join(temp, npm ? 'dump.json' : 'dump.properties')
+  const python = tool.name === 'python'
+  const dump = join(temp, npm || python ? 'dump.json' : 'dump.properties')
   let simulation = simulationProperties(dump)
-  if (npm) {
+  if (npm || python) {
     const placeholder = join(temp, 'placeholder.jar')
     writeFileSync(placeholder, '')
     const home = join(temp, 'sonar-home')
     mkdirSync(home)
-    simulation = npmSimulationProperties(
-      dump,
-      placeholder,
-      home,
-      inputs.hostUrl
-    )
+    if (npm) {
+      simulation = npmSimulationProperties(
+        dump,
+        placeholder,
+        home,
+        inputs.hostUrl
+      )
+    } else {
+      // Next to the dump, where the script writes it.
+      const script = join(temp, 'stand-in.mjs')
+      writeFileSync(script, STAND_IN_SCRIPT)
+      simulation = pythonSimulationProperties(
+        { node: process.execPath, script },
+        placeholder,
+        home
+      )
+    }
   }
+  // Last, so build-arguments can't override them.
   const args = sonarBuildArguments(
     tool,
     inputs.buildGoals,
-    simulation,
-    inputs.buildArguments
+    [],
+    [...inputs.buildArguments, ...simulation]
   )
 
   core.info(
@@ -302,6 +326,8 @@ async function simulate(
   )
   const env = jobEnvironment()
   delete env.SONAR_TOKEN
+  // The stand-in runs on the action's Node, so nothing should load into it.
+  if (python) delete env.NODE_OPTIONS
   let errorOutput = ''
   const collect = (data: Buffer): void => {
     errorOutput += data.toString()
@@ -329,7 +355,9 @@ async function simulate(
   )
   if (exitCode !== 0)
     throw new ToolFailure(
-      buildFailure(tool, exitCode, errorOutput),
+      python
+        ? simulationFailure(exitCode, errorOutput)
+        : buildFailure(tool, exitCode, errorOutput),
       errors.end()
     )
   if (!existsSync(dump)) throw new Error(missingDump(tool))
@@ -337,10 +365,13 @@ async function simulate(
   // The dump holds the build's whole environment, so it never leaves this machine.
   const text = readFileSync(dump, 'utf8')
   rmSync(dump)
-  return resolveModuleBases(
-    npm ? parseNpmDump(text) : parseProperties(text),
-    workingDirectory
-  )
+  return resolveModuleBases(parseDump(tool, text), workingDirectory)
+}
+
+function parseDump(tool: BuildTool, text: string): Map<string, string> {
+  if (tool.name === 'npm') return parseNpmDump(text)
+  if (tool.name === 'python') return parsePythonDump(text)
+  return parseProperties(text)
 }
 
 // The type declarations a Node project's analysis needs from node_modules.
@@ -402,6 +433,9 @@ function warnWithoutSettings(
 
 // Without a build to run, the action runs the scanner CLI itself.
 async function executable(tool: BuildTool, version: string): Promise<string> {
+  // Which copy runs depends on the project's environment, so the log says.
+  if (tool.name === 'python')
+    core.info(`Running ${[tool.executable, ...tool.prefix].join(' ')}`)
   return tool.name === 'scanner' ? installScanner(version) : tool.executable
 }
 

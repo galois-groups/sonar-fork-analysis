@@ -1,0 +1,24 @@
+[project]
+name = "fixture-uv-app"
+version = "1.0.0"
+requires-python = ">=3.13"
+
+# Only the workspace's environment runs it, so uv never builds it.
+[tool.uv]
+package = false
+
+[tool.sonar]
+sources = "src"
+python.coverage.reportPaths = "coverage.xml"
+python.xunit.reportPath = "test-results.xml"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "--cov --cov-report=xml --junitxml=test-results.xml"
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+# Sonar matches report paths against the project's files.
+relative_files = true

@@ -28,7 +28,7 @@ import fs$1, { accessSync, appendFileSync, constants, copyFileSync, cpSync, exis
 import fs$2, { realpath } from "fs/promises";
 import * as fs from "fs";
 import { existsSync as existsSync$1, readFileSync as readFileSync$1 } from "fs";
-import { basename, dirname, isAbsolute, join, relative, resolve as resolve$1, sep as sep$2 } from "node:path";
+import { basename, delimiter as delimiter$1, dirname, isAbsolute, join, relative, resolve as resolve$1, sep as sep$2 } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { setTimeout as setTimeout$1 } from "node:timers/promises";
 import { createRequire } from "module";
@@ -78234,14 +78234,33 @@ function parseNpmDump(text) {
 	} catch {
 		fail("propertiesJSON is not JSON");
 	}
-	const list = inner?.scannerProperties;
+	return scannerProperties(inner, fail);
+}
+function parsePythonDump(text) {
+	const fail = (reason) => {
+		throw new Error(`The settings pysonar passed to the engine are not in the expected format: ${reason}`);
+	};
+	let json;
+	try {
+		json = JSON.parse(text, (_key, value, context) => typeof value === "number" ? context?.source : value);
+	} catch {
+		fail("not JSON");
+	}
+	return scannerProperties(json, fail, true);
+}
+function scannerProperties(json, fail, booleans = false) {
+	const list = json?.scannerProperties;
 	if (!Array.isArray(list)) fail("no scannerProperties list");
 	const properties = /* @__PURE__ */ new Map();
 	for (const entry of list) {
 		const { key, value } = entry ?? {};
-		if (typeof key !== "string" || typeof value !== "string") fail("a setting that is not a key and a string value");
+		if (typeof key !== "string") fail("a setting without a key");
+		let text;
+		if (typeof value === "string") text = value;
+		else if (booleans && typeof value === "boolean") text = String(value);
+		else fail(`${key} has no string value`);
 		if (properties.has(key)) fail(`${key} appears twice`);
-		properties.set(key, value);
+		properties.set(key, text);
 	}
 	return properties;
 }
@@ -78310,6 +78329,7 @@ var ErrorLines = class {
 				return stream.inside;
 			case "scanner": return /^\d{2}:\d{2}:\d{2}\.\d{3} ERROR /.test(line);
 			case "npm": return line.startsWith("[ERROR] ");
+			case "python": return line.startsWith("ERROR: ") || /^pysonar(?:\.exe)?: error: /.test(line);
 		}
 	}
 };
@@ -78326,6 +78346,8 @@ var TESTED_LANGUAGES = [
 	"kotlin",
 	"js",
 	"ts",
+	"py",
+	"ipynb",
 	"css",
 	"web",
 	"xml",
@@ -78498,6 +78520,7 @@ var PLAIN_KEYS = /* @__PURE__ */ new Set([
 	"sonar.test.exclusions",
 	"sonar.coverage.exclusions",
 	"sonar.cpd.exclusions",
+	"sonar.filesize.limit",
 	"sonar.java.ignoreUnnamedModuleForSplitPackage",
 	"sonar.android.detected",
 	"sonar.android.minsdkversion.min",
@@ -78505,6 +78528,7 @@ var PLAIN_KEYS = /* @__PURE__ */ new Set([
 	"sonar.kotlin.source.version",
 	"sonar.python.version",
 	"sonar.python.xunit.skipDetails",
+	"sonar.python.testFileHeuristic.disabled",
 	"sonar.javascript.environments",
 	"sonar.javascript.globals",
 	"sonar.javascript.ecmaScriptVersion",
@@ -78542,7 +78566,11 @@ var PLAIN_PREFIXES = [
 	"sonar.issue.enforce.",
 	"sonar.links."
 ];
-var PLAIN_PATTERNS = [/^sonar\.cobol\.compilationConstants\.[^.]+\.(?:name|value)$/, /^sonar\.pli\.includeDdname\.[^.]+\.suffix$/];
+var PLAIN_PATTERNS = [
+	/^sonar\.cpd\.[^.]+\.minimum(?:Tokens|Lines)$/,
+	/^sonar\.cobol\.compilationConstants\.[^.]+\.(?:name|value)$/,
+	/^sonar\.pli\.includeDdname\.[^.]+\.suffix$/
+];
 var PLAIN_SUFFIXES = [
 	".file.suffixes",
 	".file.patterns",
@@ -78572,6 +78600,7 @@ var REPLACED_KEYS = /* @__PURE__ */ new Set([
 	"sonar.moduleKey",
 	"sonar.working.directory",
 	"sonar.userHome",
+	"sonar.verbose",
 	"sonar.java.jdkHome",
 	"sonar.skip",
 	"sonar.maven.scanAll",
@@ -78670,6 +78699,30 @@ function npmSimulationProperties(dumpFile, placeholder, userHome, hostUrl) {
 	if (hostUrl) properties.push(`-Dsonar.host.url=${hostUrl}`);
 	return properties;
 }
+function pythonSimulationProperties(standIn, placeholder, userHome) {
+	return [
+		"-Dsonar.token=placeholder",
+		"-Dsonar.projectKey=placeholder",
+		`-Dsonar.scanner.javaExePath=${standIn.node}`,
+		`-Dsonar.scanner.javaOpts=${shellQuoted(standIn.script)}`,
+		`-Dsonar.scanner.engineJarPath=${placeholder}`,
+		`-Dsonar.userHome=${userHome}`,
+		"-Dsonar.host.url="
+	];
+}
+function simulationFailure(exitCode, output) {
+	return `pysonar failed with exit code ${exitCode}${/The provided token is invalid/.test(output) ? ": before 1.8.0, pysonar downloads the engine from the server first, which refuses it without a token. Update it to 1.8.0 or later" : ""}`;
+}
+function shellQuoted(text) {
+	return `'${text.replaceAll("'", "'\"'\"'")}'`;
+}
+var STAND_IN_SCRIPT = [
+	"import { writeFileSync } from 'node:fs'",
+	"const chunks = []",
+	"process.stdin.on('data', (chunk) => chunks.push(chunk))",
+	"process.stdin.on('end', () => writeFileSync(new URL('dump.json', import.meta.url), Buffer.concat(chunks)))",
+	""
+].join("\n");
 function resolveModuleBases(settings, workingDirectory) {
 	const tree = moduleTree(settings);
 	const resolved = new Map(settings);
@@ -78711,6 +78764,7 @@ var MINIMUM_PLUGIN = {
 function missingDump(tool) {
 	if (tool.name === "scanner") return "The Sonar scanner succeeded but wrote no analysis settings";
 	if (tool.name === "npm") return "The npm scanner succeeded but wrote no analysis settings; the fork path needs @sonar/scan 4.2.7 or later";
+	if (tool.name === "python") return "pysonar succeeded but didn't pass its settings to the engine: check that sonar.scanner.dryRun is not set";
 	return `The ${tool.name === "maven" ? "Maven" : "Gradle"} build succeeded but its Sonar plugin wrote no analysis settings; the fork path needs ${MINIMUM_PLUGIN[tool.name]} or later`;
 }
 function typeInformation(directory, workspace) {
@@ -79242,7 +79296,7 @@ function isExecutable(path) {
 		return false;
 	}
 }
-function detectBuildTool(directory, requested = "auto") {
+function detectBuildTool(directory, requested = "auto", workspace = directory) {
 	const name = requested === "auto" ? detectName(directory) : checked(requested);
 	if (name === "scanner") return {
 		name,
@@ -79254,6 +79308,7 @@ function detectBuildTool(directory, requested = "auto") {
 		executable: "npx",
 		prefix: ["--yes", "@sonar/scan"]
 	};
+	if (name === "python") return pysonar(directory, workspace);
 	const wrapper = name === "maven" ? "mvnw" : "gradlew";
 	if (!existsSync(join(directory, wrapper))) return {
 		name,
@@ -79270,9 +79325,58 @@ function detectBuildTool(directory, requested = "auto") {
 		prefix: [wrapper]
 	};
 }
+function pysonar(directory, workspace) {
+	const windows = process.platform === "win32";
+	const venv = venvPysonar(directory, workspace, windows);
+	if (venv) return {
+		name: "python",
+		executable: venv,
+		prefix: []
+	};
+	if (onPath("pysonar", windows)) return {
+		name: "python",
+		executable: "pysonar",
+		prefix: []
+	};
+	return {
+		name: "python",
+		executable: "pipx",
+		prefix: ["run", "pysonar"]
+	};
+}
+function venvPysonar(directory, workspace, windows) {
+	for (let folder = directory;; folder = dirname(folder)) {
+		const path = windows ? join(folder, ".venv", "Scripts", "pysonar.exe") : join(folder, ".venv", "bin", "pysonar");
+		if (isProgram(path, windows)) return path;
+		const rel = relative(workspace, folder);
+		if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) return void 0;
+	}
+}
+function isProgram(path, windows) {
+	return isFile(path) && (windows || isExecutable(path));
+}
+function isFile(path) {
+	try {
+		return statSync(path).isFile();
+	} catch {
+		return false;
+	}
+}
+function onPath(command, windows) {
+	const extensions = windows ? (process.env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";").filter((extension) => extension !== "") : [""];
+	return (process.env.PATH ?? "").split(delimiter$1).filter((directory) => directory !== "").some((directory) => extensions.some((extension) => isProgram(join(directory, command + extension), windows)));
+}
+var NAMES = [
+	"maven",
+	"gradle",
+	"npm",
+	"python",
+	"scanner"
+];
 function checked(requested) {
-	if (requested === "maven" || requested === "gradle" || requested === "npm" || requested === "scanner") return requested;
-	throw new Error(`Unknown build tool '${requested}', expected one of: auto, maven, gradle, npm, scanner`);
+	const name = NAMES.find((known) => known === requested);
+	if (name) return name;
+	throw new Error(`Unknown build tool '${requested}', expected one of: auto, ${NAMES.join(", ")}`);
 }
 function detectName(directory) {
 	const maven = existsSync(join(directory, "pom.xml"));
@@ -79281,8 +79385,9 @@ function detectName(directory) {
 	if (maven) return "maven";
 	if (gradle) return "gradle";
 	if (existsSync(join(directory, "package.json"))) return "npm";
+	if (existsSync(join(directory, "pyproject.toml"))) return "python";
 	if (existsSync(join(directory, "sonar-project.properties"))) return "scanner";
-	throw new Error(`No Maven or Gradle build, package.json or sonar-project.properties found in '${directory}', set the working-directory input`);
+	throw new Error(`No Maven or Gradle build, package.json, pyproject.toml or sonar-project.properties found in '${directory}', set the working-directory input`);
 }
 // src/direct.ts
 var DEFAULT_GOALS = {
@@ -79297,7 +79402,7 @@ function sonarProperties(settings) {
 	return properties;
 }
 function sonarBuildArguments(tool, goals, properties, buildArguments) {
-	if (tool.name === "scanner" || tool.name === "npm") {
+	if (tool.name === "scanner" || tool.name === "npm" || tool.name === "python") {
 		if (goals.length > 0) throw new Error("build-goals does not apply when the action runs the scanner: build and test in your own steps before the action");
 		return [
 			...tool.prefix,
@@ -79329,14 +79434,20 @@ var TOOL_NAMES = {
 	maven: "Maven",
 	gradle: "Gradle"
 };
+var SCANNERS = {
+	scanner: "The Sonar scanner",
+	npm: "The npm scanner",
+	python: "pysonar"
+};
 function buildFailure(tool, exitCode, errorOutput) {
 	if (tool.name === "gradle" && /Task 'sonar' (?:not found|is ambiguous)/.test(errorOutput)) return `The Gradle build has no 'sonar' task: apply the org.sonarqube plugin, see ${GRADLE_PLUGIN_GUIDE}`;
 	if (tool.name === "scanner") return `The Sonar scanner failed with exit code ${exitCode}`;
 	if (tool.name === "npm") return `The npm scanner failed with exit code ${exitCode}${/status code 401/.test(errorOutput) ? ": before 5.0.0, @sonar/scan downloads the engine from the server first, which this server refuses without a token. Update it to 5.0.0 or later" : ""}`;
+	if (tool.name === "python") return `pysonar failed with exit code ${exitCode}`;
 	return `The ${TOOL_NAMES[tool.name]} build failed with exit code ${exitCode}`;
 }
 function missingAnalysis(tool) {
-	if (tool.name === "scanner" || tool.name === "npm") return `The ${tool.name === "npm" ? "npm" : "Sonar"} scanner succeeded but left no report in the working directory: check that sonar.projectBaseDir and sonar.working.directory stay inside it`;
+	if (tool.name !== "maven" && tool.name !== "gradle") return `${SCANNERS[tool.name]} succeeded but left no report in the working directory: check that sonar.projectBaseDir and sonar.working.directory stay inside it`;
 	const message = `The ${TOOL_NAMES[tool.name]} build succeeded but no Sonar analysis ran`;
 	return tool.name === "gradle" ? `${message}: apply the org.sonarqube plugin, see ${GRADLE_PLUGIN_GUIDE}` : `${message}: check that sonar.skip is not set`;
 }
@@ -109530,7 +109641,8 @@ function readReport(text) {
 var TOOLS = {
 	maven: "the Maven build",
 	gradle: "the Gradle build",
-	npm: "the npm scanner"
+	npm: "the npm scanner",
+	python: "pysonar"
 };
 function directSummary(facts) {
 	const build = facts.tool === "scanner" ? `the scanner CLI ${escaped(facts.scannerVersion)}` : TOOLS[facts.tool] ?? escaped(facts.tool);
@@ -109700,7 +109812,7 @@ function findNewReport(directory, before) {
 async function direct(inputs) {
 	if (!inputs.projectKey) throw new Error("Input required: project-key");
 	const workingDirectory = resolve$1(inputs.workingDirectory);
-	const tool = detectBuildTool(workingDirectory, inputs.buildTool);
+	const tool = detectBuildTool(workingDirectory, inputs.buildTool, resolve$1(process.env.GITHUB_WORKSPACE ?? process.cwd()));
 	warnWithoutSettings(tool, workingDirectory, inputs.buildArguments);
 	const args = sonarBuildArguments(tool, inputs.buildGoals, sonarProperties(inputs), inputs.buildArguments);
 	info(`Analysing the ${tool.name} build in ${workingDirectory}`);
@@ -109756,7 +109868,7 @@ async function prepare(inputs) {
 	if (!inputs.projectKey) throw new Error("Input required: project-key");
 	const name = artifactName(inputs.projectKey);
 	const workingDirectory = resolve$1(inputs.workingDirectory);
-	const tool = detectBuildTool(workingDirectory, inputs.buildTool);
+	const tool = detectBuildTool(workingDirectory, inputs.buildTool, resolve$1(process.env.GITHUB_WORKSPACE ?? process.cwd()));
 	warnWithoutSettings(tool, workingDirectory, inputs.buildArguments);
 	const temp = tempDirectory();
 	const settings = await simulate(tool, workingDirectory, temp, inputs);
@@ -109794,19 +109906,29 @@ async function prepare(inputs) {
 }
 async function simulate(tool, workingDirectory, temp, inputs) {
 	const npm = tool.name === "npm";
-	const dump = join(temp, npm ? "dump.json" : "dump.properties");
+	const python = tool.name === "python";
+	const dump = join(temp, npm || python ? "dump.json" : "dump.properties");
 	let simulation = simulationProperties(dump);
-	if (npm) {
+	if (npm || python) {
 		const placeholder = join(temp, "placeholder.jar");
 		writeFileSync(placeholder, "");
 		const home = join(temp, "sonar-home");
 		mkdirSync(home);
-		simulation = npmSimulationProperties(dump, placeholder, home, inputs.hostUrl);
+		if (npm) simulation = npmSimulationProperties(dump, placeholder, home, inputs.hostUrl);
+		else {
+			const script = join(temp, "stand-in.mjs");
+			writeFileSync(script, STAND_IN_SCRIPT);
+			simulation = pythonSimulationProperties({
+				node: process.execPath,
+				script
+			}, placeholder, home);
+		}
 	}
-	const args = sonarBuildArguments(tool, inputs.buildGoals, simulation, inputs.buildArguments);
+	const args = sonarBuildArguments(tool, inputs.buildGoals, [], [...inputs.buildArguments, ...simulation]);
 	info(`Preparing the analysis of the ${tool.name} build in ${workingDirectory}`);
 	const env = jobEnvironment();
 	delete env.SONAR_TOKEN;
+	if (python) delete env.NODE_OPTIONS;
 	let errorOutput = "";
 	const collect = (data) => {
 		errorOutput += data.toString();
@@ -109827,11 +109949,16 @@ async function simulate(tool, workingDirectory, temp, inputs) {
 			}
 		}
 	});
-	if (exitCode !== 0) throw new ToolFailure(buildFailure(tool, exitCode, errorOutput), errors.end());
+	if (exitCode !== 0) throw new ToolFailure(python ? simulationFailure(exitCode, errorOutput) : buildFailure(tool, exitCode, errorOutput), errors.end());
 	if (!existsSync(dump)) throw new Error(missingDump(tool));
 	const text = readFileSync(dump, "utf8");
 	rmSync(dump);
-	return resolveModuleBases(npm ? parseNpmDump(text) : parseProperties(text), workingDirectory);
+	return resolveModuleBases(parseDump(tool, text), workingDirectory);
+}
+function parseDump(tool, text) {
+	if (tool.name === "npm") return parseNpmDump(text);
+	if (tool.name === "python") return parsePythonDump(text);
+	return parseProperties(text);
 }
 function nodeTypes(tool, workingDirectory, workspace) {
 	const types = typeInformation(workingDirectory, workspace);
@@ -109851,6 +109978,7 @@ function warnWithoutSettings(tool, directory, buildArguments) {
 	if (tool.name === "scanner" && !existsSync(join(directory, "sonar-project.properties")) && !buildArguments.some((arg) => arg.startsWith("-Dsonar.sources="))) warn(`No sonar-project.properties in ${directory}, so the scanner analyses the whole directory: add one with sonar.sources or point working-directory at the project`);
 }
 async function executable(tool, version) {
+	if (tool.name === "python") info(`Running ${[tool.executable, ...tool.prefix].join(" ")}`);
 	return tool.name === "scanner" ? installScanner(version) : tool.executable;
 }
 function tempDirectory() {

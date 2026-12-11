@@ -109,6 +109,7 @@ const PLAIN_KEYS = new Set([
   'sonar.test.exclusions',
   'sonar.coverage.exclusions',
   'sonar.cpd.exclusions',
+  'sonar.filesize.limit',
   'sonar.java.ignoreUnnamedModuleForSplitPackage',
   // Emitted by the Gradle plugin for Android projects.
   'sonar.android.detected',
@@ -117,6 +118,8 @@ const PLAIN_KEYS = new Set([
   'sonar.kotlin.source.version',
   'sonar.python.version',
   'sonar.python.xunit.skipDetails',
+  // pysonar sets it when the project declares test paths that don't exist.
+  'sonar.python.testFileHeuristic.disabled',
   'sonar.javascript.environments',
   'sonar.javascript.globals',
   'sonar.javascript.ecmaScriptVersion',
@@ -157,8 +160,10 @@ const PLAIN_PREFIXES = [
   'sonar.links.'
 ]
 
-// The entries of settings that list their own sub-keys, like sonar.cobol.compilationConstants=1,2.
+// Keys with a variable part: each language's duplication thresholds, and the entries of settings
+// that list their own sub-keys, like sonar.cobol.compilationConstants=1,2.
 const PLAIN_PATTERNS = [
+  /^sonar\.cpd\.[^.]+\.minimum(?:Tokens|Lines)$/,
   /^sonar\.cobol\.compilationConstants\.[^.]+\.(?:name|value)$/,
   /^sonar\.pli\.includeDdname\.[^.]+\.suffix$/
 ]
@@ -204,6 +209,8 @@ const REPLACED_KEYS = new Set([
   'sonar.moduleKey',
   'sonar.working.directory',
   'sonar.userHome',
+  // pysonar always writes it.
+  'sonar.verbose',
   'sonar.java.jdkHome',
   'sonar.skip',
   'sonar.maven.scanAll',

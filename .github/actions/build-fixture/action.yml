@@ -4,7 +4,7 @@ description:
   the action.'
 inputs:
   fixture:
-    description: 'The fixture: maven, gradle, npm, pnpm or infra.'
+    description: 'The fixture: maven, gradle, npm, pnpm, python, uv or infra.'
     required: true
 runs:
   using: composite
@@ -36,6 +36,19 @@ runs:
           fixtures/${{ inputs.fixture }}/${{ case(inputs.fixture == 'pnpm',
           'pnpm-lock.yaml', 'package-lock.json') }}
 
+    - name: 'Set up Python'
+      if: inputs.fixture == 'python' || inputs.fixture == 'uv'
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version-file: .python-version
+
+    # The latest uv. The cache key reads only the uv fixture's files.
+    - name: 'Set up uv'
+      if: inputs.fixture == 'uv'
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        working-directory: fixtures/uv
+
     - name: 'Test the npm fixture'
       if: inputs.fixture == 'npm'
       shell: bash
@@ -52,3 +65,23 @@ runs:
       run: |
         pnpm install --frozen-lockfile
         pnpm -r test
+
+    # Without pysonar, so the action runs the latest release.
+    - name: 'Test the Python fixture'
+      if: inputs.fixture == 'python'
+      shell: bash
+      working-directory: fixtures/python
+      run: |
+        pip install --require-hashes --no-deps -r requirements.txt
+        pytest
+
+    # The members aren't packages, so uv builds nothing and only installs the wheels uv.lock pins. It
+    # must use the Python set up above, not download one. The dev group, which has pysonar, is the
+    # workspace root's.
+    - name: 'Test the uv fixture'
+      if: inputs.fixture == 'uv'
+      shell: bash
+      working-directory: fixtures/uv/packages/app
+      env:
+        UV_PYTHON_DOWNLOADS: never
+      run: uv run --locked --no-build --group dev pytest

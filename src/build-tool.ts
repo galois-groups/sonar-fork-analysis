@@ -1,5 +1,5 @@
 import { accessSync, constants, existsSync, statSync } from 'node:fs'
-import { delimiter, join } from 'node:path'
+import { delimiter, dirname, isAbsolute, join, relative } from 'node:path'
 
 export type BuildTool = {
   name: 'maven' | 'gradle' | 'npm' | 'python' | 'scanner'
@@ -27,14 +27,15 @@ function isExecutable(path: string): boolean {
 
 export function detectBuildTool(
   directory: string,
-  requested = 'auto'
+  requested = 'auto',
+  workspace = directory
 ): BuildTool {
   const name = requested === 'auto' ? detectName(directory) : checked(requested)
   if (name === 'scanner') return { name, executable: '', prefix: [] }
   // The version the project installed, which its package.json can pin, or else the latest release.
   if (name === 'npm')
     return { name, executable: 'npx', prefix: ['--yes', '@sonar/scan'] }
-  if (name === 'python') return pysonar(directory)
+  if (name === 'python') return pysonar(directory, workspace)
   const wrapper = name === 'maven' ? 'mvnw' : 'gradlew'
   if (!existsSync(join(directory, wrapper))) {
     return { name, executable: name === 'maven' ? 'mvn' : 'gradle', prefix: [] }
@@ -47,15 +48,33 @@ export function detectBuildTool(
 
 // Like npx: the project's own copy, which its dependencies can pin, or else the latest release.
 // Poetry keeps its environment outside the project by default, so its copy is found only on the PATH.
-function pysonar(directory: string): BuildTool {
+function pysonar(directory: string, workspace: string): BuildTool {
   const windows = process.platform === 'win32'
-  const venv = windows
-    ? join(directory, '.venv', 'Scripts', 'pysonar.exe')
-    : join(directory, '.venv', 'bin', 'pysonar')
-  if (isFile(venv)) return { name: 'python', executable: venv, prefix: [] }
+  const venv = venvPysonar(directory, workspace, windows)
+  if (venv) return { name: 'python', executable: venv, prefix: [] }
   if (onPath('pysonar', windows))
     return { name: 'python', executable: 'pysonar', prefix: [] }
   return { name: 'python', executable: 'pipx', prefix: ['run', 'pysonar'] }
+}
+
+// uv workspaces keep one .venv at their root, above the project.
+function venvPysonar(
+  directory: string,
+  workspace: string,
+  windows: boolean
+): string | undefined {
+  for (let folder = directory; ; folder = dirname(folder)) {
+    const path = windows
+      ? join(folder, '.venv', 'Scripts', 'pysonar.exe')
+      : join(folder, '.venv', 'bin', 'pysonar')
+    if (isProgram(path, windows)) return path
+    const rel = relative(workspace, folder)
+    if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) return undefined
+  }
+}
+
+function isProgram(path: string, windows: boolean): boolean {
+  return isFile(path) && (windows || isExecutable(path))
 }
 
 function isFile(path: string): boolean {
@@ -68,14 +87,16 @@ function isFile(path: string): boolean {
 
 function onPath(command: string, windows: boolean): boolean {
   const extensions = windows
-    ? (process.env.PATHEXT ?? '.EXE;.CMD;.BAT').split(';')
+    ? (process.env.PATHEXT ?? '.EXE;.CMD;.BAT')
+        .split(';')
+        .filter((extension) => extension !== '')
     : ['']
   return (process.env.PATH ?? '')
     .split(delimiter)
     .filter((directory) => directory !== '')
     .some((directory) =>
       extensions.some((extension) =>
-        isFile(join(directory, command + extension))
+        isProgram(join(directory, command + extension), windows)
       )
     )
 }

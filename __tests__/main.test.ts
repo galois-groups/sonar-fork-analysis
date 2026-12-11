@@ -496,11 +496,14 @@ describe('run', () => {
 describe('run in prepare mode', () => {
   const saved = { ...process.env }
 
-  // Plays the Sonar plugin in simulation mode: writes the dump where it was asked to.
+  // Plays the Sonar plugin in simulation mode: writes the dump where it was asked to. Like Maven and
+  // Gradle, the last of a repeated setting wins.
   function simulate(dump: string): void {
     exec.mockImplementation(async (_tool, args) => {
       const target = args!
-        .find((arg) => arg.startsWith('-Dsonar.scanner.internal.dumpToFile='))!
+        .findLast((arg) =>
+          arg.startsWith('-Dsonar.scanner.internal.dumpToFile=')
+        )!
         .split('=')[1]
       // Escaped like the plugins write Java properties: Windows paths have backslashes.
       writeFileSync(
@@ -563,6 +566,25 @@ describe('run in prepare mode', () => {
     expect(summary()).toContain(
       `The Maven build failed with exit code 1:\n\n<pre>${escaped('[ERROR] Failed to execute goal compiler:compile')}</pre>`
     )
+  })
+
+  it('passes the simulation settings after build-arguments, so they win', async () => {
+    inputs['build-arguments'] =
+      '-Dsonar.scanner.internal.dumpToFile=elsewhere.properties'
+    simulate(`sonar.projectBaseDir=${project}`)
+
+    await run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    const args = exec.mock.calls[0][1]!
+    expect(
+      args.indexOf('-Dsonar.scanner.internal.dumpToFile=elsewhere.properties')
+    ).toBeLessThan(
+      args.findLastIndex((arg) =>
+        arg.startsWith('-Dsonar.scanner.internal.dumpToFile=')
+      )
+    )
+    expect(existsSync(join(project, 'elsewhere.properties'))).toBe(false)
   })
 
   it('builds without the token and uploads only analysis settings', async () => {
@@ -806,9 +828,10 @@ describe('run in prepare mode', () => {
   // Plays the npm scanner in simulation mode: its dump is JSON, its log goes to standard output.
   function simulateNpm(settings: Record<string, string>): void {
     exec.mockImplementation(async (_tool, args) => {
+      // Like pysonar, the last of a repeated setting wins.
       const value = (name: string): string =>
         args!
-          .find((arg) => arg.startsWith(`-D${name}=`))!
+          .findLast((arg) => arg.startsWith(`-D${name}=`))!
           .slice(name.length + 3)
       const scannerProperties = Object.entries(settings).map(([key, v]) => ({
         key,
@@ -916,10 +939,11 @@ describe('run in prepare mode', () => {
   // Plays pysonar: starts the stand-in it was given for Java, as pysonar would, with the settings
   // on its input. So the stand-in script really runs.
   function simulatePysonar(settings: Record<string, unknown>): void {
-    exec.mockImplementation(async (_tool, args) => {
+    exec.mockImplementation(async (_tool, args, options) => {
+      // Like pysonar, the last of a repeated setting wins.
       const value = (name: string): string =>
         args!
-          .find((arg) => arg.startsWith(`-D${name}=`))!
+          .findLast((arg) => arg.startsWith(`-D${name}=`))!
           .slice(name.length + 3)
       const scannerProperties = Object.entries(settings).map(([key, v]) => ({
         key,
@@ -930,7 +954,11 @@ describe('run in prepare mode', () => {
       execFileSync(
         value('sonar.scanner.javaExePath'),
         [script, '-jar', value('sonar.scanner.engineJarPath')],
-        { input: JSON.stringify({ scannerProperties }), timeout: 60_000 }
+        {
+          input: JSON.stringify({ scannerProperties }),
+          env: options!.env,
+          timeout: 60_000
+        }
       )
       return 0
     })
@@ -942,7 +970,7 @@ describe('run in prepare mode', () => {
         ? join(project, '.venv', 'Scripts', 'pysonar.exe')
         : join(project, '.venv', 'bin', 'pysonar')
     mkdirSync(dirname(path), { recursive: true })
-    writeFileSync(path, '')
+    writeFileSync(path, '', { mode: 0o755 })
     return path
   }
 
@@ -971,7 +999,6 @@ describe('run in prepare mode', () => {
     const [tool, args] = exec.mock.calls[0]
     expect(tool).toBe(pysonar)
     expect(args).toContain('-Dsonar.token=placeholder')
-    expect(args!.some((arg) => arg.startsWith('-Dsonar.host.url='))).toBe(false)
     expect(core.info).toHaveBeenCalledWith(`Running ${pysonar}`)
     const [, files, staging] = artifact.uploadArtifact.mock.calls[0]
     const shipped = JSON.parse(
@@ -1004,8 +1031,28 @@ describe('run in prepare mode', () => {
     const [tool, args] = exec.mock.calls[0]
     expect(tool).toBe('pipx')
     expect(args!.slice(0, 2)).toEqual(['run', 'pysonar'])
-    expect(args).toContain('-Dsonar.host.url=https://sonar.example')
     expect(core.info).toHaveBeenCalledWith('Running pipx run pysonar')
+  })
+
+  // pysonar would ask SonarQube Server for its version, with the placeholder token.
+  it('names no server to pysonar, whatever the inputs and build-arguments say', async () => {
+    rmSync(join(project, 'pom.xml'))
+    writeFileSync(join(project, 'pyproject.toml'), '')
+    pysonarInVenv()
+    inputs['sonar-host-url'] = 'https://sonar.example'
+    inputs['build-arguments'] =
+      '-Dsonar.host.url=https://sonar.example -Dsonar.scanner.javaOpts=-Xmx2g'
+    process.env.NODE_OPTIONS = '--require ./hook.cjs'
+    simulatePysonar({ 'sonar.projectBaseDir': project })
+
+    await run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    const [, args, options] = exec.mock.calls[0]
+    expect(args!.findLast((arg) => arg.startsWith('-Dsonar.host.url='))).toBe(
+      '-Dsonar.host.url='
+    )
+    expect(options!.env!.NODE_OPTIONS).toBeUndefined()
   })
 
   it('tells an old pysonar to update, from what it printed', async () => {

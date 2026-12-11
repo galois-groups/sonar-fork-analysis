@@ -72,15 +72,15 @@ export function npmSimulationProperties(
 
 // pysonar has no simulation mode. Like every scanner, it passes the settings to the engine as JSON on
 // standard input. So in place of Java it runs Node with a script that saves that input and exits.
-// pysonar wants a token and a project key first; the filter drops both placeholders. On SonarQube
-// Cloud nothing contacts the server. SonarQube Server is first asked for its version.
+// pysonar wants a token and a project key first; the filter drops both placeholders. Given SonarQube
+// Server's URL, it would ask the server for its version. Without a URL, it assumes SonarQube Cloud
+// and contacts no server.
 export function pythonSimulationProperties(
   standIn: { node: string; script: string },
   placeholder: string,
-  userHome: string,
-  hostUrl: string
+  userHome: string
 ): string[] {
-  const properties = [
+  return [
     '-Dsonar.token=placeholder',
     '-Dsonar.projectKey=placeholder',
     `-Dsonar.scanner.javaExePath=${standIn.node}`,
@@ -88,10 +88,9 @@ export function pythonSimulationProperties(
     `-Dsonar.scanner.javaOpts=${shellQuoted(standIn.script)}`,
     // pysonar only checks that it can read the file.
     `-Dsonar.scanner.engineJarPath=${placeholder}`,
-    `-Dsonar.userHome=${userHome}`
+    `-Dsonar.userHome=${userHome}`,
+    '-Dsonar.host.url='
   ]
-  if (hostUrl) properties.push(`-Dsonar.host.url=${hostUrl}`)
-  return properties
 }
 
 // Before 1.8.0, pysonar ignores engineJarPath and downloads the engine, which fails with the

@@ -114,11 +114,10 @@ first.
 pysonar, Sonar's scanner for Python, has no simulation mode. Like the other
 scanners, it starts Sonar's engine with Java and passes it every setting as
 JSON. So the action has it start Node in place of Java, with a script that saves
-those settings and exits. pysonar 1.8.0 and later then need no server on
-SonarQube Cloud. SonarQube Server is asked for its version first. Older releases
-download the engine first, which fails without a token. How pysonar passes the
-settings isn't documented either, but every Sonar scanner passes them the same
-way.
+those settings and exits. The action names no server, so pysonar 1.8.0 and later
+contact none. Older releases download the engine first, which fails without a
+token. How pysonar passes the settings isn't documented either, but every Sonar
+scanner passes them the same way.
 
 ## What the Sonar workflow does
 
@@ -340,8 +339,9 @@ these programs on the `PATH`:
   it there to collect analytics.
 
 Each fake fails the run if anything starts it. The sample projects add traps of
-their own: Gradle settings, Node configuration files and Node packages. These
-fail the run if the analysis ever loads them.
+their own: Gradle settings, Node configuration files, Node packages, a Python
+`setup.py` and a pytest `conftest.py`. These fail the run if the analysis ever
+loads them.
 
 The fakes only catch programs known by name, so the Linux kernel also records
 every program the scanner starts, at any depth. A separate job without the token

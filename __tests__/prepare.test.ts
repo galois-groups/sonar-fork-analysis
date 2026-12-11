@@ -91,32 +91,22 @@ describe('npmSimulationProperties', () => {
 })
 
 describe('pythonSimulationProperties', () => {
-  it('runs the stand-in for Java, and names the server only when the input does', () => {
-    const standIn = { node: '/node', script: '/tmp/stand-in.mjs' }
-    const settings = [
+  it('runs the stand-in for Java, and names no server', () => {
+    expect(
+      pythonSimulationProperties(
+        { node: '/node', script: '/tmp/stand-in.mjs' },
+        '/tmp/placeholder.jar',
+        '/tmp/home'
+      )
+    ).toEqual([
       '-Dsonar.token=placeholder',
       '-Dsonar.projectKey=placeholder',
       '-Dsonar.scanner.javaExePath=/node',
       "-Dsonar.scanner.javaOpts='/tmp/stand-in.mjs'",
       '-Dsonar.scanner.engineJarPath=/tmp/placeholder.jar',
-      '-Dsonar.userHome=/tmp/home'
-    ]
-    expect(
-      pythonSimulationProperties(
-        standIn,
-        '/tmp/placeholder.jar',
-        '/tmp/home',
-        ''
-      )
-    ).toEqual(settings)
-    expect(
-      pythonSimulationProperties(
-        standIn,
-        '/tmp/placeholder.jar',
-        '/tmp/home',
-        'https://sonar.example.org'
-      )
-    ).toEqual([...settings, '-Dsonar.host.url=https://sonar.example.org'])
+      '-Dsonar.userHome=/tmp/home',
+      '-Dsonar.host.url='
+    ])
   })
 
   // How Python's shlex.split, which pysonar uses, reads the quoted text.

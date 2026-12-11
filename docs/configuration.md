@@ -72,10 +72,11 @@ packages of a monorepo.
 The action runs pysonar, Sonar's scanner for Python. It reads the `[tool.sonar]`
 table of `pyproject.toml` and a `sonar-project.properties`. The action runs the
 project's own pysonar first: the one in a `.venv` folder in the working
-directory, then one on the `PATH`. So the version your dependencies pin is the
-one that runs. Poetry keeps its environment outside the project by default, so
-its pysonar only runs when it's on the `PATH`. Without one, the action runs the
-latest release with `pipx run pysonar`. The log names the pysonar it ran.
+directory or a folder above it, up to the workspace. Then it looks on the
+`PATH`. So the version your dependencies pin is the one that runs. Poetry keeps
+its environment outside the project by default, so its pysonar only runs when
+it's on the `PATH`. Without one, the action runs the latest release with
+`pipx run pysonar`. The log names the pysonar it ran.
 
 The fork path needs pysonar 1.8.0 or later.
 [How it works](how-it-works.md#settings-from-the-build) explains why.

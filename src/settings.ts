@@ -109,6 +109,7 @@ const PLAIN_KEYS = new Set([
   'sonar.test.exclusions',
   'sonar.coverage.exclusions',
   'sonar.cpd.exclusions',
+  'sonar.filesize.limit',
   'sonar.java.ignoreUnnamedModuleForSplitPackage',
   // Emitted by the Gradle plugin for Android projects.
   'sonar.android.detected',
@@ -159,8 +160,10 @@ const PLAIN_PREFIXES = [
   'sonar.links.'
 ]
 
-// The entries of settings that list their own sub-keys, like sonar.cobol.compilationConstants=1,2.
+// Keys with a variable part: each language's duplication thresholds, and the entries of settings
+// that list their own sub-keys, like sonar.cobol.compilationConstants=1,2.
 const PLAIN_PATTERNS = [
+  /^sonar\.cpd\.[^.]+\.minimum(?:Tokens|Lines)$/,
   /^sonar\.cobol\.compilationConstants\.[^.]+\.(?:name|value)$/,
   /^sonar\.pli\.includeDdname\.[^.]+\.suffix$/
 ]

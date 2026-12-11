@@ -102,7 +102,11 @@ import {
 async function direct(inputs: Inputs): Promise<void> {
   if (!inputs.projectKey) throw new Error('Input required: project-key')
   const workingDirectory = resolve(inputs.workingDirectory)
-  const tool = detectBuildTool(workingDirectory, inputs.buildTool)
+  const tool = detectBuildTool(
+    workingDirectory,
+    inputs.buildTool,
+    resolve(process.env.GITHUB_WORKSPACE ?? process.cwd())
+  )
   warnWithoutSettings(tool, workingDirectory, inputs.buildArguments)
   const args = sonarBuildArguments(
     tool,
@@ -195,7 +199,11 @@ async function prepare(inputs: Inputs): Promise<void> {
   if (!inputs.projectKey) throw new Error('Input required: project-key')
   const name = artifactName(inputs.projectKey)
   const workingDirectory = resolve(inputs.workingDirectory)
-  const tool = detectBuildTool(workingDirectory, inputs.buildTool)
+  const tool = detectBuildTool(
+    workingDirectory,
+    inputs.buildTool,
+    resolve(process.env.GITHUB_WORKSPACE ?? process.cwd())
+  )
   warnWithoutSettings(tool, workingDirectory, inputs.buildArguments)
   const temp = tempDirectory()
   const settings = await simulate(tool, workingDirectory, temp, inputs)
@@ -301,16 +309,16 @@ async function simulate(
       simulation = pythonSimulationProperties(
         { node: process.execPath, script },
         placeholder,
-        home,
-        inputs.hostUrl
+        home
       )
     }
   }
+  // Last, so build-arguments can't override them.
   const args = sonarBuildArguments(
     tool,
     inputs.buildGoals,
-    simulation,
-    inputs.buildArguments
+    [],
+    [...inputs.buildArguments, ...simulation]
   )
 
   core.info(
@@ -318,6 +326,8 @@ async function simulate(
   )
   const env = jobEnvironment()
   delete env.SONAR_TOKEN
+  // The stand-in runs on the action's Node, so nothing should load into it.
+  if (python) delete env.NODE_OPTIONS
   let errorOutput = ''
   const collect = (data: Buffer): void => {
     errorOutput += data.toString()

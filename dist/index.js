@@ -78520,6 +78520,7 @@ var PLAIN_KEYS = /* @__PURE__ */ new Set([
 	"sonar.test.exclusions",
 	"sonar.coverage.exclusions",
 	"sonar.cpd.exclusions",
+	"sonar.filesize.limit",
 	"sonar.java.ignoreUnnamedModuleForSplitPackage",
 	"sonar.android.detected",
 	"sonar.android.minsdkversion.min",
@@ -78565,7 +78566,11 @@ var PLAIN_PREFIXES = [
 	"sonar.issue.enforce.",
 	"sonar.links."
 ];
-var PLAIN_PATTERNS = [/^sonar\.cobol\.compilationConstants\.[^.]+\.(?:name|value)$/, /^sonar\.pli\.includeDdname\.[^.]+\.suffix$/];
+var PLAIN_PATTERNS = [
+	/^sonar\.cpd\.[^.]+\.minimum(?:Tokens|Lines)$/,
+	/^sonar\.cobol\.compilationConstants\.[^.]+\.(?:name|value)$/,
+	/^sonar\.pli\.includeDdname\.[^.]+\.suffix$/
+];
 var PLAIN_SUFFIXES = [
 	".file.suffixes",
 	".file.patterns",
@@ -78694,17 +78699,16 @@ function npmSimulationProperties(dumpFile, placeholder, userHome, hostUrl) {
 	if (hostUrl) properties.push(`-Dsonar.host.url=${hostUrl}`);
 	return properties;
 }
-function pythonSimulationProperties(standIn, placeholder, userHome, hostUrl) {
-	const properties = [
+function pythonSimulationProperties(standIn, placeholder, userHome) {
+	return [
 		"-Dsonar.token=placeholder",
 		"-Dsonar.projectKey=placeholder",
 		`-Dsonar.scanner.javaExePath=${standIn.node}`,
 		`-Dsonar.scanner.javaOpts=${shellQuoted(standIn.script)}`,
 		`-Dsonar.scanner.engineJarPath=${placeholder}`,
-		`-Dsonar.userHome=${userHome}`
+		`-Dsonar.userHome=${userHome}`,
+		"-Dsonar.host.url="
 	];
-	if (hostUrl) properties.push(`-Dsonar.host.url=${hostUrl}`);
-	return properties;
 }
 function simulationFailure(exitCode, output) {
 	return `pysonar failed with exit code ${exitCode}${/The provided token is invalid/.test(output) ? ": before 1.8.0, pysonar downloads the engine from the server first, which refuses it without a token. Update it to 1.8.0 or later" : ""}`;
@@ -79292,7 +79296,7 @@ function isExecutable(path) {
 		return false;
 	}
 }
-function detectBuildTool(directory, requested = "auto") {
+function detectBuildTool(directory, requested = "auto", workspace = directory) {
 	const name = requested === "auto" ? detectName(directory) : checked(requested);
 	if (name === "scanner") return {
 		name,
@@ -79304,7 +79308,7 @@ function detectBuildTool(directory, requested = "auto") {
 		executable: "npx",
 		prefix: ["--yes", "@sonar/scan"]
 	};
-	if (name === "python") return pysonar(directory);
+	if (name === "python") return pysonar(directory, workspace);
 	const wrapper = name === "maven" ? "mvnw" : "gradlew";
 	if (!existsSync(join(directory, wrapper))) return {
 		name,
@@ -79321,10 +79325,10 @@ function detectBuildTool(directory, requested = "auto") {
 		prefix: [wrapper]
 	};
 }
-function pysonar(directory) {
+function pysonar(directory, workspace) {
 	const windows = process.platform === "win32";
-	const venv = windows ? join(directory, ".venv", "Scripts", "pysonar.exe") : join(directory, ".venv", "bin", "pysonar");
-	if (isFile(venv)) return {
+	const venv = venvPysonar(directory, workspace, windows);
+	if (venv) return {
 		name: "python",
 		executable: venv,
 		prefix: []
@@ -79340,6 +79344,17 @@ function pysonar(directory) {
 		prefix: ["run", "pysonar"]
 	};
 }
+function venvPysonar(directory, workspace, windows) {
+	for (let folder = directory;; folder = dirname(folder)) {
+		const path = windows ? join(folder, ".venv", "Scripts", "pysonar.exe") : join(folder, ".venv", "bin", "pysonar");
+		if (isProgram(path, windows)) return path;
+		const rel = relative(workspace, folder);
+		if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) return void 0;
+	}
+}
+function isProgram(path, windows) {
+	return isFile(path) && (windows || isExecutable(path));
+}
 function isFile(path) {
 	try {
 		return statSync(path).isFile();
@@ -79348,8 +79363,8 @@ function isFile(path) {
 	}
 }
 function onPath(command, windows) {
-	const extensions = windows ? (process.env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";") : [""];
-	return (process.env.PATH ?? "").split(delimiter$1).filter((directory) => directory !== "").some((directory) => extensions.some((extension) => isFile(join(directory, command + extension))));
+	const extensions = windows ? (process.env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";").filter((extension) => extension !== "") : [""];
+	return (process.env.PATH ?? "").split(delimiter$1).filter((directory) => directory !== "").some((directory) => extensions.some((extension) => isProgram(join(directory, command + extension), windows)));
 }
 var NAMES = [
 	"maven",
@@ -109797,7 +109812,7 @@ function findNewReport(directory, before) {
 async function direct(inputs) {
 	if (!inputs.projectKey) throw new Error("Input required: project-key");
 	const workingDirectory = resolve$1(inputs.workingDirectory);
-	const tool = detectBuildTool(workingDirectory, inputs.buildTool);
+	const tool = detectBuildTool(workingDirectory, inputs.buildTool, resolve$1(process.env.GITHUB_WORKSPACE ?? process.cwd()));
 	warnWithoutSettings(tool, workingDirectory, inputs.buildArguments);
 	const args = sonarBuildArguments(tool, inputs.buildGoals, sonarProperties(inputs), inputs.buildArguments);
 	info(`Analysing the ${tool.name} build in ${workingDirectory}`);
@@ -109853,7 +109868,7 @@ async function prepare(inputs) {
 	if (!inputs.projectKey) throw new Error("Input required: project-key");
 	const name = artifactName(inputs.projectKey);
 	const workingDirectory = resolve$1(inputs.workingDirectory);
-	const tool = detectBuildTool(workingDirectory, inputs.buildTool);
+	const tool = detectBuildTool(workingDirectory, inputs.buildTool, resolve$1(process.env.GITHUB_WORKSPACE ?? process.cwd()));
 	warnWithoutSettings(tool, workingDirectory, inputs.buildArguments);
 	const temp = tempDirectory();
 	const settings = await simulate(tool, workingDirectory, temp, inputs);
@@ -109906,13 +109921,14 @@ async function simulate(tool, workingDirectory, temp, inputs) {
 			simulation = pythonSimulationProperties({
 				node: process.execPath,
 				script
-			}, placeholder, home, inputs.hostUrl);
+			}, placeholder, home);
 		}
 	}
-	const args = sonarBuildArguments(tool, inputs.buildGoals, simulation, inputs.buildArguments);
+	const args = sonarBuildArguments(tool, inputs.buildGoals, [], [...inputs.buildArguments, ...simulation]);
 	info(`Preparing the analysis of the ${tool.name} build in ${workingDirectory}`);
 	const env = jobEnvironment();
 	delete env.SONAR_TOKEN;
+	if (python) delete env.NODE_OPTIONS;
 	let errorOutput = "";
 	const collect = (data) => {
 		errorOutput += data.toString();

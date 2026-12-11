@@ -79,7 +79,7 @@ read the types from. Setting `nodeLinker: node-modules` avoids this.
 > on yourself.
 
 The action is tested on GitHub's Linux x64 runners. The build's preparation is
-also tested on Windows x64 and macOS ARM64. See
+also tested on Windows x64. See
 [supported runners](docs/configuration.md#supported-runners).
 
 ### Languages on pull requests from forks

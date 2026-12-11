@@ -380,12 +380,12 @@ Sonar workflow, pass them in `build-arguments`.
 | ----------- | -------------- | -------------- |
 | Linux x64   | Tested         | Tested         |
 | Windows x64 | Tested¹        | Untested       |
-| macOS ARM64 | Tested¹        | Untested       |
+| macOS ARM64 | Untested       | Untested       |
 | Linux ARM64 | Untested       | Untested       |
 | macOS Intel | Untested       | Untested       |
 
-¹ Only the build's preparation runs there: Maven, Gradle, npm and Python on
-Windows, npm and Python on macOS. Nothing analyses those artifacts.
+¹ Only the build's preparation runs there, for Maven, Gradle, npm, Python and
+the scanner CLI. Nothing analyses those artifacts.
 
 Tested and untested mean the same as for
 [projects](../README.md#supported-projects).

@@ -132,37 +132,17 @@ jobs:
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
-  # What differs on other systems: the wrappers' Windows scripts (mvnw.cmd, gradlew.bat), the scanner
-  # the action downloads for each, the pysonar it finds and the stand-in for Java that pysonar starts.
-  # Prepare runs the same build as a direct analysis without the token. Nothing analyses its artifact.
-  other-systems:
-    name: 'Prepare ${{ matrix.fixture }} on ${{ matrix.name }}'
-    runs-on: ${{ matrix.os }}
+  # What differs on Windows: the wrappers' scripts (mvnw.cmd, gradlew.bat) and npx.cmd, the scanner
+  # CLI the action downloads, the pysonar it finds and the stand-in for Java that pysonar starts. On
+  # macOS, prepare works as on Linux. Prepare runs the same build as a direct
+  # analysis without the token. Nothing analyses its artifact.
+  windows:
+    name: 'Prepare ${{ matrix.fixture }} on Windows'
+    runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - fixture: maven
-            os: windows-latest
-            name: Windows
-          - fixture: gradle
-            os: windows-latest
-            name: Windows
-          - fixture: npm
-            os: windows-latest
-            name: Windows
-          - fixture: npm
-            os: macos-latest
-            name: macOS
-          - fixture: python
-            os: windows-latest
-            name: Windows
-          - fixture: python
-            os: macos-latest
-            name: macOS
-          - fixture: uv
-            os: windows-latest
-            name: Windows
+        fixture: [maven, gradle, npm, python, uv, infra]
     steps:
       - name: 'Checkout project'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -179,7 +159,6 @@ jobs:
       # The runner comes with Maven and Gradle, so the build would pass without the wrapper too. These
       # stand-ins come first on the PATH and fail it.
       - name: 'Set traps'
-        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $traps = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'traps')).FullName
@@ -278,7 +257,7 @@ jobs:
   # The branch ruleset requires this name instead of each job's. A new job must join its needs.
   result:
     name: 'Every fixture check passed'
-    needs: [direct, prepare, analyze, other-systems, compare, other-scanners]
+    needs: [direct, prepare, analyze, windows, compare, other-scanners]
     # Even after a failure: a skipped required check counts as passed.
     if: always()
     runs-on: ubuntu-latest

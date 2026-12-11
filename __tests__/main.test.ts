@@ -1041,7 +1041,7 @@ describe('run in prepare mode', () => {
     pysonarInVenv()
     inputs['sonar-host-url'] = 'https://sonar.example'
     inputs['build-arguments'] =
-      '-Dsonar.host.url=https://sonar.example -Dsonar.scanner.javaOpts=-Xmx2g'
+      '-Dsonar.host.url=https://sonar.example\n-Dsonar.scanner.javaOpts=-Xmx2g'
     process.env.NODE_OPTIONS = '--require ./hook.cjs'
     simulatePysonar({ 'sonar.projectBaseDir': project })
 
@@ -1052,6 +1052,9 @@ describe('run in prepare mode', () => {
     expect(args!.findLast((arg) => arg.startsWith('-Dsonar.host.url='))).toBe(
       '-Dsonar.host.url='
     )
+    expect(
+      args!.findLast((arg) => arg.startsWith('-Dsonar.scanner.javaOpts='))
+    ).toMatch(/stand-in\.mjs'$/)
     expect(options!.env!.NODE_OPTIONS).toBeUndefined()
   })
 
@@ -1060,7 +1063,7 @@ describe('run in prepare mode', () => {
     writeFileSync(join(project, 'pyproject.toml'), '')
     pysonarInVenv()
     exec.mockImplementation(async (_tool, _args, options) => {
-      options!.listeners!.stdout!(
+      options!.listeners!.stderr!(
         Buffer.from(
           'ERROR: The provided token is invalid for the server at "https://sonarcloud.io".\n'
         )

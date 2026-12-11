@@ -104,6 +104,15 @@ describe('ErrorLines', () => {
         'stderr'
       )
     ).toEqual(['ERROR: Error while fetching the analysis version'])
+    expect(
+      errors(
+        'python',
+        "usage: pysonar [-h] [-t TOKEN]\npysonar: error: argument -Dsonar.region/--sonar-region: invalid choice: 'eu' (choose from us, au)\n",
+        'stderr'
+      )
+    ).toEqual([
+      "pysonar: error: argument -Dsonar.region/--sonar-region: invalid choice: 'eu' (choose from us, au)"
+    ])
   })
 
   it('keeps 20 lines: the first of a block, the last of the scanners', () => {

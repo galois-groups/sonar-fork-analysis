@@ -78329,7 +78329,7 @@ var ErrorLines = class {
 				return stream.inside;
 			case "scanner": return /^\d{2}:\d{2}:\d{2}\.\d{3} ERROR /.test(line);
 			case "npm": return line.startsWith("[ERROR] ");
-			case "python": return line.startsWith("ERROR: ");
+			case "python": return line.startsWith("ERROR: ") || /^pysonar(?:\.exe)?: error: /.test(line);
 		}
 	}
 };
@@ -109940,7 +109940,7 @@ async function simulate(tool, workingDirectory, temp, inputs) {
 		ignoreReturnCode: true,
 		listeners: {
 			stdout: (data) => {
-				if (npm || python) collect(data);
+				if (npm) collect(data);
 				errors.stdout(data);
 			},
 			stderr: (data) => {

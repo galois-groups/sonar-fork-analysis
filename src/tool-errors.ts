@@ -84,9 +84,12 @@ export class ErrorLines {
         return /^\d{2}:\d{2}:\d{2}\.\d{3} ERROR /.test(line)
       case 'npm':
         return line.startsWith('[ERROR] ')
-      // pysonar prints the engine's log lines through its own.
+      // pysonar prints the engine's log lines through its own. It reports a wrong argument before it
+      // sets up its log, under its program's name.
       case 'python':
-        return line.startsWith('ERROR: ')
+        return (
+          line.startsWith('ERROR: ') || /^pysonar(?:\.exe)?: error: /.test(line)
+        )
     }
   }
 }

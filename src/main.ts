@@ -343,7 +343,7 @@ async function simulate(
       listeners: {
         stdout: (data) => {
           // The npm scanner prints its errors to standard output.
-          if (npm || python) collect(data)
+          if (npm) collect(data)
           errors.stdout(data)
         },
         stderr: (data) => {

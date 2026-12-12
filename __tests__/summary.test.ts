@@ -95,15 +95,34 @@ describe('directSummary', () => {
     ['another scheme', 'javascript:alert(1)'],
     ['no URL at all', 'not a URL']
   ])('links no analysis page on %s', (_, dashboardUrl) => {
-    const summary = directSummary({
-      projectKey: 'key',
-      tool: 'gradle',
-      scannerVersion: '8.2.0.6438',
-      report: { serverUrl: 'https://sonarcloud.io', dashboardUrl },
-      warnings: 0
-    })
-    expect(summary).not.toContain('<a ')
-    expect(summary).toContain('with the Gradle build.')
+    expect(
+      directSummary({
+        projectKey: 'key',
+        tool: 'gradle',
+        scannerVersion: '8.2.0.6438',
+        report: { serverUrl: 'https://sonarcloud.io', dashboardUrl },
+        warnings: 0
+      })
+    ).toBe(
+      '## ✅ Sonar analysis\n\nAnalysed <code>key</code> directly with the Gradle build.'
+    )
+  })
+
+  it('links an analysis page on a plain http server', () => {
+    expect(
+      directSummary({
+        projectKey: 'key',
+        tool: 'python',
+        scannerVersion: '8.2.0.6438',
+        report: {
+          serverUrl: 'http://sonar.example.com',
+          dashboardUrl: 'http://sonar.example.com/dashboard'
+        },
+        warnings: 0
+      })
+    ).toBe(
+      '## ✅ Sonar analysis\n\nAnalysed <code>key</code> directly with pysonar. <a href="http&#58;&#47;&#47;sonar&#46;example&#46;com&#47;dashboard">See the analysis</a>'
+    )
   })
 
   // Both have the same empty origin.
@@ -119,7 +138,9 @@ describe('directSummary', () => {
         },
         warnings: 0
       })
-    ).not.toContain('<a ')
+    ).toBe(
+      '## ✅ Sonar analysis\n\nAnalysed <code>key</code> directly with the Maven build.'
+    )
   })
 
   // A <wbr> there would be part of the URL.
@@ -160,7 +181,9 @@ describe('directSummary', () => {
         report: { dashboardUrl: SONARCLOUD.dashboardUrl },
         warnings: 0
       })
-    ).not.toContain('<a ')
+    ).toBe(
+      '## ✅ Sonar analysis\n\nAnalysed <code>key</code> directly with the npm scanner.'
+    )
   })
 })
 
@@ -243,6 +266,17 @@ describe('prepareSummary', () => {
     )
   })
 
+  it('shows a list that fills its budget exactly, and cuts one character more', () => {
+    // 9,985 letters, <code></code> and the separator make the 10,000 characters of a list.
+    const full = 'a'.repeat(9_985)
+    expect(prepareSummary({ ...facts, leftOut: [full] })).toContain(
+      `| Settings left out | <code>${full}</code> |`
+    )
+    expect(prepareSummary({ ...facts, leftOut: [`${full}a`] })).toContain(
+      '| Settings left out | Too long to show here: see the log |'
+    )
+  })
+
   it('leaves out the size when the upload gives none', () => {
     expect(prepareSummary({ ...facts, bytes: undefined })).toMatch(
       /\| Files shipped \| 318 \|$/
@@ -300,7 +334,9 @@ describe('analyzeSummary', () => {
     expect(summary).toMatch(
       /^## ✅ Sonar analysis of branch <code>release<\/code>\n/
     )
-    expect(summary).not.toContain(' on branch')
+    expect(summary).toContain(
+      '\n\nAnalysed commit <code>abcdef0</code> of <code>fork&#47;repo</code> with'
+    )
     expect(summary).toContain(
       'Turned on by build-arguments: <code>sonar&#46;lang&#46;patterns&#46;py</code>.'
     )
@@ -506,6 +542,13 @@ describe('failedSummary', () => {
       '## ❌ Sonar analysis failed\n\nx &#42;&#42;&#42;:\n\n<pre>&#91;ERROR&#93; &#42;&#42;&#42;</pre>\n\nThe log has the details.'
     )
     expect(summary).not.toContain('sqa')
+  })
+
+  it('keeps a message of exactly the longest length whole', () => {
+    const longest = 'x'.repeat(2_000)
+    expect(failedSummary({ ...facts, message: longest })).toContain(
+      `<pre>${longest}</pre>`
+    )
   })
 })
 

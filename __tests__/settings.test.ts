@@ -7,7 +7,9 @@ import {
   isCheckoutPath,
   isPathList,
   isShippedPath,
-  moduleTree
+  isTypeInformation,
+  moduleTree,
+  REREAD_PATH
 } from '../src/settings.js'
 import fc from 'fast-check'
 import { engineEntry, moduleSettings, trustedKeys } from './arbitraries.js'
@@ -113,6 +115,14 @@ describe('moduleTree', () => {
       )
     }
   )
+
+  it('trims the spaces around module ids, as the scanner does', () => {
+    expect(modulePrefixes(new Map([['sonar.modules', 'a, b ']]))).toEqual([
+      '',
+      'b.',
+      'a.'
+    ])
+  })
 })
 
 describe('moduleTree and the scanner', () => {
@@ -198,7 +208,11 @@ describe('isAllowed', () => {
     'sonar.cobol.file.suffixes',
     'sonar.filesize.limit',
     'sonar.cpd.py.minimumTokens',
-    'sonar.cpd.java.minimumLines'
+    'sonar.cpd.java.minimumLines',
+    'sonar.cobol.compilationConstants.12.name',
+    'sonar.issue.ignore.multicriteria',
+    'sonar.issue.enforce.multicriteria.1.ruleKey',
+    'sonar.links.homepage'
   ])('allows %s', (key) => {
     expect(isAllowed(key)).toBe(true)
   })
@@ -219,7 +233,17 @@ describe('isAllowed', () => {
     // A DD name with a dot is not one the path checks recognise.
     'sonar.pli.includeDdname.a.b.path',
     'sonar.cpd.a.b.minimumTokens',
-    'env.COVERAGE_REPORTPATHS'
+    'env.COVERAGE_REPORTPATHS',
+    // Allowed names with something before or after them are other settings.
+    'sonar.coverageReportPaths.x',
+    'sonar.pli.includeDdname.SYSLIB.pathx',
+    'sonar.x.sonar.pli.includeDdname.SYSLIB.path',
+    'sonar.pli.includeDdname.SYSLIB.suffixx',
+    'sonar.x.sonar.pli.includeDdname.SYSLIB.suffix',
+    'sonar.cpd.java.minimumTokensx',
+    'sonar.x.sonar.cpd.java.minimumTokens',
+    'sonar.cobol.compilationConstants.1.valuex',
+    'sonar.x.sonar.cobol.compilationConstants.1.value'
   ])('refuses %s', (key) => {
     expect(isAllowed(key)).toBe(false)
   })
@@ -240,6 +264,39 @@ describe('isAllowed', () => {
   ])('checks %s as a path in the checkout, read as a list: %s', (key, list) => {
     expect(isCheckoutPath(key)).toBe(true)
     expect(isPathList(key)).toBe(list)
+  })
+
+  it('reads a setting as a list when its name ends in Paths, and only then', () => {
+    expect(isPathList('sonar.typescript.tsconfigPaths')).toBe(true)
+    expect(isPathList('sonar.typescript.tsconfigPathsx')).toBe(false)
+  })
+})
+
+describe('isTypeInformation', () => {
+  it.each([
+    'package.json',
+    'index.d.ts',
+    'index.d.mts',
+    'index.d.cts',
+    'tsconfig.json',
+    'tsconfig.base.json'
+  ])('takes %s', (name) => {
+    expect(isTypeInformation(name)).toBe(true)
+  })
+
+  it.each(['index.ts', 'index.d.ts.x', 'tsconfig.json.x', 'x-tsconfig.json'])(
+    'refuses %s',
+    (name) => {
+      expect(isTypeInformation(name)).toBe(false)
+    }
+  )
+})
+
+describe('REREAD_PATH', () => {
+  it('finds quotes, control characters and spaces at either end, and nothing else', () => {
+    for (const path of ['"a"', 'a\tb', ' a', 'a '])
+      expect(REREAD_PATH.test(path)).toBe(true)
+    expect(REREAD_PATH.test('my reports/a b.xml')).toBe(false)
   })
 })
 

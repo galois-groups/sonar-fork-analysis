@@ -6,6 +6,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   rmSync,
   writeFileSync
@@ -134,6 +135,41 @@ describe('checkoutCommit', () => {
     expect(git(workspace, 'rev-parse', 'refs/remotes/origin/main')).toBe(second)
   })
 
+  it('runs git without a password prompt or git-lfs downloads', async () => {
+    const clone = join(root, 'clone')
+    git(root, 'clone', '--quiet', join(server, 'owner', 'repo'), clone)
+    writeFileSync(join(clone, '.gitattributes'), 'probe.txt filter=probe\n')
+    writeFileSync(join(clone, 'probe.txt'), 'content\n')
+    git(clone, 'add', '.')
+    git(clone, 'commit', '--quiet', '-m', 'probe')
+    git(clone, 'push', '--quiet', 'origin', 'HEAD:main')
+    // Stands in for git-lfs, which reads GIT_LFS_SKIP_SMUDGE. It writes down the values git hands it.
+    Object.assign(process.env, {
+      GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_KEY_0: 'filter.probe.smudge',
+      GIT_CONFIG_VALUE_0:
+        'cat >/dev/null; echo "$GIT_LFS_SKIP_SMUDGE $GIT_TERMINAL_PROMPT"'
+    })
+    try {
+      await checkoutCommit(workspace, {
+        ...checkout,
+        serverUrl: `file://${server}`,
+        sha: git(clone, 'rev-parse', 'HEAD')
+      })
+    } finally {
+      for (const name of [
+        'GIT_CONFIG_COUNT',
+        'GIT_CONFIG_KEY_0',
+        'GIT_CONFIG_VALUE_0'
+      ])
+        Reflect.deleteProperty(process.env, name)
+    }
+
+    expect(readFileSync(join(workspace, 'probe.txt'), 'utf8').trim()).toBe(
+      '1 0'
+    )
+  })
+
   it('never fetches from the fork', async () => {
     await expect(
       checkoutCommit(workspace, {
@@ -202,6 +238,34 @@ describe('prepareCheckout', () => {
       })
     ).rejects.toThrow(/holds files but no checkout/)
   })
+
+  it("refuses a .git that git doesn't take for a repository, with one further up", async () => {
+    git(root, 'init', '--quiet')
+    mkdirSync(join(workspace, '.git'))
+
+    await expect(
+      prepareCheckout(workspace, {
+        ...checkout,
+        serverUrl: `file://${server}`,
+        sha: first
+      })
+    ).rejects.toThrow(/holds files but no checkout/)
+  })
+
+  it("says why it can't tell whether the workspace holds a checkout", async () => {
+    writeFileSync(join(workspace, '.git'), 'not a gitfile')
+
+    // git's own words follow, in the runner's language.
+    await expect(
+      prepareCheckout(workspace, {
+        ...checkout,
+        serverUrl: `file://${server}`,
+        sha: first
+      })
+    ).rejects.toThrow(
+      /Could not tell whether the workspace holds a checkout: \S/
+    )
+  })
 })
 
 describe('cleanUpCheckout', () => {
@@ -236,6 +300,17 @@ describe('cleanUpCheckout', () => {
     }
 
     expect(readdirSync(workspace)).toEqual(['locked'])
+    expect(core.warning).toHaveBeenCalledWith(
+      expect.stringContaining('Could not clean up the workspace')
+    )
+  })
+
+  it("warns when it can't read the workspace", () => {
+    core.getState.mockReturnValue('true')
+    process.env.GITHUB_WORKSPACE = join(root, 'missing')
+
+    cleanUpCheckout()
+
     expect(core.warning).toHaveBeenCalledWith(
       expect.stringContaining('Could not clean up the workspace')
     )
@@ -404,15 +479,12 @@ describe('verifyCheckout', () => {
     ).rejects.toThrow(/origin is not/)
   })
 
-  it('rejects credentials in the origin URL', async () => {
+  it.each([
+    'https://x-access-token:secret@github.com/owner/repo',
+    'http://user:secret@github.com/owner/repo'
+  ])('rejects credentials in the origin URL, such as %s', async (url) => {
     clone()
-    git(
-      workspace,
-      'remote',
-      'set-url',
-      'origin',
-      'https://x-access-token:secret@github.com/owner/repo'
-    )
+    git(workspace, 'remote', 'set-url', 'origin', url)
     const head = git(workspace, 'rev-parse', 'HEAD')
     await expect(
       verifyCheckout(workspace, head, 'https://github.com/owner/repo', true)

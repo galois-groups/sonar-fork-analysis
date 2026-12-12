@@ -34,3 +34,7 @@ __pycache__/
 
 # Fake packages for the Node fixtures' traps; no package manager touches this directory.
 !fixtures/node_modules
+
+# Mutation testing
+reports/
+.stryker-tmp/

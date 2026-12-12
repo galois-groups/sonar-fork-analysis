@@ -6,7 +6,7 @@ is committed.
 New behaviour comes with tests. SonarCloud's quality gate fails a pull request
 whose new code has less than 80% coverage.
 
-Three workflows besides CI check the action:
+Four workflows besides CI check the action:
 
 - [![Fixtures](https://github.com/galois-groups/sonar-fork-analysis/actions/workflows/fixtures.yml/badge.svg)](https://github.com/galois-groups/sonar-fork-analysis/actions/workflows/fixtures.yml)
   runs the action on sample Maven, Gradle, npm, pnpm, Python and uv projects.
@@ -22,6 +22,15 @@ Three workflows besides CI check the action:
 - [![Code scanning](https://github.com/galois-groups/sonar-fork-analysis/actions/workflows/code-scanning.yml/badge.svg)](https://github.com/galois-groups/sonar-fork-analysis/actions/workflows/code-scanning.yml)
   runs GitHub's CodeQL on the code and the workflows, and zizmor on the
   workflows.
+- [![Mutation testing](https://github.com/galois-groups/sonar-fork-analysis/actions/workflows/mutation.yml/badge.svg)](https://github.com/galois-groups/sonar-fork-analysis/actions/workflows/mutation.yml)
+  checks the tests themselves. Stryker changes the code one small piece at a
+  time and runs the tests after each change. A change can drop a check or flip a
+  condition. A change that no test fails on is a surviving mutant. A pull
+  request fails when it has survivors that `main` doesn't have. Each run reuses
+  the results of the last passing run on `main`, so a pull request retests only
+  what it changed. The weekly run and manual runs retest everything. Any run
+  also fails when its mutation score drops below 80%. The score is the share of
+  compiling mutants that the tests detect. A timeout counts as detected.
 
 `npm run test:engines` checks what the action assumes against the engines
 SonarCloud and SonarQube serve. `npm run test:cli` does the same against the
@@ -33,6 +42,20 @@ reviews `__tests__/java/engine-processes-*.txt`.
 The fixtures' fork-path analyses also record every program the scanner starts.
 If Sonar adds a helper program, the check fails and shows its command line.
 Review it, then add its path to `.github/fork-path-programs.txt`.
+
+When Mutation testing fails on new survivors, its log lists each one: the line,
+the code and what Stryker put in its place. Add a test that fails on that
+change. Some changes don't alter what the code does, so no test can fail on
+them. Put `// Stryker disable next-line <mutator>: <reason>` above such a line.
+A known survivor also counts as new when the pull request changes the code it
+mutates or moves its file. When only the score is too low, the log lists no
+survivors. The run's `mutation.html` artifact shows every mutant in a web page.
+
+`npm run test:mutation` runs Stryker locally. It reuses the results in
+`reports/stryker-incremental.json`. Without them it tests every mutant, which
+takes about an hour with 4 cores. To start from the results of `main`, download
+them from its latest passing run:
+`gh run download <run> --name mutation-results --dir reports`.
 
 The action runs the newest scanner CLI in `TESTED_VERSIONS` (`src/scanner.ts`),
 unless a workflow sets `scanner-version`. When the weekly run of Scanner and

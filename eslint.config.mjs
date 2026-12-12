@@ -16,7 +16,7 @@ const BANNED = {
 }
 
 export default defineConfig(
-  { ignores: ['coverage', 'dist', 'fixtures'] },
+  { ignores: ['coverage', 'dist', 'fixtures', 'reports', '.stryker-tmp'] },
   js.configs.recommended,
   // The rules that use the compiler's types, the closest to Java's Error Prone.
   tseslint.configs.strictTypeChecked,
@@ -25,7 +25,7 @@ export default defineConfig(
       globals: globals.node,
       parserOptions: {
         projectService: {
-          allowDefaultProject: ['__fixtures__/*.ts', 'vite.config.ts']
+          allowDefaultProject: ['vite.config.ts']
         },
         tsconfigRootDir: import.meta.dirname
       }

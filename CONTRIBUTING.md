@@ -105,6 +105,10 @@ Add a new job to the `needs` of its workflow's summary job. Otherwise its
 failure won't block a merge. Code scanning is the exception: the ruleset
 requires the results of CodeQL and zizmor instead.
 
+Every workflow names the permissions its jobs use, reads included, even where a
+public repository wouldn't need them. That way each job shows what it expects to
+read and write.
+
 To publish a new version, create a release on GitHub with a new `vX.Y.Z` tag on
 a commit of `main` whose checks all passed, Fixtures Sonar included. A ruleset
 refuses the tag if they didn't. Tick "Publish this Action to the GitHub

@@ -24,9 +24,9 @@ jobs:
     name: 'Find code no test checks'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
       # To find and download the results of main.
       actions: read
+      contents: read
     steps:
       - name: 'Checkout project'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

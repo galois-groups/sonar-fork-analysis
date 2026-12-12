@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -11,10 +12,11 @@ import {
 } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve, sep } from 'node:path'
+import { dirname, join, parse, resolve, sep } from 'node:path'
 import { runningAsRoot } from '../__fixtures__/platform.js'
 import {
   artifactName,
+  missingDump,
   npmSimulationProperties,
   pythonSimulationProperties,
   resolveModuleBases,
@@ -25,6 +27,7 @@ import {
   STAND_IN_SCRIPT,
   typeInformation
 } from '../src/prepare.js'
+import type { BuildTool } from '../src/build-tool.js'
 import { moduleTree } from '../src/settings.js'
 
 let root: string
@@ -233,6 +236,19 @@ describe('resolveModuleBases', () => {
     )
   })
 
+  it("refuses a module's base that another module's id would take", () => {
+    // Module app.sonar takes every key that starts with app.sonar., so the base made for app would go to it.
+    expect(() =>
+      resolveModuleBases(
+        new Map([
+          ['sonar.projectBaseDir', root],
+          ['sonar.modules', 'app,app.sonar']
+        ]),
+        root
+      )
+    ).toThrow('Could not give module app its base directory')
+  })
+
   it('leaves the modules as they are without a project base', () => {
     const settings = new Map([
       ['sonar.modules', 'app'],
@@ -256,6 +272,22 @@ describe('artifactName', () => {
   it('rejects what is no project key', () => {
     expect(() => artifactName('a/b')).toThrow(/Invalid project key/)
     expect(() => artifactName('')).toThrow(/Invalid project key/)
+  })
+})
+
+describe('missingDump', () => {
+  it.each([
+    ['scanner', /^The Sonar scanner succeeded but wrote no analysis settings$/],
+    ['npm', /^The npm scanner .* needs @sonar\/scan 4\.2\.7 or later$/],
+    ['python', /^pysonar .* check that sonar\.scanner\.dryRun is not set$/],
+    ['maven', /^The Maven build .* needs sonar-maven-plugin 3\.2 or later$/],
+    [
+      'gradle',
+      /^The Gradle build .* needs the org\.sonarqube plugin 2\.1 or later$/
+    ]
+  ] as const)('tells what %s needs to write the settings', (name, text) => {
+    const tool: BuildTool = { name, executable: '', prefix: [] }
+    expect(missingDump(tool)).toMatch(text)
   })
 })
 
@@ -457,6 +489,65 @@ describe('stageAnalysis', () => {
     expect(staged.settings['sonar.projectBaseDir']).toBe('{workspace}/a,b')
   })
 
+  it('passes other settings unchanged, and rewrites the build directory without shipping it', () => {
+    file(join(workspace, 'target/classes/App.class'))
+    const staged = stageAnalysis(
+      new Map([
+        ['sonar.projectDescription', '../shared, the common code'],
+        ['sonar.projectBuildDir', join(workspace, 'target')]
+      ]),
+      { workspace, home },
+      staging,
+      'maven'
+    )
+    expect(staged.settings).toEqual({
+      'sonar.projectDescription': '../shared, the common code',
+      'sonar.projectBuildDir': '{workspace}/target'
+    })
+    expect(staged.leftOut).toEqual([])
+    expect(existsSync(join(staging, 'workspace'))).toBe(false)
+  })
+
+  it('trims list entries and drops empty ones, as the scanner does', () => {
+    const staged = stageAnalysis(
+      new Map([['sonar.sources', ' src , ,lib ']]),
+      { workspace, home },
+      staging,
+      'maven'
+    )
+    expect(staged.settings['sonar.sources']).toBe('src,lib')
+  })
+
+  it('leaves patterns in paths into the checkout to the analysis', () => {
+    file(join(workspace, 'src/a/index.ts'))
+    const staged = stageAnalysis(
+      new Map([['sonar.sources', 'src/*']]),
+      { workspace, home },
+      staging,
+      'npm'
+    )
+    expect(staged.settings['sonar.sources']).toBe('src/*')
+  })
+
+  it('ships the file a link leads to, not the link', () => {
+    file(join(workspace, 'reports/real.xml'))
+    symlinkSync('real.xml', join(workspace, 'reports/jacoco.xml'))
+    stageAnalysis(
+      new Map([
+        [
+          'sonar.coverage.jacoco.xmlReportPaths',
+          join(workspace, 'reports/jacoco.xml')
+        ]
+      ]),
+      { workspace, home },
+      staging,
+      'maven'
+    )
+    const shipped = join(staging, 'workspace/reports/jacoco.xml')
+    expect(lstatSync(shipped).isFile()).toBe(true)
+    expect(readFileSync(shipped, 'utf8')).toBe('x')
+  })
+
   it('drops paths outside the workspace and home with a warning', () => {
     const staged = stageAnalysis(
       new Map([['sonar.sources', '/etc/passwd']]),
@@ -566,6 +657,54 @@ describe('typeInformation', () => {
       ],
       outside: 0
     })
+  })
+
+  it("reads a workspace package's node_modules once, though a link also leads there", () => {
+    file(join(workspace, 'packages/shared/package.json'))
+    const zod = file(
+      join(workspace, 'packages/shared/node_modules/zod/index.d.ts')
+    )
+    mkdirSync(join(workspace, 'node_modules/@app'), { recursive: true })
+    symlinkSync(
+      '../../packages/shared',
+      join(workspace, 'node_modules/@app/shared')
+    )
+    // Not the package's own files: the analysis has them in its checkout.
+    expect(typeInformation(workspace, workspace).files).toEqual([zod])
+  })
+
+  it("reads a package in pnpm's store once, through the store", () => {
+    const store = 'node_modules/.pnpm/express@5/node_modules'
+    const declaration = file(
+      join(workspace, store, 'express/node_modules/qs/index.d.ts')
+    )
+    symlinkSync(
+      join(workspace, store, 'express'),
+      join(workspace, 'node_modules/express')
+    )
+    expect(typeInformation(workspace, workspace).files).toEqual([declaration])
+  })
+
+  it('records no link to the workspace itself', () => {
+    mkdirSync(join(workspace, 'node_modules'))
+    symlinkSync('..', join(workspace, 'node_modules/self'))
+    expect(typeInformation(workspace, workspace)).toEqual({
+      files: [],
+      links: [],
+      outside: 0
+    })
+  })
+
+  it('skips .git', () => {
+    file(join(workspace, '.git/modules/lib/node_modules/x/index.d.ts'))
+    expect(files(workspace)).toEqual([])
+  })
+
+  it("stops at the file system's root when the workspace is the root", () => {
+    const declaration = file(join(workspace, 'node_modules/x/index.d.ts'))
+    expect(typeInformation(workspace, parse(workspace).root).files).toContain(
+      declaration
+    )
   })
 
   it.skipIf(runningAsRoot)('skips a directory it cannot read', () => {

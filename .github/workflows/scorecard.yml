@@ -20,8 +20,9 @@ jobs:
     # Scorecard publishes only from the default branch.
     if: github.event.repository.default_branch == github.ref_name
     runs-on: ubuntu-latest
-    # A public repository needs no read permissions.
     permissions:
+      actions: read
+      contents: read
       security-events: write
       # Proves to the Scorecard API that the results come from this repository's workflow.
       id-token: write

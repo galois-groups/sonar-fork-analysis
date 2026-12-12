@@ -393,6 +393,24 @@ describe('resolveSettings', () => {
     ])
   })
 
+  it('protects the tests as well as the sources, and keeps lists as lists', () => {
+    for (const directory of ['src', 'lib', 'test'])
+      mkdirSync(join(workspace, directory))
+    const resolved = resolveSettings(
+      { 'sonar.sources': 'src,lib', 'sonar.tests': 'test' },
+      workspace,
+      home
+    )
+    expect(resolved.properties.get('sonar.sources')).toBe(
+      `${join(workspace, 'src')},${join(workspace, 'lib')}`
+    )
+    expect(resolved.sourceRoots).toEqual([
+      join(workspace, 'src'),
+      join(workspace, 'lib'),
+      join(workspace, 'test')
+    ])
+  })
+
   it('drops values the scanner would expand, e.g. into the Sonar token', () => {
     file(join(workspace, 'src/App.java'))
     const resolved = resolveSettings(
@@ -502,6 +520,15 @@ describe('unpackWorkspace', () => {
     ])
   })
 
+  it('protects sources several directories down, as in a Maven module', () => {
+    const sources = join(workspace, 'app/src/main/java')
+    mkdirSync(sources, { recursive: true })
+    file(join(artifact, 'app/src/main/java/Evil.java'))
+    expect(unpackWorkspace(artifact, workspace, [sources])).toEqual([
+      `Skipped ${join('app', 'src', 'main', 'java', 'Evil.java')}: inside the sources`
+    ])
+  })
+
   it('knows the sources by identity, not by the name they are reached through', () => {
     // As on a case-insensitive file system, where SRC is src.
     const sources = join(workspace, 'src')
@@ -564,12 +591,23 @@ describe('unpackWorkspace', () => {
     'app/.git/config',
     'app/.GIT/config',
     'app/.git./config',
-    'GIT~1/x'
+    'GIT~1/x',
+    'GIT~12/x'
   ])('never plants a repository, such as %s', (path) => {
     file(join(artifact, path))
     expect(unpackWorkspace(artifact, workspace, [])).toEqual([
       `Skipped ${join(...path.split('/'))}: inside .git`
     ])
+  })
+
+  it('takes names that only look like .git, such as .github', () => {
+    file(join(artifact, '.github/coverage.xml'))
+    file(join(artifact, 'vendor/lib.git/coverage.xml'))
+    expect(unpackWorkspace(artifact, workspace, [])).toEqual([])
+    expect(existsSync(join(workspace, '.github/coverage.xml'))).toBe(true)
+    expect(existsSync(join(workspace, 'vendor/lib.git/coverage.xml'))).toBe(
+      true
+    )
   })
 
   it('never adds scanner settings', () => {
@@ -1062,6 +1100,21 @@ describe('trustedProperties', () => {
     ).toEqual(['sonar.lang.patterns.php'])
   })
 
+  it('names the server and the organization only when it is given them', () => {
+    const named = (given: typeof target) =>
+      trustedProperties(
+        given,
+        { headSha: 'abc', branch: 'release' },
+        '/tmp/scannerwork',
+        ['java']
+      )
+    const server = named({ ...target, hostUrl: 'https://sonar.example.com' })
+    expect(server.get('sonar.host.url')).toBe('https://sonar.example.com')
+    const neither = named({ ...target, organization: '' })
+    expect(neither.has('sonar.host.url')).toBe(false)
+    expect(neither.has('sonar.organization')).toBe(false)
+  })
+
   it('names branches other than the default one', () => {
     expect(
       trustedProperties(
@@ -1134,6 +1187,7 @@ describe('recreateLinks', () => {
         { path: 'node_modules/.git', target: 'src' },
         { path: 'node_modules/f', target: 'missing' },
         { path: 'node_modules/g', target: 'node_modules\\..\\..' },
+        { path: 'node_modules', target: 'src' },
         { path: 'node_modules/h' }
       ])
     ).toEqual([
@@ -1145,6 +1199,7 @@ describe('recreateLinks', () => {
       'Skipped link node_modules/.git: it leaves the checkout or enters .git',
       'Skipped link node_modules/f: it does not lead to a directory in the checkout',
       'Skipped link node_modules/g: it leaves the checkout or enters .git',
+      'Skipped link node_modules: it is not in a node_modules directory',
       'Skipped a link: {"path":"node_modules/h"} names no path and target'
     ])
     expect(readdirOrEmpty(join(workspace, 'node_modules'))).toEqual([])

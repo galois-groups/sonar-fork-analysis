@@ -19,6 +19,7 @@ import * as core from '../__fixtures__/core.js'
 import { linux } from '../__fixtures__/platform.js'
 import { exec, getExecOutput } from '../__fixtures__/exec.js'
 import { answer, request } from '../__fixtures__/http.js'
+import { parseProperties } from '../src/properties.js'
 
 // Mocks must be declared before the module under test is imported.
 vi.doMock('@actions/core', () => core)
@@ -127,6 +128,8 @@ describe('run', () => {
     expect(tool).toBe('mvn')
     expect(args!.join(' ')).not.toContain(TOKEN)
     expect(options!.env!.SONAR_TOKEN).toBe(TOKEN)
+    // So a failed build gives its exit code and error lines rather than exec's error.
+    expect(options!.ignoreReturnCode).toBe(true)
     expect(inputVariables(options!.env!)).toEqual([])
     // A step of its own would have it, with id-token: write.
     expect(options!.env!.ACTIONS_ID_TOKEN_REQUEST_TOKEN).toBe('oidc')
@@ -214,6 +217,21 @@ describe('run', () => {
         )
         expect(exec).not.toHaveBeenCalled()
       }
+
+      await after('pull_request_target', 'owner/repo')
+      expect(core.setFailed).toHaveBeenCalledWith(
+        expect.stringContaining('Refusing to build on workflow_run')
+      )
+      expect(exec).not.toHaveBeenCalled()
+
+      // A person's push to a branch other than the default one.
+      await after(
+        'push',
+        'owner/repo',
+        { actor: person, triggering_actor: person },
+        'release'
+      )
+      expect(core.setFailed).not.toHaveBeenCalled()
 
       // A bot that merges into the default branch, and a run with no accounts named.
       for (const accounts of [{ actor: bot, triggering_actor: bot }, {}]) {
@@ -492,6 +510,55 @@ describe('run', () => {
     expect(exec).not.toHaveBeenCalled()
     expect(core.setSecret).not.toHaveBeenCalled()
   })
+
+  it('needs the project key', async () => {
+    inputs['project-key'] = ''
+
+    await run()
+
+    expect(core.setFailed).toHaveBeenCalledWith('Input required: project-key')
+    expect(exec).not.toHaveBeenCalled()
+  })
+
+  it('leaves no note outside GitHub Actions', async () => {
+    delete process.env.ACTIONS_RUNTIME_TOKEN
+    exec.mockImplementation(async (_tool, _args, options) => {
+      writeReport(options!.cwd!)
+      return 0
+    })
+
+    await run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(artifact.uploadArtifact).not.toHaveBeenCalled()
+  })
+
+  it('warns when the scanner has no settings file, unless build-arguments name the sources', async () => {
+    delete process.env.ACTIONS_RUNTIME_TOKEN
+    rmSync(join(project, 'pom.xml'))
+    inputs['build-tool'] = 'scanner'
+    inputs['build-arguments'] = '-Dsonar.verbose=true'
+    exec.mockImplementation(async (_tool, _args, options) => {
+      const work = join(options!.cwd!, '.scannerwork')
+      mkdirSync(work, { recursive: true })
+      writeFileSync(join(work, 'report-task.txt'), `ceTaskId=${++analyses}\n`)
+      return 0
+    })
+
+    await run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(core.warning).toHaveBeenCalledWith(
+      `No sonar-project.properties in ${project}, so the scanner analyses the whole directory: add one with sonar.sources or point working-directory at the project`
+    )
+
+    vi.clearAllMocks()
+    inputs['build-arguments'] = '-Dsonar.sources=src'
+    await run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(core.warning).not.toHaveBeenCalled()
+  })
 })
 
 describe('run in prepare mode', () => {
@@ -605,11 +672,32 @@ describe('run in prepare mode', () => {
     const event = join(project, 'event.json')
     writeFileSync(event, JSON.stringify({ pull_request: { number: 12 } }))
     process.env.GITHUB_EVENT_PATH = event
+    // A frontend built by Maven may need it.
+    process.env.NODE_OPTIONS = '--max-old-space-size=4096'
     runAsAction()
 
     await run()
 
     expect(core.setFailed).not.toHaveBeenCalled()
+    const args = exec.mock.calls[0][1]!
+    expect(
+      args
+        .slice(
+          args.indexOf(
+            'org.sonarsource.scanner.maven:sonar-maven-plugin:sonar'
+          ) + 1
+        )
+        .map((arg) => arg.split('=')[0])
+    ).toEqual([
+      '-Dsonar.scanner.proxyHost',
+      '-Dsonar.scanner.proxyPort',
+      '-Dsonar.scanner.dumpToFile',
+      '-Dsonar.scanner.internal.dumpToFile'
+    ])
+    expect(exec.mock.calls[0][2]!.ignoreReturnCode).toBe(true)
+    expect(exec.mock.calls[0][2]!.env!.NODE_OPTIONS).toBe(
+      '--max-old-space-size=4096'
+    )
     expect(exec.mock.calls[0][2]!.env!.SONAR_TOKEN).toBeUndefined()
     expect(inputVariables(exec.mock.calls[0][2]!.env!)).toEqual([])
     const [name, files, staging, options] =
@@ -637,6 +725,26 @@ describe('run in prepare mode', () => {
     )
     // The zip's size, from the upload.
     expect(summary()).toContain('| Size | 1 KB |')
+  })
+
+  it('names no pull request for a push', async () => {
+    process.env.GITHUB_STEP_SUMMARY = join(project, 'summary.md')
+    process.env.GITHUB_EVENT_NAME = 'push'
+    const event = join(project, 'event.json')
+    writeFileSync(event, JSON.stringify({ ref: 'refs/heads/main' }))
+    process.env.GITHUB_EVENT_PATH = event
+    simulate(`sonar.projectBaseDir=${project}`)
+
+    await run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    const staging = artifact.uploadArtifact.mock.calls[0][2]
+    expect(
+      JSON.parse(readFileSync(join(staging, 'settings.json'), 'utf8'))
+    ).not.toHaveProperty('pullRequest')
+    expect(summary()).toContain(
+      'The Sonar workflow analyses this build when this run finishes'
+    )
   })
 
   it('warns about the settings the analysis of pull requests leaves out', async () => {
@@ -1274,7 +1382,15 @@ describe('run in analyze mode', () => {
     // In a directory of the action's, where tools the engine starts find none of the checkout.
     expect(options!.cwd).not.toBe(project)
     expect(options!.cwd).toBe(join(dirname(settingsFile), 'run'))
+    expect(existsSync(options!.cwd!)).toBe(true)
+    expect(options!.ignoreReturnCode).toBe(true)
     const settings = readFileSync(settingsFile, 'utf8')
+    const parsed = parseProperties(settings)
+    expect(parsed.get('sonar.projectBaseDir')).toBe(project)
+    // The scanner empties it, so it is a directory of its own.
+    expect(parsed.get('sonar.working.directory')).toBe(
+      join(dirname(settingsFile), 'scannerwork')
+    )
     expect(settings).toContain('sonar.projectKey=key')
     expect(settings).toContain('sonar.scm.revision=head-sha')
     expect(settings).not.toContain('evil.example.com')
@@ -1293,6 +1409,99 @@ describe('run in analyze mode', () => {
     )
     expect(summary()).toContain(
       "Languages this action isn't tested with stay off: <code>php</code>, <code>rust</code>."
+    )
+  })
+
+  it("bases the analysis on the checkout, unless the artifact names a module's base", async () => {
+    const settingsOf = async (): Promise<Map<string, string>> => {
+      exec.mockClear()
+      await run()
+      expect(core.setFailed).not.toHaveBeenCalled()
+      return parseProperties(
+        readFileSync(
+          exec.mock.calls[0][1]![0].replace('-Dproject.settings=', ''),
+          'utf8'
+        )
+      )
+    }
+
+    prepared({})
+    expect((await settingsOf()).get('sonar.projectBaseDir')).toBe(project)
+
+    mkdirSync(join(project, 'app'))
+    prepared({ 'sonar.projectBaseDir': '{workspace}/app' })
+    expect((await settingsOf()).get('sonar.projectBaseDir')).toBe(
+      join(project, 'app')
+    )
+  })
+
+  it('puts the files the build shipped from its home where the settings name them', async () => {
+    prepared({
+      'sonar.projectBaseDir': '{workspace}',
+      'sonar.java.libraries': '{home}/.m2/lib.jar'
+    })
+    mkdirSync(join(artifactDir, 'home', '.m2'), { recursive: true })
+    writeFileSync(join(artifactDir, 'home', '.m2', 'lib.jar'), 'jar')
+
+    await run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    const settingsFile = exec.mock.calls[0][1]![0].replace(
+      '-Dproject.settings=',
+      ''
+    )
+    const library = parseProperties(readFileSync(settingsFile, 'utf8')).get(
+      'sonar.java.libraries'
+    )
+    expect(library).toBe(join(dirname(settingsFile), 'home', '.m2', 'lib.jar'))
+    expect(readFileSync(library!, 'utf8')).toBe('jar')
+  })
+
+  it('refuses an artifact holding a link', async () => {
+    prepared({})
+    symlinkSync(project, join(artifactDir, 'workspace', 'checkout'))
+
+    await run()
+
+    expect(core.setFailed).toHaveBeenCalledWith(
+      `The artifact contains a link or special file: ${join('workspace', 'checkout')}`
+    )
+    expect(exec).not.toHaveBeenCalled()
+  })
+
+  // Unpacking removes them too, but only when the artifact ships files.
+  it("removes the checkout's settings files when the artifact ships no files", async () => {
+    prepared({})
+    rmSync(join(artifactDir, 'workspace'), { recursive: true })
+    writeFileSync(join(project, 'sonar-project.properties'), 'sonar.sources=.')
+
+    await run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(existsSync(join(project, 'sonar-project.properties'))).toBe(false)
+  })
+
+  it('links the summary to the analysis the scanner reported', async () => {
+    process.env.GITHUB_STEP_SUMMARY = join(project, 'summary.md')
+    prepared({})
+    exec.mockImplementation(async (_tool, args) => {
+      const settings = parseProperties(
+        readFileSync(args![0].replace('-Dproject.settings=', ''), 'utf8')
+      )
+      const work = settings.get('sonar.working.directory')!
+      mkdirSync(work, { recursive: true })
+      writeFileSync(
+        join(work, 'report-task.txt'),
+        'serverUrl=https://sonarcloud.io\ndashboardUrl=https://sonarcloud.io/dashboard?id=key\n'
+      )
+      return 0
+    })
+
+    await run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(summary()).toContain(
+      '<a href="https&#58;&#47;&#47;sonarcloud&#46;io&#47;dashboard&#63;id&#61;key">See the analysis</a>'
     )
   })
 
@@ -1361,7 +1570,7 @@ describe('run in analyze mode', () => {
       'sonar.lang.patterns.java': '**/*.ts'
     })
     inputs['build-arguments'] =
-      '-Dsonar.lang.patterns.php=**/*.php\n-Dsonar.lang.patterns.java=**/*.jav'
+      '-Dsonar.lang.patterns.php=**/*.php\n-Dsonar.lang.patterns.java=**/*.jav\n-Dsonar.verbose=true'
 
     await run()
 
@@ -1388,13 +1597,18 @@ describe('run in analyze mode', () => {
     // The scanner takes the last value it reads for a key.
     expect(args.slice(1)).toEqual([
       '-Dsonar.lang.patterns.php=**/*.php',
-      '-Dsonar.lang.patterns.java=**/*.jav'
+      '-Dsonar.lang.patterns.java=**/*.jav',
+      '-Dsonar.verbose=true'
     ])
     expect(core.info).toHaveBeenCalledWith(
       "The analyzers of languages this action isn't tested with stay off: rust. To turn one on, set sonar.lang.patterns.<language> in build-arguments."
     )
     expect(core.info).toHaveBeenCalledWith(
       "build-arguments set sonar.lang.patterns.php: that language's analyzer runs with the token."
+    )
+    // Only language patterns turn an analyzer on.
+    expect(core.info).not.toHaveBeenCalledWith(
+      expect.stringContaining('build-arguments set sonar.verbose')
     )
     // Java is tested, so it was never off.
     expect(summary()).toContain(
@@ -1437,6 +1651,13 @@ describe('run in analyze mode', () => {
     expect(args).toEqual(analysis[1])
     expect(options.cwd).toBe(analysis[2]!.cwd)
     expect(options.env.SONAR_TOKEN).toBeUndefined()
+    expect({ ...options.env, SONAR_TOKEN: TOKEN }).toEqual(analysis[2]!.env)
+    expect(scannerServer.mock.calls[0][3]).toBe(
+      join(
+        dirname(args[0].replace('-Dproject.settings=', '')),
+        'server.properties'
+      )
+    )
     // The scanner prints what the artifact holds there too.
     expect(commandsStopped).toBe(true)
     expect(settingsThen).toContain('sonar.inclusions=src/**\n')
@@ -1516,7 +1737,11 @@ describe('run in analyze mode', () => {
         : readFileSync(settings.replace('-Dproject.settings=', ''), 'utf8')
     }
 
+    process.env.GITHUB_STEP_SUMMARY = join(project, 'summary.md')
     expect(await scan(8)).toContain('sonar.pullrequest.key=8')
+    expect(summary()).toContain(
+      '## ✅ Sonar analysis of pull request #8\n\nAnalysed commit <code>head&#45;sh</code> on branch <code>feature</code> of <code>forker&#47;repo</code>'
+    )
     // Another pull request, such as one of another fork's, is never analysed in its place.
     expect(await scan(3)).toContain('sonar.pullrequest.key=7')
     expect(await scan()).toContain('sonar.pullrequest.key=7')
@@ -1726,7 +1951,13 @@ describe('run in analyze mode', () => {
       expect(core.setFailed).not.toHaveBeenCalled()
       const [id, options] = artifact.downloadArtifact.mock.calls[0]
       expect(id).toBe(1)
-      expect(options).toMatchObject({ findBy: { workflowRunId: 42 } })
+      expect(options).toMatchObject({
+        findBy: {
+          workflowRunId: 42,
+          repositoryOwner: 'owner',
+          repositoryName: 'repo'
+        }
+      })
       expect(statuses()).toEqual(['pending: Analysing', 'success: Analysed'])
     })
 

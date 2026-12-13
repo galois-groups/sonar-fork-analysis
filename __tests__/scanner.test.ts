@@ -32,8 +32,13 @@ vi.doMock('@actions/tool-cache', async (importOriginal) => ({
 }))
 // The key servers, asked through the HTTP client.
 const keyServer = vi.fn<(url: string) => Promise<[number, string]>>()
+const clients: unknown[][] = []
 vi.doMock('@actions/http-client', () => ({
   HttpClient: class {
+    constructor(...options: unknown[]) {
+      clients.push(options)
+    }
+
     async get(url: string): Promise<object> {
       const [statusCode, body] = await keyServer(url)
       return { message: { statusCode }, readBody: async () => body }
@@ -70,6 +75,7 @@ describe('scannerSuffix', () => {
   it('picks the build with a bundled Java runtime where one exists', () => {
     expect(scannerSuffix('linux', 'x64')).toBe('-linux-x64')
     expect(scannerSuffix('linux', 'arm64')).toBe('-linux-aarch64')
+    expect(scannerSuffix('darwin', 'x64')).toBe('-macosx-x64')
     expect(scannerSuffix('darwin', 'arm64')).toBe('-macosx-aarch64')
     expect(scannerSuffix('win32', 'x64')).toBe('-windows-x64')
   })
@@ -84,6 +90,7 @@ describe('scannerVersion', () => {
     expect(scannerVersion('')).toBe(DEFAULT_VERSION)
     expect(TESTED_VERSIONS.at(-1)).toBe(DEFAULT_VERSION)
     expect(scannerVersion('8.0.1.6346')).toBe('8.0.1.6346')
+    expect(scannerVersion('10.11.12.16571')).toBe('10.11.12.16571')
   })
 
   it.each([
@@ -169,6 +176,43 @@ describe('scannerZip', () => {
 
     expect(await scannerZip('1.0', 'cli', fingerprint)).toEqual(zip)
     expect(zipDownloads()).toBe(0)
+  })
+
+  it('keeps the zip in the runner tool cache, by version and name', () => {
+    expect(keptZip('1.0', 'cli')).toBe(
+      join(root, 'cache', 'sonar-fork-analysis', '1.0', 'cli.zip')
+    )
+  })
+
+  it('uses a kept copy the size of a real zip', async () => {
+    served = Buffer.alloc(1024 * 1024)
+    signature = await sign(served)
+    await scannerZip('1.0', 'cli', fingerprint)
+    downloadTool.mockClear()
+
+    expect(await scannerZip('1.0', 'cli', fingerprint)).toEqual(served)
+    expect(zipDownloads()).toBe(0)
+  })
+
+  it('removes its downloads once read', async () => {
+    await scannerZip('1.0', 'cli', fingerprint)
+    expect(existsSync(join(root, 'download-1'))).toBe(false)
+    expect(existsSync(join(root, 'download-2'))).toBe(false)
+  })
+
+  it('removes its partial copy when keeping the zip fails', async () => {
+    const kept = keptZip('1.0', 'cli')
+    // A directory that isn't empty: renaming the copy onto it fails.
+    mkdirSync(join(kept, 'x'), { recursive: true })
+
+    expect(await scannerZip('1.0', 'cli', fingerprint)).toEqual(zip)
+    expect(existsSync(`${kept}.${String(process.pid)}.part`)).toBe(false)
+  })
+
+  it('gives up on a key source after 30 seconds without an answer', () => {
+    expect(clients).toEqual([
+      ['sonar-fork-analysis', undefined, { socketTimeout: 30_000 }]
+    ])
   })
 
   it('downloads again over a kept copy that fails the check', async () => {
@@ -294,7 +338,7 @@ describe('scannerZip', () => {
     keyServer.mockResolvedValue([404, keyAnswer])
 
     await expect(scannerZip('1.0', 'cli', fingerprint)).rejects.toThrow(
-      "Could not get SonarSource's key"
+      /^Could not get SonarSource's key to check the scanner's signature\. https:\/\/\S+: HTTP 404; https:\/\/\S+: HTTP 404; https:\/\/\S+: HTTP 404$/
     )
     expect(keyServer).toHaveBeenCalledTimes(3)
     expect(warning).toHaveBeenCalledWith(
@@ -315,6 +359,28 @@ describe('scannerZip', () => {
       [
         "keyserver.ubuntu.com didn't give SonarSource's key in 3 tries: HTTP 503; HTTP 503; HTTP 503. Going on without its copy."
       ]
+    ])
+  })
+
+  it('says why each source failed when none gave the key', async () => {
+    keyServer.mockImplementation(async (url) => {
+      const host = new URL(url).hostname
+      if (host === 'keyserver.ubuntu.com') throw new Error('Request timeout')
+      return [host === 'keys.openpgp.org' ? 503 : 404, '']
+    })
+
+    const error = await scannerZip('1.0', 'cli', fingerprint).catch(
+      (error: unknown) => error
+    )
+    expect(error).toBeInstanceOf(Error)
+    const [intro, failures] = (error as Error).message.split('. ')
+    expect(intro).toBe(
+      "Could not get SonarSource's key to check the scanner's signature"
+    )
+    expect(failures.split('; ').sort()).toEqual([
+      'https://binaries.sonarsource.com/sonarsource-public.key: HTTP 404',
+      `https://keys.openpgp.org/vks/v1/by-fingerprint/${fingerprint.toUpperCase()}: HTTP 503`,
+      `https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x${fingerprint.toUpperCase()}: Request timeout`
     ])
   })
 
@@ -394,9 +460,31 @@ describe('installScanner', () => {
   it('warns about a version the checks never ran against', async () => {
     await expect(installScanner('9.9.9.1')).rejects.toThrow()
     expect(warning).toHaveBeenCalledWith(
-      expect.stringContaining(
-        "sonar-scanner-cli 9.9.9.1 isn't one this action is tested with"
-      )
+      `sonar-scanner-cli 9.9.9.1 isn't one this action is tested with (${TESTED_VERSIONS.join(', ')}). Its signature is checked, but not how it reads the analysis settings or what it starts.`
+    )
+  })
+
+  it('downloads the build for the platform, with its signature', async () => {
+    await expect(
+      installScanner(DEFAULT_VERSION, 'linux', 'x64')
+    ).rejects.toThrow()
+    expect(downloadTool).toHaveBeenCalledWith(
+      `https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-${DEFAULT_VERSION}-linux-x64.zip.asc`
+    )
+    expect(info).not.toHaveBeenCalledWith(
+      expect.stringContaining('No scanner with a bundled Java runtime')
+    )
+  })
+
+  it('says when it falls back to the Java on the runner', async () => {
+    await expect(
+      installScanner(DEFAULT_VERSION, 'linux', 'ppc64')
+    ).rejects.toThrow()
+    expect(info).toHaveBeenCalledWith(
+      'No scanner with a bundled Java runtime for linux-ppc64, using the Java on the runner'
+    )
+    expect(downloadTool).toHaveBeenCalledWith(
+      `https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-${DEFAULT_VERSION}.zip.asc`
     )
   })
 

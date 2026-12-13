@@ -68,7 +68,7 @@ jobs:
             }
             if (!artifact)
               core.notice(
-                'main has no results yet, so this run tests every mutant and checks only the 80% floor. That takes a long time.',
+                'main has no results yet, so this run tests every mutant and checks only the 90% floor. That takes a long time.',
               );
             core.setOutput('run', artifact?.workflow_run?.id ?? '');
 

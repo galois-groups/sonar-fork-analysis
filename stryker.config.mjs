@@ -34,7 +34,7 @@ export default {
   // Static mutants change code that runs when a module loads, such as the allowed setting patterns.
   // Each one reruns every test, which makes them most of a full run's time. They're kept on purpose.
   warnings: { slow: false },
-  // A floor for when there are no results from main to compare with. Raising it by hand isn't needed:
-  // the comparison catches each new survivor.
-  thresholds: { break: 80 }
+  // A floor for when there are no results from main to compare with. Otherwise the comparison
+  // catches each new survivor, so the floor stays a little below the score.
+  thresholds: { break: 90 }
 }

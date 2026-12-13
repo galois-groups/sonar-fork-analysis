@@ -29,7 +29,7 @@ Four workflows besides CI check the action:
   request fails when it has survivors that `main` doesn't have. Each run reuses
   the results of the last passing run on `main`, so a pull request retests only
   what it changed. The weekly run and manual runs retest everything. Any run
-  also fails when its mutation score drops below 80%. The score is the share of
+  also fails when its mutation score drops below 90%. The score is the share of
   compiling mutants that the tests detect. A timeout counts as detected.
 
 `npm run test:engines` checks what the action assumes against the engines

@@ -78285,7 +78285,7 @@ var ErrorLines = class {
 	}
 	end() {
 		for (const stream of this.streams) {
-			const last = (stream.rest + stream.decoder.end()).slice(0, KEPT);
+			const last = stream.rest + stream.decoder.end();
 			stream.rest = "";
 			this.add(last, stream);
 		}

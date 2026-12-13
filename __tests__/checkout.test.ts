@@ -1,6 +1,8 @@
 import { test } from '@fast-check/vitest'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import {
   chmodSync,
   existsSync,
@@ -82,6 +84,62 @@ function servedRepository(): void {
   )
   workspace = join(root, 'workspace')
   mkdirSync(workspace)
+}
+
+// Serves the same repositories over HTTP through git http-backend, and notes the Authorization
+// header of every request.
+async function httpServer(): Promise<{
+  url: string
+  authorizations: (string | undefined)[]
+  close: () => Promise<void>
+}> {
+  const authorizations: (string | undefined)[] = []
+  const http = createServer((request, response) => {
+    authorizations.push(request.headers.authorization)
+    const url = new URL(request.url ?? '/', 'http://localhost')
+    const backend = spawn('git', ['http-backend'], {
+      timeout: 60_000,
+      env: {
+        ...process.env,
+        GIT_PROJECT_ROOT: server,
+        GIT_HTTP_EXPORT_ALL: '1',
+        PATH_INFO: url.pathname,
+        QUERY_STRING: url.search.slice(1),
+        REQUEST_METHOD: request.method ?? 'GET',
+        CONTENT_TYPE: request.headers['content-type'] ?? '',
+        HTTP_CONTENT_ENCODING: request.headers['content-encoding'] ?? ''
+      }
+    })
+    request.pipe(backend.stdin)
+    const chunks: Buffer[] = []
+    backend.stdout.on('data', (chunk: Buffer) => chunks.push(chunk))
+    backend.on('close', () => {
+      // CGI output: headers, a blank line, then the body.
+      const output = Buffer.concat(chunks)
+      const end = output.indexOf('\r\n\r\n')
+      const headers: Record<string, string> = {}
+      let status = 200
+      for (const line of output.subarray(0, end).toString().split('\r\n')) {
+        const colon = line.indexOf(': ')
+        const [name, value] = [line.slice(0, colon), line.slice(colon + 2)]
+        if (name.toLowerCase() === 'status') status = Number.parseInt(value)
+        else headers[name] = value
+      }
+      response.writeHead(status, headers).end(output.subarray(end + 4))
+    })
+  })
+  await new Promise<void>((resolve) => http.listen(0, '127.0.0.1', resolve))
+  const { port } = http.address() as AddressInfo
+  return {
+    url: `http://127.0.0.1:${String(port)}`,
+    authorizations,
+    close: () =>
+      new Promise((resolve) => {
+        http.close(() => {
+          resolve()
+        })
+      })
+  }
 }
 
 // Built the way the action builds it: the server's URL, then the repository.
@@ -177,7 +235,37 @@ describe('checkoutCommit', () => {
         serverUrl: `file://${server}`,
         sha: forked
       })
-    ).rejects.toThrow(/git fetch failed/)
+    ).rejects.toThrow(/^git fetch failed with exit code \d+: \S.*\S$/s)
+  })
+
+  it('sends the token to the server with every request, and nothing without one', async () => {
+    const http = await httpServer()
+    try {
+      await checkoutCommit(workspace, {
+        ...checkout,
+        serverUrl: http.url,
+        sha: first
+      })
+      const header = Buffer.from('x-access-token:a-token').toString('base64')
+      expect(http.authorizations.length).toBeGreaterThan(0)
+      expect(new Set(http.authorizations)).toEqual(new Set([`basic ${header}`]))
+
+      rmSync(workspace, { recursive: true })
+      mkdirSync(workspace)
+      http.authorizations.length = 0
+      vi.resetAllMocks()
+      await checkoutCommit(workspace, {
+        ...checkout,
+        token: '',
+        serverUrl: http.url,
+        sha: first
+      })
+      expect(http.authorizations.length).toBeGreaterThan(0)
+      expect(new Set(http.authorizations)).toEqual(new Set([undefined]))
+      expect(core.setSecret).not.toHaveBeenCalled()
+    } finally {
+      await http.close()
+    }
   })
 })
 
@@ -223,7 +311,9 @@ describe('prepareCheckout', () => {
         serverUrl: `file://${server}`,
         sha: first
       })
-    ).rejects.toThrow(/holds files but no checkout/)
+    ).rejects.toThrow(
+      /holds files but no checkout: .* On a self-hosted runner, another job may have left its files in the workspace: empty it before the action$/
+    )
   })
 
   it('refuses a workspace that is only a directory in a repository further up', async () => {
@@ -263,7 +353,7 @@ describe('prepareCheckout', () => {
         sha: first
       })
     ).rejects.toThrow(
-      /Could not tell whether the workspace holds a checkout: \S/
+      /Could not tell whether the workspace holds a checkout: \S.*\S$/s
     )
   })
 })
@@ -442,6 +532,16 @@ describe('verifyCheckout', () => {
     await expect(
       verifyCheckout(workspace, head, origin(), true)
     ).rejects.toThrow(`such as ${file}`)
+  })
+
+  // Failing, it would print no changed files, and the check would pass.
+  it('fails when git status fails', async () => {
+    clone()
+    writeFileSync(join(workspace, '.git', 'index'), 'corrupt')
+    const head = git(workspace, 'rev-parse', 'HEAD')
+    await expect(
+      verifyCheckout(workspace, head, origin(), true)
+    ).rejects.toThrow(/^git status failed with exit code \d+: \S.*\S$/s)
   })
 
   it('trusts its own checkout to hold the commit alone', async () => {

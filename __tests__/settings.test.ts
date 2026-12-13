@@ -43,6 +43,15 @@ describe('byCodeUnit', () => {
       expect(strings.toSorted(byCodeUnit)).toEqual(strings.toSorted())
     }
   )
+
+  // Sorting alone can't tell 0 from -1 for equal strings.
+  it('returns -1, 0 or 1 like any compare function', () => {
+    expect(byCodeUnit('a', 'b')).toBe(-1)
+    expect(byCodeUnit('b', 'a')).toBe(1)
+    expect(byCodeUnit('a', 'a')).toBe(0)
+    // By code unit: capitals come first.
+    expect(byCodeUnit('B', 'a')).toBe(-1)
+  })
 })
 
 describe('moduleTree', () => {
@@ -252,6 +261,30 @@ describe('isAllowed', () => {
     expect(isShippedPath('sonar.kotlin.detekt.reportPaths')).toBe(true)
     expect(isShippedPath('sonar.java.binaries')).toBe(true)
     expect(isShippedPath('sonar.sources')).toBe(false)
+  })
+
+  // Every path setting outside COBOL and PL/I by name: losing one breaks the analysis of pull requests
+  // from forks.
+  it.each([
+    ['sonar.binaries', true, true],
+    ['sonar.libraries', true, true],
+    ['sonar.java.binaries', true, true],
+    ['sonar.java.libraries', true, true],
+    ['sonar.java.test.binaries', true, true],
+    ['sonar.java.test.libraries', true, true],
+    ['sonar.groovy.binaries', true, true],
+    ['sonar.sources', false, true],
+    ['sonar.tests', false, true],
+    ['sonar.projectBaseDir', false, false],
+    ['sonar.kotlin.gradleProjectRoot', false, false],
+    ['sonar.typescript.tsconfigPaths', false, true],
+    ['sonar.typescript.tsconfigPath', false, false],
+    ['sonar.dre.mulesoft.muleArtifactPath', false, false]
+  ])('carries %s, shipped: %s, read as a list: %s', (key, shipped, list) => {
+    expect(isAllowed(key)).toBe(true)
+    expect(isShippedPath(key)).toBe(shipped)
+    expect(isCheckoutPath(key)).toBe(!shipped)
+    expect(isPathList(key)).toBe(list)
   })
 
   // As the plugins read them: getStringArray for the lists, get for the CSV catalog's directory.

@@ -47,6 +47,7 @@ describe('statusReporter', () => {
     )
     expect(init!.method).toBe('POST')
     expect(init!.headers).toMatchObject({
+      Accept: 'application/vnd.github+json',
       Authorization: 'Bearer gh-token',
       // The toolkit's client names no type for what it sends.
       'Content-Type': 'application/json'
@@ -68,34 +69,48 @@ describe('statusReporter', () => {
     expect(sent().description).toHaveLength(140)
   })
 
-  it('stops quietly when the token may not post statuses', async () => {
-    request.mockResolvedValue(answer(403, '{}'))
-    const report = statusReporter(target)
+  it('sends a description of the longest length GitHub accepts as it is', async () => {
+    request.mockResolvedValue(answer(201, '{}'))
 
-    await report('pending', 'Analysing')
-    await report('success', 'Analysed')
+    await statusReporter(target)('failure', 'x'.repeat(140))
 
-    expect(request).toHaveBeenCalledTimes(1)
-    expect(core.info).toHaveBeenCalledWith(
-      expect.stringContaining('lacks statuses: write')
-    )
-    expect(core.warning).not.toHaveBeenCalled()
+    expect(sent().description).toBe('x'.repeat(140))
   })
 
-  it('keeps posting through a rate limit, which also answers 403', async () => {
-    request
-      .mockResolvedValueOnce(answer(403, '', { 'retry-after': '60' }))
-      .mockResolvedValueOnce(answer(201, '{}'))
-    const report = statusReporter(target)
+  it.each([401, 403])(
+    'stops quietly when the token may not post statuses: %i',
+    async (status) => {
+      request.mockResolvedValue(answer(status, '{}'))
+      const report = statusReporter(target)
 
-    await report('pending', 'Analysing')
-    await report('success', 'Analysed')
+      expect(await report('pending', 'Analysing')).toBe(false)
+      expect(await report('success', 'Analysed')).toBe(false)
 
-    expect(request).toHaveBeenCalledTimes(2)
-    expect(core.warning).toHaveBeenCalledWith(
-      expect.stringContaining('GitHub answered 403')
-    )
-  })
+      expect(request).toHaveBeenCalledTimes(1)
+      expect(core.info).toHaveBeenCalledWith(
+        expect.stringContaining('lacks statuses: write')
+      )
+      expect(core.warning).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each([{ 'retry-after': '60' }, { 'x-ratelimit-remaining': '0' }])(
+    'keeps posting through a rate limit, which also answers 403: %j',
+    async (headers) => {
+      request
+        .mockResolvedValueOnce(answer(403, '', headers))
+        .mockResolvedValueOnce(answer(201, '{}'))
+      const report = statusReporter(target)
+
+      await report('pending', 'Analysing')
+      await report('success', 'Analysed')
+
+      expect(request).toHaveBeenCalledTimes(2)
+      expect(core.warning).toHaveBeenCalledWith(
+        expect.stringContaining('GitHub answered 403')
+      )
+    }
+  )
 
   it('warns, without failing, when GitHub cannot take the status', async () => {
     request
@@ -103,8 +118,8 @@ describe('statusReporter', () => {
       .mockRejectedValueOnce(new Error('network down'))
     const report = statusReporter(target)
 
-    await report('pending', 'Analysing')
-    await report('success', 'Analysed')
+    expect(await report('pending', 'Analysing')).toBe(false)
+    expect(await report('success', 'Analysed')).toBe(false)
 
     expect(core.warning).toHaveBeenCalledWith(
       expect.stringContaining('GitHub answered 502')
@@ -193,8 +208,10 @@ describe('the post step', () => {
       GITHUB_REPOSITORY: 'owner/repo',
       GITHUB_RUN_ID: '42'
     })
-    core.getInput.mockImplementation((name) =>
-      name === 'project-key' ? 'acme_app' : 'input-token'
+    core.getInput.mockImplementation(
+      (name) =>
+        ({ 'project-key': 'acme_app', 'github-token': 'input-token' })[name] ??
+        ''
     )
   })
 
@@ -228,6 +245,20 @@ describe('the post step', () => {
     })
     expect(request.mock.calls[0][1]!.headers).toMatchObject({
       Authorization: 'Bearer input-token'
+    })
+  })
+
+  it('posts the failure an interrupted analysis leaves', async () => {
+    request.mockResolvedValue(answer(201, '{}'))
+    core.getState.mockReturnValue(
+      JSON.stringify({ state: 'failure', description: 'Interrupted' })
+    )
+
+    await reportInterrupted()
+
+    expect(sent()).toMatchObject({
+      state: 'failure',
+      description: 'Interrupted'
     })
   })
 

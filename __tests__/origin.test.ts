@@ -252,6 +252,10 @@ describe('goneHint', () => {
       expect(goneHint([toMain], hint)).toBeUndefined()
     }
   )
+
+  it('gives nothing for a hint among several candidates', () => {
+    expect(goneHint([toMain, toRelease], 8)).toBeUndefined()
+  })
 })
 
 describe('pullRequestGone', () => {

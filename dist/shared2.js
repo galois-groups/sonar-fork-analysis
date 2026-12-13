@@ -18109,7 +18109,7 @@ function cleanUpFailed(error) {
 	warn(`Could not clean up the workspace: ${error instanceof Error ? error.message : String(error)}`);
 }
 function repositoryLocation(url) {
-	let rest = url.trim().toLowerCase();
+	let rest = url.toLowerCase();
 	const scheme = rest.indexOf("://");
 	if (scheme > 0) rest = rest.slice(scheme + 3);
 	else {
@@ -18151,14 +18151,13 @@ async function verifyCheckout(workspace, sha, repositoryUrl, adopted) {
 	if (adopted) await verifyAdopted(workspace, repositoryUrl);
 }
 async function verifyAdopted(workspace, repositoryUrl) {
-	const origin = await git(workspace, [
+	const url = (await git(workspace, [
 		"remote",
 		"get-url",
 		"origin"
-	]);
-	const url = origin.stdout.trim();
+	])).stdout.trim();
 	if (holdsCredentials(url)) throw new Error("The checkout's origin holds credentials: check out without them in the URL");
-	if (origin.exitCode !== 0 || !sameRepository(url, repositoryUrl)) throw new Error(`The checkout's origin is not ${repositoryUrl}, where Sonar looks for the base branch: check out from this repository`);
+	if (!sameRepository(url, repositoryUrl)) throw new Error(`The checkout's origin is not ${repositoryUrl}, where Sonar looks for the base branch: check out from this repository`);
 	const status = await git(workspace, [
 		"status",
 		"--porcelain",

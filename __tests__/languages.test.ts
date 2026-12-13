@@ -27,6 +27,8 @@ describe('definitions', () => {
   it('reads every form the scanner takes, in order', () => {
     expect(
       definitions([
+        'key=value',
+        '-D=x',
         '-Da=1',
         '-D',
         'b=2',
@@ -170,13 +172,29 @@ describe('serverLanguages', () => {
   it('tries again when the server fails', async () => {
     vi.useFakeTimers()
     request
-      .mockResolvedValueOnce(answer(503, {}))
+      .mockResolvedValueOnce(answer(500, {}))
       .mockResolvedValueOnce(answer(200, { languages: [{ key: 'java' }] }))
 
     const languages = serverLanguages('https://sonar', 'token')
     await vi.runAllTimersAsync()
 
     expect(await languages).toEqual(['java'])
+  })
+
+  it('says how the server last answered when it keeps failing', async () => {
+    vi.useFakeTimers()
+    request.mockResolvedValue(answer(503, {}))
+
+    const failure = serverLanguages('https://sonar', 'token').catch(
+      (error: unknown) => error
+    )
+    await vi.runAllTimersAsync()
+
+    expect(await failure).toEqual(
+      new Error(
+        "Could not get the server's languages: https://sonar answered 503"
+      )
+    )
   })
 
   it.each([
@@ -192,7 +210,9 @@ describe('serverLanguages', () => {
     request.mockResolvedValue(answer(200, body))
 
     await expect(serverLanguages('https://sonar', 'token')).rejects.toThrow(
-      "Could not get the server's languages"
+      new Error(
+        "Could not get the server's languages: https://sonar listed none, or a name that is not a plain word"
+      )
     )
   })
 })

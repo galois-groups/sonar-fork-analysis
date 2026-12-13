@@ -64,7 +64,8 @@ export function definitions(buildArguments: string[]): [string, string][] {
   for (const arg of buildArguments) {
     let definition: string | undefined
     if (separate) definition = arg
-    else if (arg.startsWith('-D') && arg !== '-D') definition = arg.slice(2)
+    // A bare -D gives '', which holds no setting.
+    else if (arg.startsWith('-D')) definition = arg.slice(2)
     separate = arg === '-D' || arg === '--define'
     if (definition === undefined) continue
     const equals = definition.indexOf('=')

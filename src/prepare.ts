@@ -307,13 +307,13 @@ function posix(path: string): string {
 }
 
 // Where a link leads, relative to the workspace, if that is a directory inside it; 'outside' for a
-// directory elsewhere. Links to files, such as node_modules/.bin, and broken ones don't count.
+// directory elsewhere. Links to files, such as node_modules/.bin, and broken ones don't count. A
+// link to the workspace itself gives '', which recordLink skips.
 function linkTarget(link: string, realWorkspace: string): string | undefined {
   try {
     const target = realPath(link)
     if (!statSync(target).isDirectory()) return undefined
     const rel = relative(realWorkspace, target)
-    if (rel === '') return undefined
     return rel.startsWith('..') || isAbsolute(rel) ? 'outside' : rel
   } catch {
     return undefined
@@ -323,8 +323,7 @@ function linkTarget(link: string, realWorkspace: string): string | undefined {
 function locate(path: string, roots: Roots): [Root, string] | undefined {
   for (const root of ['workspace', 'home'] as const) {
     const rel = relative(roots[root], path)
-    if (rel === '' || (!rel.startsWith('..') && !isAbsolute(rel)))
-      return [root, rel]
+    if (!rel.startsWith('..') && !isAbsolute(rel)) return [root, rel]
   }
   return undefined
 }
@@ -454,7 +453,7 @@ export function stageAnalysis(
     if (located) ship(located)
   }
 
-  mkdirSync(staging, { recursive: true })
+  mkdirSync(staging)
   for (const [root, rel] of shipped.values()) {
     cpSync(join(roots[root], rel), join(staging, root, rel), {
       recursive: true,

@@ -78844,7 +78844,6 @@ function linkTarget(link, realWorkspace) {
 		const target = realPath(link);
 		if (!statSync(target).isDirectory()) return void 0;
 		const rel = relative(realWorkspace, target);
-		if (rel === "") return void 0;
 		return rel.startsWith("..") || isAbsolute(rel) ? "outside" : rel;
 	} catch {
 		return;
@@ -78853,7 +78852,7 @@ function linkTarget(link, realWorkspace) {
 function locate(path, roots) {
 	for (const root of ["workspace", "home"]) {
 		const rel = relative(roots[root], path);
-		if (rel === "" || !rel.startsWith("..") && !isAbsolute(rel)) return [root, rel];
+		if (!rel.startsWith("..") && !isAbsolute(rel)) return [root, rel];
 	}
 }
 function token(root, rel) {
@@ -78927,7 +78926,7 @@ function stageAnalysis(settings, roots, staging, buildTool, pullRequest, extraFi
 		const located = locate(path, roots);
 		if (located) ship(located);
 	}
-	mkdirSync(staging, { recursive: true });
+	mkdirSync(staging);
 	for (const [root, rel] of shipped.values()) cpSync(join(roots[root], rel), join(staging, root, rel), {
 		recursive: true,
 		dereference: true

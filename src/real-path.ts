@@ -10,7 +10,7 @@ function present(path: string): boolean {
   try {
     return lstatSync(path, { throwIfNoEntry: false }) !== undefined
   } catch {
-    // On the way through a file, say.
+    // E.g. in a directory it may not search. A path through a file is only missing.
     return false
   }
 }

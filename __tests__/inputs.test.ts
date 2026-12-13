@@ -30,6 +30,23 @@ describe('readInputs', () => {
     expect(inputs.buildTool).toBe('auto')
   })
 
+  it('reads each input under its name', () => {
+    Object.assign(process.env, {
+      'INPUT_PROJECT-KEY': 'key',
+      'INPUT_SONAR-ORGANIZATION': 'org',
+      'INPUT_SONAR-HOST-URL': 'https://sonar.example',
+      'INPUT_SONAR-TOKEN': 'sonar-token',
+      'INPUT_GITHUB-TOKEN': 'github-token'
+    })
+    expect(readInputs()).toMatchObject({
+      projectKey: 'key',
+      organization: 'org',
+      hostUrl: 'https://sonar.example',
+      token: 'sonar-token',
+      githubToken: 'github-token'
+    })
+  })
+
   it('reads goals and arguments one per line', () => {
     process.env['INPUT_BUILD-GOALS'] = 'clean\n\n    \n verify \n'
     process.env['INPUT_BUILD-ARGUMENTS'] = '-Pci\n-Dfoo=bar baz'

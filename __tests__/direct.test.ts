@@ -181,7 +181,7 @@ describe('missingAnalysis', () => {
 
   it('points scanner users at where it wrote its report', () => {
     expect(missingAnalysis(scanner)).toMatch(
-      /left no report in the working directory: check that sonar\.projectBaseDir and sonar\.working\.directory/
+      /^The Sonar scanner succeeded but left no report in the working directory: check that sonar\.projectBaseDir and sonar\.working\.directory/
     )
   })
 

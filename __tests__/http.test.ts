@@ -33,7 +33,8 @@ const target = createServer((asked, answer) => {
   let body = ''
   asked.on('data', (chunk: Buffer) => (body += chunk.toString()))
   asked.on('end', () => {
-    answer.writeHead(asked.url === '/refused' ? 403 : 201, {
+    const status = /^\/(\d{3})$/.exec(asked.url ?? '')?.[1]
+    answer.writeHead(status ? Number(status) : 201, {
       'retry-after': '60'
     })
     answer.end(
@@ -67,6 +68,7 @@ describe('request', () => {
     expect(answer.status).toBe(201)
     expect(answer.ok).toBe(true)
     expect(answer.headers.get('retry-after')).toBe('60')
+    expect(answer.headers.has('undefined')).toBe(false)
     expect(answer.json()).toEqual({
       method: 'POST',
       authorization: 'Bearer token',
@@ -76,8 +78,19 @@ describe('request', () => {
     })
   })
 
+  it.each([
+    [200, true],
+    [299, true],
+    [300, false]
+  ])('takes %i as success: %s', async (status, ok) => {
+    const answer = await request(`http://127.0.0.1:${port}/${String(status)}`)
+
+    expect(answer.status).toBe(status)
+    expect(answer.ok).toBe(ok)
+  })
+
   it('gives a refusal as an answer, not an error', async () => {
-    const answer = await request(`http://127.0.0.1:${port}/refused`)
+    const answer = await request(`http://127.0.0.1:${port}/403`)
 
     expect(answer.status).toBe(403)
     expect(answer.ok).toBe(false)

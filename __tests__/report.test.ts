@@ -66,6 +66,15 @@ describe('findNewReport', () => {
     }
   })
 
+  it('reads only files named report-task.txt', () => {
+    const before = snapshotReports(directory)
+    writeFileSync(join(directory, 'notes.txt'), 'ceTaskId=AZ-1\n')
+    mkdirSync(join(directory, '.gradle', 'report-task.txt'), {
+      recursive: true
+    })
+    expect(findNewReport(directory, before)).toBeUndefined()
+  })
+
   it('skips .git, node_modules and .gradle', () => {
     const before = snapshotReports(directory)
     report('node_modules/pkg/report-task.txt')

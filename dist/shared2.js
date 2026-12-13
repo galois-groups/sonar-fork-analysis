@@ -17874,21 +17874,6 @@ function saveState(name, value) {
 function getState(name) {
 	return process.env[`STATE_${name}`] || "";
 }
-// src/http.ts
-async function request(url, { method = "GET", headers, body } = {}) {
-	const answer = await new HttpClient("sonar-fork-analysis").request(method, url, body ?? null, headers);
-	const text = await answer.readBody();
-	const { rawHeaders, statusCode } = answer.message;
-	const received = new Headers();
-	for (let i = 0; i + 1 < rawHeaders.length; i += 2) received.append(rawHeaders[i], rawHeaders[i + 1]);
-	const status = statusCode;
-	return {
-		status,
-		ok: status >= 200 && status < 300,
-		headers: received,
-		json: () => JSON.parse(text)
-	};
-}
 // src/retry.ts
 var CHECKOUT_POLICY = {
 	attempts: 3,
@@ -17908,6 +17893,62 @@ async function retry(action, policy = CHECKOUT_POLICY) {
 		await policy.sleep(seconds);
 	}
 	return action();
+}
+// src/warnings.ts
+var count = 0;
+var leftOut = [];
+function warn(message) {
+	count++;
+	warning(message);
+}
+function warningCount() {
+	return count;
+}
+function resetWarnings() {
+	count = 0;
+	leftOut = [];
+}
+var NOUNS = {
+	setting: ["setting", "settings"],
+	entry: ["path entry", "path entries"],
+	file: ["file", "files"],
+	link: ["link", "links"]
+};
+function counted(items) {
+	const parts = Object.entries(NOUNS).flatMap(([kind, [one, many]]) => {
+		const total = items.filter((item) => item.kind === kind).reduce((sum, item) => sum + ("names" in item ? item.names.length : 1), 0);
+		if (total === 0) return [];
+		return [`${total.toLocaleString("en-GB")} ${total === 1 ? one : many}`];
+	});
+	const last = parts.pop() ?? "";
+	return parts.length > 0 ? `${parts.join(", ")} and ${last}` : last;
+}
+function warnLeftOut(items, warning) {
+	if (items.length === 0) return;
+	const resume = randomUUID();
+	info(`::stop-commands::${resume}`);
+	for (const item of items) info(item.text);
+	info(`::${resume}::`);
+	warn(warning(counted(items)));
+	for (const item of items) leftOut.push(item);
+}
+function warnedLeftOut() {
+	return [...leftOut];
+}
+// src/http.ts
+async function request(url, { method = "GET", headers, body } = {}) {
+	const answer = await new HttpClient("sonar-fork-analysis").request(method, url, body ?? null, headers);
+	const text = await answer.readBody();
+	const { rawHeaders, statusCode } = answer.message;
+	const received = new Headers();
+	for (let i = 0; i + 1 < rawHeaders.length; i += 2) received.append(rawHeaders[i], rawHeaders[i + 1]);
+	const status = statusCode;
+	return {
+		status,
+		ok: status >= 200 && status < 300,
+		headers: received,
+		json: () => JSON.parse(text)
+	};
 }
 // src/secrets.ts
 var secrets = /* @__PURE__ */ new Set();
@@ -17956,47 +17997,6 @@ var RUNNER_FILES = /* @__PURE__ */ new Set([
 ]);
 function toolEnvironment() {
 	return Object.fromEntries(Object.entries(jobEnvironment()).filter(([name]) => !name.startsWith("ACTIONS_") && !RUNNER_FILES.has(name)));
-}
-// src/warnings.ts
-var count = 0;
-var leftOut = [];
-function warn(message) {
-	count++;
-	warning(message);
-}
-function warningCount() {
-	return count;
-}
-function resetWarnings() {
-	count = 0;
-	leftOut = [];
-}
-var NOUNS = {
-	setting: ["setting", "settings"],
-	entry: ["path entry", "path entries"],
-	file: ["file", "files"],
-	link: ["link", "links"]
-};
-function counted(items) {
-	const parts = Object.entries(NOUNS).flatMap(([kind, [one, many]]) => {
-		const total = items.filter((item) => item.kind === kind).reduce((sum, item) => sum + ("names" in item ? item.names.length : 1), 0);
-		if (total === 0) return [];
-		return [`${total.toLocaleString("en-GB")} ${total === 1 ? one : many}`];
-	});
-	const last = parts.pop() ?? "";
-	return parts.length > 0 ? `${parts.join(", ")} and ${last}` : last;
-}
-function warnLeftOut(items, warning) {
-	if (items.length === 0) return;
-	const resume = randomUUID();
-	info(`::stop-commands::${resume}`);
-	for (const item of items) info(item.text);
-	info(`::${resume}::`);
-	warn(warning(counted(items)));
-	for (const item of items) leftOut.push(item);
-}
-function warnedLeftOut() {
-	return [...leftOut];
 }
 // src/checkout.ts
 var QUIET_GIT = {
@@ -18264,4 +18264,4 @@ function readNote(saved) {
 		return;
 	}
 }
-export { setSecret as A, require_tunnel as B, error as C, isDebug as D, info as E, which as F, __toCommonJS as G, __esmMin as H, BearerCredentialHandler as I, __toESM as K, HttpClient as L, exec as M, mkdirP as N, notice as O, rmRF as P, HttpCodes as R, debug as S, getMultilineInput as T, __exportAll as U, __commonJSMin as V, __require as W, forgetSecrets as _, cleanUpCheckout as a, retry as b, resetWarnings as c, warnedLeftOut as d, warningCount as f, realPath as g, realLocation as h, trackedReporter as i, warning as j, setFailed as k, warn as l, toolEnvironment as m, reportInterrupted as n, prepareCheckout as o, jobEnvironment as p, runStatusTarget as r, verifyCheckout as s, noReporter as t, warnLeftOut as u, redacted as v, getInput as w, request as x, secret as y, require_undici as z };
+export { setSecret as A, require_tunnel as B, error as C, isDebug as D, info as E, which as F, __toCommonJS as G, __esmMin as H, BearerCredentialHandler as I, __toESM as K, HttpClient as L, exec as M, mkdirP as N, notice as O, rmRF as P, HttpCodes as R, debug as S, getMultilineInput as T, __exportAll as U, __commonJSMin as V, __require as W, warn as _, cleanUpCheckout as a, warningCount as b, jobEnvironment as c, realPath as d, forgetSecrets as f, resetWarnings as g, request as h, trackedReporter as i, warning as j, setFailed as k, toolEnvironment as l, secret as m, reportInterrupted as n, prepareCheckout as o, redacted as p, runStatusTarget as r, verifyCheckout as s, noReporter as t, realLocation as u, warnLeftOut as v, getInput as w, retry as x, warnedLeftOut as y, require_undici as z };

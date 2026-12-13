@@ -472,7 +472,7 @@ export function unpackWorkspace(
   from: string,
   workspace: string,
   protectedRoots: string[],
-  reports: string[] = []
+  reports: string[]
 ): LeftOut[] {
   const leftOut: LeftOut[] = []
   if (!existsSync(from)) return leftOut

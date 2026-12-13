@@ -10,15 +10,10 @@ import {
 import { randomUUID } from 'node:crypto'
 import { join, resolve } from 'node:path'
 import {
-  checkNoLinks,
   formatProperties,
-  recreateLinks,
-  removeOutwardLinks,
   readManifest,
-  removeProjectSettings,
   resolveSettings,
-  trustedProperties,
-  unpackWorkspace
+  trustedProperties
 } from './analyze.js'
 import { prepareCheckout, verifyCheckout } from './checkout.js'
 import { toolEnvironment } from './environment.js'
@@ -42,6 +37,13 @@ import { ARTIFACT_PREFIX, artifactName, directArtifactName } from './prepare.js'
 import { runProgram } from './program.js'
 import { tempDirectory } from './run-common.js'
 import { installScanner } from './scanner.js'
+import {
+  checkNoLinks,
+  recreateLinks,
+  removeOutwardLinks,
+  removeProjectSettings,
+  unpackWorkspace
+} from './unpack.js'
 import type { Reporter } from './status.js'
 import {
   analyzeSummary,

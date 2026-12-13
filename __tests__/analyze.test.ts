@@ -27,18 +27,20 @@ import fc from 'fast-check'
 import { identitiesUnder, landsOn } from '../__fixtures__/identity.js'
 import { macOS, windows } from '../__fixtures__/platform.js'
 import {
-  checkNoLinks,
   formatProperties,
   readManifest,
-  recreateLinks as recreate,
-  removeOutwardLinks as removeOutward,
-  removeProjectSettings,
   resolveSettings,
-  trustedProperties,
-  unpackWorkspace as unpack
+  trustedProperties
 } from '../src/analyze.js'
 import { parseProperties } from '../src/properties.js'
 import { NO_FILE } from '../src/languages.js'
+import {
+  checkNoLinks,
+  recreateLinks as recreate,
+  removeOutwardLinks as removeOutward,
+  removeProjectSettings,
+  unpackWorkspace as unpack
+} from '../src/unpack.js'
 import type { LeftOut } from '../src/warnings.js'
 import { settingText, settingsWithoutPlaceholders } from './arbitraries.js'
 

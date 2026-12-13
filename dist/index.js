@@ -109042,147 +109042,12 @@ function stageAnalysis(settings, roots, staging, buildTool, pullRequest, extraFi
 		leftOut
 	};
 }
-// src/analyze.ts
-function inside(root, path) {
-	const resolved = resolve(root, path);
-	const rel = relative(root, resolved);
-	return rel.startsWith("..") || isAbsolute(rel) ? void 0 : resolved;
-}
+// src/unpack.ts
 function isWithin(path, root) {
 	return path === root || path.startsWith(root + sep$2);
 }
-function mapPlaceholder(entry, workspace, home) {
-	if (entry === "{workspace}") return workspace;
-	if (entry.startsWith("{workspace}/")) return inside(workspace, `.${entry.slice(11)}`);
-	if (entry.startsWith("{home}/")) return inside(home, `.${entry.slice(6)}`);
-}
-function mapEntry(entry, base, workspace, home) {
-	if (entry.startsWith("{")) return mapPlaceholder(entry, workspace, home);
-	if (isAbsolute(entry)) return void 0;
-	return inside(workspace, resolve(base, entry));
-}
-var PLACEHOLDER = /\$\{[\w.]+\}/;
-var LONE_SURROGATE = /\p{Cs}/u;
-function readManifest(text, name) {
-	const manifest = JSON.parse(text);
-	if (!isRecord(manifest) || manifest.format !== 1) throw new Error(`${name} was prepared by an incompatible version of this action`);
-	const { settings, links, pullRequest } = manifest;
-	if (!isRecord(settings) || !Object.values(settings).every((value) => typeof value === "string")) throw new Error(`${name} holds settings that are not all text`);
-	return {
-		settings,
-		links,
-		pullRequest
-	};
-}
 function isRecord(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function resolveSettings(settings, workspace, home) {
-	const leftOut = [];
-	const kept = allowedSettings(settings, leftOut);
-	const tree = moduleTree(kept);
-	const places = {
-		workspace,
-		home,
-		realWorkspace: realPath(workspace),
-		realHome: realLocation(home) ?? home
-	};
-	const bases = moduleBases(kept, tree, places);
-	let sourceRoots = [];
-	let reports = [];
-	const properties = /* @__PURE__ */ new Map();
-	const withSources = /* @__PURE__ */ new Set();
-	for (const [key, value] of kept) {
-		const { prefix, bareKey } = tree.split(key);
-		if (!isShippedPath(bareKey) && !OUTPUT_PATH_KEYS.has(bareKey) && !isCheckoutPath(bareKey)) {
-			properties.set(key, value);
-			continue;
-		}
-		const paths = resolvePaths(key, bareKey, value, bases.get(prefix), places, leftOut);
-		if (!paths) continue;
-		properties.set(key, paths.join(","));
-		if (bareKey === "sonar.sources" || bareKey === "sonar.tests") {
-			withSources.add(prefix);
-			sourceRoots = sourceRoots.concat(paths.map((path) => realPath(path)));
-		}
-		if (isReport(bareKey)) reports = reports.concat(paths.filter((path) => isWithin(path, workspace)).map((path) => join(places.realWorkspace, relative(workspace, path))));
-	}
-	for (const [prefix, base] of bases) if (!withSources.has(prefix)) sourceRoots.push(realPath(base));
-	return {
-		properties,
-		sourceRoots,
-		reports,
-		leftOut
-	};
-}
-function allowedSettings(settings, leftOut) {
-	const expandable = /* @__PURE__ */ new Map();
-	for (const [key, value] of Object.entries(settings)) if (PLACEHOLDER.test(value)) leftOut.push({
-		kind: "setting",
-		names: [key],
-		text: `Dropped ${key}: it holds a placeholder the scanner would expand`
-	});
-	else if (LONE_SURROGATE.test(key) || LONE_SURROGATE.test(value)) leftOut.push({
-		kind: "setting",
-		names: [key],
-		text: `Dropped ${JSON.stringify(key)}: it holds half of a character`
-	});
-	else expandable.set(key, value);
-	const { kept, dropped, replaced, ignored } = filterSettings(expandable);
-	const unexpected = [
-		...dropped,
-		...replaced,
-		...ignored
-	];
-	if (unexpected.length > 0) leftOut.push({
-		kind: "setting",
-		names: unexpected,
-		text: `Dropped settings a build never ships: ${unexpected.join(", ")}`
-	});
-	return kept;
-}
-function moduleBases(kept, tree, places) {
-	const bases = /* @__PURE__ */ new Map();
-	for (const prefix of tree.prefixes) {
-		const base = kept.get(tree.keyOf(prefix, "sonar.projectBaseDir") ?? "");
-		const mapped = base === void 0 && prefix === "" ? places.workspace : base && mapPlaceholder(base, places.workspace, places.home);
-		if (!mapped || mapped.includes(",") || WILDCARD.test(mapped) || REREAD_PATH.test(mapped) || !existsSync(mapped) || !isWithin(realPath(mapped), places.realWorkspace) || relative(places.realWorkspace, realPath(mapped)).split(sep$2).some(isGitDirectory)) {
-			const subject = prefix ? `module ${prefix.slice(0, -1)}` : "the project";
-			throw new Error(`The artifact gives ${subject} no base directory in the checkout`);
-		}
-		bases.set(prefix, mapped);
-	}
-	return bases;
-}
-function resolvePaths(key, bareKey, value, base, places, leftOut) {
-	if (!isPathList(bareKey) && value.includes(",")) {
-		leftOut.push({
-			kind: "setting",
-			names: [key],
-			text: `Dropped ${key}: the scanner reads it as one path`
-		});
-		return;
-	}
-	const paths = [];
-	for (const entry of value.split(",").filter((path) => path !== "")) {
-		const path = acceptedPath(entry, bareKey, base, places);
-		if (path === void 0) leftOut.push({
-			kind: "entry",
-			key,
-			entry,
-			text: `Dropped ${key} entry: ${entry}`
-		});
-		else paths.push(path);
-	}
-	return paths;
-}
-function acceptedPath(entry, bareKey, base, places) {
-	const path = mapEntry(entry, base, places.workspace, places.home);
-	if (!path || WILDCARD.test(path) || REREAD_PATH.test(path)) return void 0;
-	const shipped = isShippedPath(bareKey);
-	if (!existsSync(path) && !shipped && !OUTPUT_PATH_KEYS.has(bareKey)) return void 0;
-	const real = realLocation(path);
-	return real !== void 0 && (isWithin(real, places.realWorkspace) || shipped && isWithin(real, places.realHome)) ? path : void 0;
 }
 function entriesUnder(directory) {
 	const entries = [];
@@ -109354,6 +109219,142 @@ function removeProjectSettings(workspace) {
 		force: true,
 		recursive: true
 	});
+}
+// src/analyze.ts
+function inside(root, path) {
+	const resolved = resolve(root, path);
+	const rel = relative(root, resolved);
+	return rel.startsWith("..") || isAbsolute(rel) ? void 0 : resolved;
+}
+function mapPlaceholder(entry, workspace, home) {
+	if (entry === "{workspace}") return workspace;
+	if (entry.startsWith("{workspace}/")) return inside(workspace, `.${entry.slice(11)}`);
+	if (entry.startsWith("{home}/")) return inside(home, `.${entry.slice(6)}`);
+}
+function mapEntry(entry, base, workspace, home) {
+	if (entry.startsWith("{")) return mapPlaceholder(entry, workspace, home);
+	if (isAbsolute(entry)) return void 0;
+	return inside(workspace, resolve(base, entry));
+}
+var PLACEHOLDER = /\$\{[\w.]+\}/;
+var LONE_SURROGATE = /\p{Cs}/u;
+function readManifest(text, name) {
+	const manifest = JSON.parse(text);
+	if (!isRecord(manifest) || manifest.format !== 1) throw new Error(`${name} was prepared by an incompatible version of this action`);
+	const { settings, links, pullRequest } = manifest;
+	if (!isRecord(settings) || !Object.values(settings).every((value) => typeof value === "string")) throw new Error(`${name} holds settings that are not all text`);
+	return {
+		settings,
+		links,
+		pullRequest
+	};
+}
+function resolveSettings(settings, workspace, home) {
+	const leftOut = [];
+	const kept = allowedSettings(settings, leftOut);
+	const tree = moduleTree(kept);
+	const places = {
+		workspace,
+		home,
+		realWorkspace: realPath(workspace),
+		realHome: realLocation(home) ?? home
+	};
+	const bases = moduleBases(kept, tree, places);
+	let sourceRoots = [];
+	let reports = [];
+	const properties = /* @__PURE__ */ new Map();
+	const withSources = /* @__PURE__ */ new Set();
+	for (const [key, value] of kept) {
+		const { prefix, bareKey } = tree.split(key);
+		if (!isShippedPath(bareKey) && !OUTPUT_PATH_KEYS.has(bareKey) && !isCheckoutPath(bareKey)) {
+			properties.set(key, value);
+			continue;
+		}
+		const paths = resolvePaths(key, bareKey, value, bases.get(prefix), places, leftOut);
+		if (!paths) continue;
+		properties.set(key, paths.join(","));
+		if (bareKey === "sonar.sources" || bareKey === "sonar.tests") {
+			withSources.add(prefix);
+			sourceRoots = sourceRoots.concat(paths.map((path) => realPath(path)));
+		}
+		if (isReport(bareKey)) reports = reports.concat(paths.filter((path) => isWithin(path, workspace)).map((path) => join(places.realWorkspace, relative(workspace, path))));
+	}
+	for (const [prefix, base] of bases) if (!withSources.has(prefix)) sourceRoots.push(realPath(base));
+	return {
+		properties,
+		sourceRoots,
+		reports,
+		leftOut
+	};
+}
+function allowedSettings(settings, leftOut) {
+	const expandable = /* @__PURE__ */ new Map();
+	for (const [key, value] of Object.entries(settings)) if (PLACEHOLDER.test(value)) leftOut.push({
+		kind: "setting",
+		names: [key],
+		text: `Dropped ${key}: it holds a placeholder the scanner would expand`
+	});
+	else if (LONE_SURROGATE.test(key) || LONE_SURROGATE.test(value)) leftOut.push({
+		kind: "setting",
+		names: [key],
+		text: `Dropped ${JSON.stringify(key)}: it holds half of a character`
+	});
+	else expandable.set(key, value);
+	const { kept, dropped, replaced, ignored } = filterSettings(expandable);
+	const unexpected = [
+		...dropped,
+		...replaced,
+		...ignored
+	];
+	if (unexpected.length > 0) leftOut.push({
+		kind: "setting",
+		names: unexpected,
+		text: `Dropped settings a build never ships: ${unexpected.join(", ")}`
+	});
+	return kept;
+}
+function moduleBases(kept, tree, places) {
+	const bases = /* @__PURE__ */ new Map();
+	for (const prefix of tree.prefixes) {
+		const base = kept.get(tree.keyOf(prefix, "sonar.projectBaseDir") ?? "");
+		const mapped = base === void 0 && prefix === "" ? places.workspace : base && mapPlaceholder(base, places.workspace, places.home);
+		if (!mapped || mapped.includes(",") || WILDCARD.test(mapped) || REREAD_PATH.test(mapped) || !existsSync(mapped) || !isWithin(realPath(mapped), places.realWorkspace) || relative(places.realWorkspace, realPath(mapped)).split(sep$2).some(isGitDirectory)) {
+			const subject = prefix ? `module ${prefix.slice(0, -1)}` : "the project";
+			throw new Error(`The artifact gives ${subject} no base directory in the checkout`);
+		}
+		bases.set(prefix, mapped);
+	}
+	return bases;
+}
+function resolvePaths(key, bareKey, value, base, places, leftOut) {
+	if (!isPathList(bareKey) && value.includes(",")) {
+		leftOut.push({
+			kind: "setting",
+			names: [key],
+			text: `Dropped ${key}: the scanner reads it as one path`
+		});
+		return;
+	}
+	const paths = [];
+	for (const entry of value.split(",").filter((path) => path !== "")) {
+		const path = acceptedPath(entry, bareKey, base, places);
+		if (path === void 0) leftOut.push({
+			kind: "entry",
+			key,
+			entry,
+			text: `Dropped ${key} entry: ${entry}`
+		});
+		else paths.push(path);
+	}
+	return paths;
+}
+function acceptedPath(entry, bareKey, base, places) {
+	const path = mapEntry(entry, base, places.workspace, places.home);
+	if (!path || WILDCARD.test(path) || REREAD_PATH.test(path)) return void 0;
+	const shipped = isShippedPath(bareKey);
+	if (!existsSync(path) && !shipped && !OUTPUT_PATH_KEYS.has(bareKey)) return void 0;
+	const real = realLocation(path);
+	return real !== void 0 && (isWithin(real, places.realWorkspace) || shipped && isWithin(real, places.realHome)) ? path : void 0;
 }
 function escape(text, isKey) {
 	let escaped = text.replaceAll("\\", String.raw`\\`).replaceAll("\n", String.raw`\n`).replaceAll("\r", String.raw`\r`).replaceAll("	", String.raw`\t`).replaceAll("\f", String.raw`\f`).replaceAll(/[^\x20-\x7e]/g, (char) => String.raw`\u${char.codePointAt(0).toString(16).padStart(4, "0")}`);

@@ -54,6 +54,10 @@ describe('parseProperties', () => {
     ])
   })
 
+  it('drops a backslash that would join a line to the end of the text, as Java does', () => {
+    expect([...parseProperties('a=b\\')]).toEqual([['a', 'b']])
+  })
+
   it('does not treat an escaped trailing backslash as a continuation', () => {
     const properties = parseProperties('dir=C\\:\\\\\nnext=1\n')
     expect(properties.get('dir')).toBe('C:\\')

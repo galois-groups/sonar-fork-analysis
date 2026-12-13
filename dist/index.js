@@ -78187,9 +78187,10 @@ function parseProperties(text) {
 		if (first === "" || first.startsWith("#") || first.startsWith("!")) continue;
 		let line = first;
 		while (/(?:^|[^\\])(?:\\\\)*\\$/.test(line)) {
+			line = line.slice(0, -1);
 			const following = next();
 			if (following === void 0) break;
-			line = line.slice(0, -1) + following;
+			line += following;
 		}
 		const [key, value] = splitEntry(line);
 		properties.set(unescape(key), unescape(value));

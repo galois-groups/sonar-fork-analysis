@@ -153,7 +153,11 @@ describe('detectBuildTool', () => {
       program(join(onPath, windows ? 'pysonar.exe' : 'pysonar'))
       process.env.PATH = `${project()}${delimiter}${onPath}`
       process.env.PATHEXT = '.COM;.EXE'
-      expect(detectBuildTool(directory).executable).toBe('pysonar')
+      expect(detectBuildTool(directory)).toEqual({
+        name: 'python',
+        executable: 'pysonar',
+        prefix: []
+      })
       const venv = venvPysonar(directory)
       expect(detectBuildTool(directory).executable).toBe(venv)
     })
@@ -163,6 +167,21 @@ describe('detectBuildTool', () => {
       mkdirSync(join(onPath, windows ? 'pysonar.exe' : 'pysonar'))
       process.env.PATH = onPath
       expect(detectBuildTool(project('pyproject.toml')).executable).toBe('pipx')
+    })
+
+    it('ignores an empty PATH entry, which stands for the current directory', () => {
+      const here = project()
+      program(join(here, windows ? 'pysonar.exe' : 'pysonar'))
+      process.env.PATH = `${delimiter}${project()}`
+      const cwd = process.cwd()
+      process.chdir(here)
+      try {
+        expect(detectBuildTool(project('pyproject.toml')).executable).toBe(
+          'pipx'
+        )
+      } finally {
+        process.chdir(cwd)
+      }
     })
 
     it.skipIf(windows)('ignores a pysonar without the executable bit', () => {
@@ -198,6 +217,14 @@ describe('detectBuildTool', () => {
         venv
       )
       expect(detectBuildTool(directory).executable).toBe('pipx')
+
+      // Outside the workspace, it looks in the project's own directory only.
+      const elsewhere = join(above, 'other', 'app')
+      mkdirSync(elsewhere, { recursive: true })
+      venvPysonar(join(above, 'other'))
+      expect(detectBuildTool(elsewhere, 'python', workspace).executable).toBe(
+        'pipx'
+      )
     })
 
     it('runs pysonar on a Python project with sonar-project.properties, which it also reads, unless asked', () => {
@@ -228,7 +255,7 @@ describe('detectBuildTool', () => {
 
   it('rejects an unknown build tool', () => {
     expect(() => detectBuildTool(project('pom.xml'), 'ant')).toThrow(
-      /Unknown build tool 'ant'/
+      "Unknown build tool 'ant', expected one of: auto, maven, gradle, npm, python, scanner"
     )
   })
 

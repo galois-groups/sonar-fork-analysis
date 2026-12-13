@@ -76,7 +76,10 @@ describe('resolveOrigin', () => {
     expect(url).toBe(
       'https://api.github.com/repos/owner/repo/pulls?state=open&head=forker%3Afeature&per_page=100'
     )
-    expect(init!.headers).toMatchObject({ Authorization: 'Bearer gh-token' })
+    expect(init!.headers).toEqual({
+      Accept: 'application/vnd.github+json',
+      Authorization: 'Bearer gh-token'
+    })
   })
 
   it('skips a pull request that has moved on since the build', async () => {
@@ -144,31 +147,40 @@ describe('resolveOrigin', () => {
         ...base,
         ...workflowRun('pull_request_review', 'main')
       })
-    ).toHaveProperty('skip')
-  })
-
-  it('takes a pull request of the current run from the event', async () => {
-    const origin = await resolveOrigin({
-      ...base,
-      eventName: 'pull_request',
-      event: {
-        pull_request: {
-          number: 9,
-          head: {
-            sha: 'pr-head',
-            ref: 'topic',
-            repo: { full_name: 'owner/repo' }
-          },
-          base: { ref: 'main' }
-        }
+    ).toEqual({
+      skip: {
+        text: 'The run comes from a branch of forker/repo rather than a pull request: nothing to analyse.',
+        markdown:
+          'The run comes from a branch of <code>forker&#47;repo</code> rather than a pull request: nothing to analyse.'
       }
     })
-    expect(origin).toEqual({
-      repository: 'owner/repo',
-      headSha: 'pr-head',
-      pullRequests: [{ key: '9', branch: 'topic', base: 'main' }]
-    })
   })
+
+  it.each(['pull_request', 'pull_request_target'])(
+    'takes a pull request of the current run from the event: %s',
+    async (eventName) => {
+      const origin = await resolveOrigin({
+        ...base,
+        eventName,
+        event: {
+          pull_request: {
+            number: 9,
+            head: {
+              sha: 'pr-head',
+              ref: 'topic',
+              repo: { full_name: 'owner/repo' }
+            },
+            base: { ref: 'main' }
+          }
+        }
+      })
+      expect(origin).toEqual({
+        repository: 'owner/repo',
+        headSha: 'pr-head',
+        pullRequests: [{ key: '9', branch: 'topic', base: 'main' }]
+      })
+    }
+  )
 
   it('uses the pushed commit for the current run', async () => {
     expect(
@@ -178,6 +190,18 @@ describe('resolveOrigin', () => {
         event: { repository: { default_branch: 'main' } }
       })
     ).toEqual({ repository: 'owner/repo', headSha: 'merge-sha' })
+    expect(
+      await resolveOrigin({
+        ...base,
+        eventName: 'push',
+        refName: 'release',
+        event: { repository: { default_branch: 'main' } }
+      })
+    ).toEqual({
+      repository: 'owner/repo',
+      headSha: 'merge-sha',
+      branch: 'release'
+    })
   })
 })
 
@@ -254,9 +278,12 @@ describe('pullRequestGone', () => {
   ])('believes a pull request %s', async (_, found) => {
     answers(200, found)
     expect(await pullRequestGone(base, head, 8)).toBe(true)
-    expect(request.mock.calls[0][0]).toBe(
-      'https://api.github.com/repos/owner/repo/pulls/8'
-    )
+    const [url, init] = request.mock.calls[0]
+    expect(url).toBe('https://api.github.com/repos/owner/repo/pulls/8')
+    expect(init!.headers).toEqual({
+      Accept: 'application/vnd.github+json',
+      Authorization: 'Bearer gh-token'
+    })
   })
 
   it.each([

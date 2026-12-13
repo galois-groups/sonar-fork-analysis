@@ -8,9 +8,10 @@ export const realPath = realpathSync.native
 
 function present(path: string): boolean {
   try {
-    return lstatSync(path, { throwIfNoEntry: false }) !== undefined
+    lstatSync(path)
+    return true
   } catch {
-    // E.g. in a directory it may not search. A path through a file is only missing.
+    // Missing, or e.g. in a directory it may not search.
     return false
   }
 }

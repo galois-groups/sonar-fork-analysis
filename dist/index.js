@@ -110248,6 +110248,5 @@ async function run() {
 	}
 }
 // src/index.ts
-/* v8 ignore next */
 run();
 export {};

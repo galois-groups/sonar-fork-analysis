@@ -14,6 +14,7 @@ import { detectBuildTool, type BuildTool } from './build-tool.js'
 import { buildFailure, sonarBuildArguments } from './direct.js'
 import { jobEnvironment } from './environment.js'
 import type { Inputs } from './inputs.js'
+import { typeInformation, type TypeInformation } from './node-types.js'
 import type { PullRequestEvent } from './origin.js'
 import {
   artifactName,
@@ -24,9 +25,7 @@ import {
   simulationFailure,
   simulationProperties,
   STAND_IN_SCRIPT,
-  stageAnalysis,
-  typeInformation,
-  type TypeInformation
+  stageAnalysis
 } from './prepare.js'
 import { runProgram } from './program.js'
 import { parseNpmDump, parseProperties, parsePythonDump } from './properties.js'

@@ -24,9 +24,9 @@ import {
   simulationFailure,
   simulationProperties,
   stageAnalysis,
-  STAND_IN_SCRIPT,
-  typeInformation
+  STAND_IN_SCRIPT
 } from '../src/prepare.js'
+import { typeInformation } from '../src/node-types.js'
 import type { BuildTool } from '../src/build-tool.js'
 import { moduleTree } from '../src/settings.js'
 

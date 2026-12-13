@@ -17969,7 +17969,8 @@ function forgetSecrets() {
 var realPath = realpathSync.native;
 function present(path) {
 	try {
-		return lstatSync(path, { throwIfNoEntry: false }) !== void 0;
+		lstatSync(path);
+		return true;
 	} catch {
 		return false;
 	}

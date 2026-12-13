@@ -79157,7 +79157,7 @@ function makeDirectories(workspace, segments) {
 		else if (stats.isSymbolicLink() || !stats.isDirectory()) return "its directory is a link or a file in the checkout";
 	}
 }
-function unpackWorkspace(from, workspace, protectedRoots, reports = []) {
+function unpackWorkspace(from, workspace, protectedRoots, reports) {
 	const leftOut = [];
 	if (!existsSync(from)) return leftOut;
 	const roots = new Set(protectedRoots.map((root) => identity(root, true)).filter((id) => id !== void 0));

@@ -44,8 +44,12 @@ import { settingText, settingsWithoutPlaceholders } from './arbitraries.js'
 
 // What was left out, as the log says it.
 const texts = (items: LeftOut[]): string[] => items.map((item) => item.text)
-const unpackWorkspace = (...args: Parameters<typeof unpack>): string[] =>
-  texts(unpack(...args))
+const unpackWorkspace = (
+  from: string,
+  workspace: string,
+  protectedRoots: string[],
+  reports: string[] = []
+): string[] => texts(unpack(from, workspace, protectedRoots, reports))
 const recreateLinks = (...args: Parameters<typeof recreate>): string[] =>
   texts(recreate(...args))
 const removeOutwardLinks = (
@@ -228,6 +232,34 @@ describe('resolveSettings', () => {
           home
         )
       ).toThrow('gives module m no base directory in the checkout')
+  })
+
+  it('names the project when it has no base directory', () => {
+    expect(() =>
+      resolveSettings(
+        { 'sonar.projectBaseDir': '{workspace}/missing' },
+        workspace,
+        home
+      )
+    ).toThrow(
+      'The artifact gives the project no base directory in the checkout'
+    )
+  })
+
+  // The build writes every absolute path as {workspace}/… or {home}/…, so anything else was added.
+  it('drops other placeholders and absolute paths, even into the workspace', () => {
+    file(join(workspace, 'lib.jar'))
+    const absolute = join(workspace, 'lib.jar')
+    const resolved = resolveSettings(
+      { 'sonar.java.libraries': `{nothing}/lib.jar,${absolute}` },
+      workspace,
+      home
+    )
+    expect(resolved.properties.get('sonar.java.libraries')).toBe('')
+    expect(texts(resolved.leftOut)).toEqual([
+      'Dropped sonar.java.libraries entry: {nothing}/lib.jar',
+      `Dropped sonar.java.libraries entry: ${absolute}`
+    ])
   })
 
   it('drops paths escaping the workspace or home', () => {
@@ -486,6 +518,12 @@ describe('unpackWorkspace', () => {
     )
   })
 
+  it('unpacks nothing from an artifact that ships no files', () => {
+    expect(unpackWorkspace(join(artifact, 'missing'), workspace, [])).toEqual(
+      []
+    )
+  })
+
   it('does not follow a symlink committed in the checkout', () => {
     symlinkSync(outside, join(workspace, 'target'))
     file(join(artifact, 'target/classes/App.class'))
@@ -518,6 +556,14 @@ describe('unpackWorkspace', () => {
       `Skipped ${join('.git', 'hooks', 'post-checkout')}: inside .git`,
       `Skipped ${join('src', 'Evil.java')}: inside the sources`
     ])
+  })
+
+  it('unpacks into a checkout reached through a link', () => {
+    const linked = join(outside, 'checkout')
+    symlinkSync(workspace, linked, 'dir')
+    file(join(artifact, 'App.class'), 'bytes')
+    expect(unpackWorkspace(artifact, linked, [])).toEqual([])
+    expect(readFileSync(join(workspace, 'App.class'), 'utf8')).toBe('bytes')
   })
 
   it('protects sources several directories down, as in a Maven module', () => {
@@ -692,6 +738,16 @@ describe('checkNoLinks', () => {
       checkNoLinks(artifact)
     }).toThrow("A file name in a isn't valid UTF-8")
   })
+
+  it.skipIf(macOS)(
+    'names the artifact itself when the name is at its top',
+    () => {
+      hideBehindDecoy(artifact)
+      expect(() => {
+        checkNoLinks(artifact)
+      }).toThrow("A file name in . isn't valid UTF-8")
+    }
+  )
 })
 
 describe('removeProjectSettings', () => {
@@ -709,10 +765,13 @@ describe('removeProjectSettings', () => {
   it('removes a directory taking the name too, and leaves .git alone', () => {
     const named = join(workspace, 'app/sonar-project.properties')
     file(join(named, 'inside'))
-    const inGit = file(join(workspace, '.git/sonar-project.properties'))
+    const inGit = [
+      file(join(workspace, '.git/sonar-project.properties')),
+      file(join(workspace, '.git/info/sonar-project.properties'))
+    ]
     removeProjectSettings(workspace)
     expect(existsSync(named)).toBe(false)
-    expect(existsSync(inGit)).toBe(true)
+    for (const path of inGit) expect(existsSync(path)).toBe(true)
   })
 
   it('runs again after unpacking', () => {
@@ -1382,22 +1441,28 @@ describe('what the analysis leaves out', () => {
 
     expect([
       ...resolved.leftOut,
-      ...unpack(artifact, workspace, []),
-      ...recreate(workspace, [{ path: 'src/x', target: 'src' }])
+      ...unpack(artifact, workspace, [], []),
+      ...recreate(workspace, [
+        { path: 'src/x', target: 'src' },
+        { path: 'node_modules/h' }
+      ])
     ]).toEqual([
-      expect.objectContaining({
+      {
         kind: 'setting',
-        names: ['sonar.projectDescription']
-      }),
-      expect.objectContaining({
+        names: ['sonar.projectDescription'],
+        text: 'Dropped sonar.projectDescription: it holds a placeholder the scanner would expand'
+      },
+      {
         kind: 'setting',
-        names: ['sonar.exclusions\udfff']
-      }),
+        names: ['sonar.exclusions\udfff'],
+        text: 'Dropped "sonar.exclusions\\udfff": it holds half of a character'
+      },
       expect.objectContaining({ kind: 'setting', names: ['sonar.host.url'] }),
-      expect.objectContaining({
+      {
         kind: 'setting',
-        names: ['sonar.projectBuildDir']
-      }),
+        names: ['sonar.projectBuildDir'],
+        text: 'Dropped sonar.projectBuildDir: the scanner reads it as one path'
+      },
       expect.objectContaining({
         kind: 'entry',
         key: 'sonar.coverage.jacoco.xmlReportPaths',
@@ -1407,7 +1472,11 @@ describe('what the analysis leaves out', () => {
         kind: 'file',
         names: [join('libs', 'tool.jar')]
       }),
-      expect.objectContaining({ kind: 'link', names: ['src/x'] })
+      expect.objectContaining({ kind: 'link', names: ['src/x'] }),
+      expect.objectContaining({
+        kind: 'link',
+        names: ['{"path":"node_modules/h"}']
+      })
     ])
   })
 })

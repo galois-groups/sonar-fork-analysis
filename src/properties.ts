@@ -8,11 +8,13 @@ export function parseProperties(text: string): Map<string, string> {
   for (let first = next(); first !== undefined; first = next()) {
     if (first === '' || first.startsWith('#') || first.startsWith('!')) continue
     let line = first
-    // A line ending in an odd number of backslashes continues on the next one.
+    // A line ending in an odd number of backslashes continues on the next one. Java drops that
+    // backslash at the end of the text too.
     while (/(?:^|[^\\])(?:\\\\)*\\$/.test(line)) {
+      line = line.slice(0, -1)
       const following = next()
       if (following === undefined) break
-      line = line.slice(0, -1) + following
+      line += following
     }
     const [key, value] = splitEntry(line)
     properties.set(unescape(key), unescape(value))

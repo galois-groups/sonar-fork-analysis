@@ -120,6 +120,11 @@ describe('ErrorLines', () => {
     expect(
       errors('gradle', ['* What went wrong:', ...block].join('\n'))
     ).toEqual(block.slice(0, 20))
+    const goal = Array.from(
+      { length: 30 },
+      (_, i) => `[ERROR] Failed to execute goal ${String(i)}`
+    )
+    expect(errors('maven', goal.join('\n'))).toEqual(goal.slice(0, 20))
     const scanner = Array.from(
       { length: 30 },
       (_, i) => `16:44:51.854 ERROR line ${String(i)}`
@@ -137,6 +142,23 @@ describe('ErrorLines', () => {
       `[ERROR] Bootstrapper: ${'x'.repeat(270)}***${'y'.repeat(5)}…`
     )
     expect(cut).not.toContain('sqa')
+  })
+
+  it('keeps a line of exactly 300 characters whole', () => {
+    const line = `[ERROR] ${'x'.repeat(292)}`
+    expect(errors('npm', line)).toEqual([line])
+  })
+
+  it('takes only error lines that start as the tool starts them', () => {
+    expect(
+      errors(
+        'scanner',
+        '16:44:51.854 INFO  Quoted: 16:44:51.853 ERROR in another log\n'
+      )
+    ).toEqual([])
+    expect(
+      errors('python', 'INFO: usage was: pysonar: error: unknown\n', 'stderr')
+    ).toEqual([])
   })
 
   it("ends Maven's block at the blank line after a goal that failed on one line", () => {

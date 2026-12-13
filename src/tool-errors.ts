@@ -25,7 +25,8 @@ export class ErrorLines {
   // After the tool exits, with each stream's last line if it had no line ending.
   end(): string[] {
     for (const stream of this.streams) {
-      const last = (stream.rest + stream.decoder.end()).slice(0, KEPT)
+      // The listener keeps rest within KEPT, and the decoder adds at most one character.
+      const last = stream.rest + stream.decoder.end()
       stream.rest = ''
       this.add(last, stream)
     }

@@ -108870,82 +108870,8 @@ function missingDump(tool) {
 	if (tool.name === "python") return "pysonar succeeded but didn't pass its settings to the engine: check that sonar.scanner.dryRun is not set";
 	return `The ${tool.name === "maven" ? "Maven" : "Gradle"} build succeeded but its Sonar plugin wrote no analysis settings; the fork path needs ${MINIMUM_PLUGIN[tool.name]} or later`;
 }
-function typeInformation(directory, workspace) {
-	const walk = {
-		workspace,
-		realWorkspace: realPath(workspace),
-		seen: /* @__PURE__ */ new Set(),
-		packages: [],
-		found: {
-			files: [],
-			links: [],
-			outside: 0
-		}
-	};
-	visitDirectory(walk, directory, false);
-	for (let above = dirname(directory); locate(above, {
-		workspace,
-		home: workspace
-	}); above = dirname(above)) {
-		visitPackages(walk, join(above, "node_modules"));
-		if (above === dirname(above)) break;
-	}
-	for (let next = walk.packages.shift(); next; next = walk.packages.shift()) visitPackages(walk, join(workspace, relative(walk.realWorkspace, next)));
-	return walk.found;
-}
-function visitDirectory(walk, path, inPackages) {
-	for (const entry of readableEntries(path)) {
-		const child = join(path, entry.name);
-		if (entry.isDirectory()) {
-			if (entry.name === ".git") continue;
-			const isPackages = entry.name === "node_modules";
-			if (isPackages && !inPackages && !firstVisit(walk, child)) continue;
-			visitDirectory(walk, child, inPackages || isPackages);
-		} else if (!inPackages) continue;
-		else if (entry.isSymbolicLink()) recordLink(walk, child);
-		else if (entry.isFile() && isTypeInformation(entry.name)) walk.found.files.push(child);
-	}
-}
-function visitPackages(walk, path) {
-	if (!lstatSync(path, { throwIfNoEntry: false })?.isDirectory()) return;
-	if (firstVisit(walk, path)) visitDirectory(walk, path, true);
-}
-function firstVisit(walk, path) {
-	const real = realPath(path);
-	if (walk.seen.has(real)) return false;
-	walk.seen.add(real);
-	return true;
-}
-function readableEntries(path) {
-	try {
-		return readdirSync(path, { withFileTypes: true });
-	} catch {
-		return [];
-	}
-}
-function recordLink(walk, link) {
-	const target = linkTarget(link, walk.realWorkspace);
-	if (target === "outside") walk.found.outside++;
-	else if (target) {
-		walk.found.links.push({
-			path: posix(relative(walk.workspace, link)),
-			target: posix(target)
-		});
-		if (!target.split(sep$2).includes("node_modules")) walk.packages.push(join(walk.realWorkspace, target, "node_modules"));
-	}
-}
 function posix(path) {
 	return path.split(sep$2).join("/");
-}
-function linkTarget(link, realWorkspace) {
-	try {
-		const target = realPath(link);
-		if (!statSync(target).isDirectory()) return void 0;
-		const rel = relative(realWorkspace, target);
-		return rel.startsWith("..") || isAbsolute(rel) ? "outside" : rel;
-	} catch {
-		return;
-	}
 }
 function locate(path, roots) {
 	for (const root of ["workspace", "home"]) {
@@ -110089,6 +110015,81 @@ async function leaveDirectNote(projectKey) {
 		const message = error instanceof Error ? error.message : String(error);
 		const clash = /\(409\)/.test(message) ? "; analyses in one workflow need distinct project keys" : "";
 		warn(`Could not note the direct analysis for the fork path: ${message}${clash}`);
+	}
+}
+// src/node-types.ts
+function typeInformation(directory, workspace) {
+	const walk = {
+		workspace,
+		realWorkspace: realPath(workspace),
+		seen: /* @__PURE__ */ new Set(),
+		packages: [],
+		found: {
+			files: [],
+			links: [],
+			outside: 0
+		}
+	};
+	visitDirectory(walk, directory, false);
+	for (let above = dirname(directory); locate(above, {
+		workspace,
+		home: workspace
+	}); above = dirname(above)) {
+		visitPackages(walk, join(above, "node_modules"));
+		if (above === dirname(above)) break;
+	}
+	for (let next = walk.packages.shift(); next; next = walk.packages.shift()) visitPackages(walk, join(workspace, relative(walk.realWorkspace, next)));
+	return walk.found;
+}
+function visitDirectory(walk, path, inPackages) {
+	for (const entry of readableEntries(path)) {
+		const child = join(path, entry.name);
+		if (entry.isDirectory()) {
+			if (entry.name === ".git") continue;
+			const isPackages = entry.name === "node_modules";
+			if (isPackages && !inPackages && !firstVisit(walk, child)) continue;
+			visitDirectory(walk, child, inPackages || isPackages);
+		} else if (!inPackages) continue;
+		else if (entry.isSymbolicLink()) recordLink(walk, child);
+		else if (entry.isFile() && isTypeInformation(entry.name)) walk.found.files.push(child);
+	}
+}
+function visitPackages(walk, path) {
+	if (!lstatSync(path, { throwIfNoEntry: false })?.isDirectory()) return;
+	if (firstVisit(walk, path)) visitDirectory(walk, path, true);
+}
+function firstVisit(walk, path) {
+	const real = realPath(path);
+	if (walk.seen.has(real)) return false;
+	walk.seen.add(real);
+	return true;
+}
+function readableEntries(path) {
+	try {
+		return readdirSync(path, { withFileTypes: true });
+	} catch {
+		return [];
+	}
+}
+function recordLink(walk, link) {
+	const target = linkTarget(link, walk.realWorkspace);
+	if (target === "outside") walk.found.outside++;
+	else if (target) {
+		walk.found.links.push({
+			path: posix(relative(walk.workspace, link)),
+			target: posix(target)
+		});
+		if (!target.split(sep$2).includes("node_modules")) walk.packages.push(join(walk.realWorkspace, target, "node_modules"));
+	}
+}
+function linkTarget(link, realWorkspace) {
+	try {
+		const target = realPath(link);
+		if (!statSync(target).isDirectory()) return void 0;
+		const rel = relative(realWorkspace, target);
+		return rel.startsWith("..") || isAbsolute(rel) ? "outside" : rel;
+	} catch {
+		return;
 	}
 }
 // src/run-prepare.ts

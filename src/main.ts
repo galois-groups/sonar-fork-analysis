@@ -632,10 +632,8 @@ async function analyzeCommit(
     }
     if (gone !== undefined && (await pullRequestGone(context, head, gone)))
       return { gone }
-    const choice = choosePullRequest(
-      candidates,
-      gone === undefined ? manifest.pullRequest : undefined
-    )
+    // A hint naming none of the candidates leaves the choice to them.
+    const choice = choosePullRequest(candidates, manifest.pullRequest)
     pullRequest = choice.pullRequest
     choiceWarning = choice.warning
   }

@@ -110110,7 +110110,7 @@ async function analyzeCommit(inputs, context, origin, workspace, found) {
 			sha: origin.headSha
 		};
 		if (gone !== void 0 && await pullRequestGone(context, head, gone)) return { gone };
-		const choice = choosePullRequest(candidates, gone === void 0 ? manifest.pullRequest : void 0);
+		const choice = choosePullRequest(candidates, manifest.pullRequest);
 		pullRequest = choice.pullRequest;
 		choiceWarning = choice.warning;
 	}

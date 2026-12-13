@@ -170,7 +170,7 @@ function cleanUpFailed(error: unknown): void {
 // The host and path a remote's URL names. The same repository has several: https, ssh://, the
 // git@host:path form, with or without .git, in any case and with any port.
 function repositoryLocation(url: string): string {
-  let rest = url.trim().toLowerCase()
+  let rest = url.toLowerCase()
   const scheme = rest.indexOf('://')
   if (scheme > 0) {
     rest = rest.slice(scheme + 3)
@@ -255,7 +255,8 @@ async function verifyAdopted(
       "The checkout's origin holds credentials: check out without them in the URL"
     )
   }
-  if (origin.exitCode !== 0 || !sameRepository(url, repositoryUrl)) {
+  // Without an origin, the URL is empty and matches nothing.
+  if (!sameRepository(url, repositoryUrl)) {
     throw new Error(
       `The checkout's origin is not ${repositoryUrl}, where Sonar looks for the base branch: check out from this repository`
     )

@@ -14,6 +14,7 @@ jobs:
   codeql:
     name: 'Analyse ${{ matrix.language }} with CodeQL'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       actions: read
       contents: read
@@ -47,6 +48,7 @@ jobs:
   zizmor:
     name: 'Audit workflows with zizmor'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       actions: read
       contents: read

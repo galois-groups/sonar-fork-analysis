@@ -23,6 +23,8 @@ jobs:
   mutate:
     name: 'Find code no test checks'
     runs-on: ubuntu-latest
+    # A run that tests every mutant takes about 45 minutes.
+    timeout-minutes: 90
     permissions:
       # To find and download the results of main.
       actions: read
@@ -132,6 +134,7 @@ jobs:
     # Even after a failure: a skipped required check counts as passed.
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: 'Fail unless every job passed'
         uses: $/.github/actions/all-passed

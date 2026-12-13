@@ -78392,7 +78392,7 @@ function definitions(buildArguments) {
 	for (const arg of buildArguments) {
 		let definition;
 		if (separate) definition = arg;
-		else if (arg.startsWith("-D") && arg !== "-D") definition = arg.slice(2);
+		else if (arg.startsWith("-D")) definition = arg.slice(2);
 		separate = arg === "-D" || arg === "--define";
 		if (definition === void 0) continue;
 		const equals = definition.indexOf("=");

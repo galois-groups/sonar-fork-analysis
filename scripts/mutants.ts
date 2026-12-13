@@ -65,15 +65,11 @@ export function survivors(report: Report): Survivor[] {
 }
 
 const key = (mutant: Survivor): string =>
-  JSON.stringify([
-    mutant.file,
-    mutant.mutator,
-    mutant.original,
-    mutant.replacement
-  ])
+  JSON.stringify([mutant.mutator, mutant.original, mutant.replacement])
 
-// Matched by what they change rather than by line, since code added above a survivor moves it. Each
-// known survivor accounts for one in the new report: a second copy of the same code is new.
+// Matched by what they change rather than by file and line, since code added above a survivor or
+// moved to another file takes it along. Each known survivor accounts for one in the new report: a
+// second copy of the same code is new.
 export function newSurvivors(baseline: Report, current: Report): Survivor[] {
   const known = new Map<string, number>()
   for (const mutant of survivors(baseline))

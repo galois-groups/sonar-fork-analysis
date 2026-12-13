@@ -48,8 +48,9 @@ the code and what Stryker put in its place. Add a test that fails on that
 change. Some changes don't alter what the code does, so no test can fail on
 them. Put `// Stryker disable next-line <mutator>: <reason>` above such a line.
 A known survivor also counts as new when the pull request changes the code it
-mutates or moves its file. When only the score is too low, the log lists no
-survivors. The run's `mutation.html` artifact shows every mutant in a web page.
+mutates. Moving that code to another line or file doesn't. When only the score
+is too low, the log lists no survivors. The run's `mutation.html` artifact shows
+every mutant in a web page.
 
 `npm run test:mutation` runs Stryker locally. It reuses the results in
 `reports/stryker-incremental.json`. Without them it tests every mutant, which

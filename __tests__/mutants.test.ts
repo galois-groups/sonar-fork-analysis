@@ -128,11 +128,18 @@ describe('newSurvivors', () => {
     ).toEqual([expect.objectContaining({ replacement: 'null' })])
   })
 
-  it('reports a known survivor in another file', () => {
-    const elsewhere: Report = {
+  it('knows a survivor that moved to another file', () => {
+    const moved: Report = {
       files: { 'src/b.ts': known.files['src/a.ts'] }
     }
-    expect(newSurvivors(known, elsewhere)).toEqual([
+    expect(newSurvivors(known, moved)).toEqual([])
+  })
+
+  it('reports a copy of a known survivor in another file', () => {
+    const copied: Report = {
+      files: { ...known.files, 'src/b.ts': known.files['src/a.ts'] }
+    }
+    expect(newSurvivors(known, copied)).toEqual([
       expect.objectContaining({ file: 'src/b.ts' })
     ])
   })

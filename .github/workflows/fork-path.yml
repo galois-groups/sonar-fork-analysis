@@ -26,6 +26,7 @@ jobs:
   analyze:
     name: 'Analyse ${{ matrix.fixture }}'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       actions: read
       contents: read
@@ -168,6 +169,7 @@ jobs:
     needs: analyze
     if: ${{ !cancelled() && needs.analyze.result != 'skipped' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     env:

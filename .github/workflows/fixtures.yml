@@ -23,6 +23,7 @@ jobs:
   direct:
     name: 'Analyse ${{ matrix.fixture }} directly'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -83,6 +84,7 @@ jobs:
   prepare:
     name: 'Prepare ${{ matrix.fixture }} for the fork path'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -139,6 +141,7 @@ jobs:
   windows:
     name: 'Prepare ${{ matrix.fixture }} on Windows'
     runs-on: windows-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -187,6 +190,7 @@ jobs:
     name: 'Compare the ${{ matrix.fixture }} analyses'
     needs: [direct, analyze]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -261,6 +265,7 @@ jobs:
     # Even after a failure: a skipped required check counts as passed.
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: 'Fail unless every job passed'
         uses: $/.github/actions/all-passed

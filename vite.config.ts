@@ -20,7 +20,7 @@ export default defineConfig(({ command }) => ({
     // The checks against the real scanner download it from Sonar: only test:cli and test:engines run them.
     exclude: process.env.SCANNER_CHECKS
       ? configDefaults.exclude
-      : [...configDefaults.exclude, '__tests__/real-*.test.ts'],
+      : [...configDefaults.exclude, '__tests__/real-{cli,engines}.test.ts'],
     setupFiles: ['__fixtures__/environment.ts'],
     clearMocks: true,
     // Tests that write thousands of files take tens of seconds on Windows.

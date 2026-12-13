@@ -37,6 +37,12 @@ describe('counted', () => {
     expect(counted([{ kind: 'link', names: ['a'], text: '' }])).toBe('1 link')
     expect(
       counted([
+        { kind: 'link', names: ['a', 'b'], text: '' },
+        { kind: 'setting', names: ['c'], text: '' }
+      ])
+    ).toBe('1 setting and 2 links')
+    expect(
+      counted([
         { kind: 'entry', key: 'k', entry: 'e', text: '' },
         { kind: 'link', names: ['a'], text: '' }
       ])

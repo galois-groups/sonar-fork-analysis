@@ -99,7 +99,7 @@ describe('resolveMode', () => {
 
   it('rejects unknown modes', () => {
     expect(() => resolveMode('fast', 'push', 'token')).toThrow(
-      /Unknown mode 'fast'/
+      "Unknown mode 'fast', expected one of: auto, direct, prepare, analyze"
     )
   })
 })

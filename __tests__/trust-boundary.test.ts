@@ -26,14 +26,13 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import fc from 'fast-check'
 import { identitiesUnder, landsOn } from '../__fixtures__/identity.js'
+import { readManifest, resolveSettings } from '../src/analyze.js'
+import { ARTIFACT_FORMAT } from '../src/prepare.js'
 import {
-  readManifest,
   recreateLinks,
   removeOutwardLinks,
-  resolveSettings,
   unpackWorkspace
-} from '../src/analyze.js'
-import { ARTIFACT_FORMAT } from '../src/prepare.js'
+} from '../src/unpack.js'
 import { placeholder, settingText, trustedKeys } from './arbitraries.js'
 
 let root = ''

@@ -109242,12 +109242,11 @@ async function readSigningKey(armored, fingerprint) {
 	const [key] = keys;
 	if (keys.length !== 1 || key?.getFingerprint() !== fingerprint) {
 		const found = keys.map((each) => each.getFingerprint()).join(", ");
-		throw new Error(`Expected the key ${fingerprint}, got ${found || "none"}`);
+		throw new Error(`Expected the key ${fingerprint}, got ${found}`);
 	}
 	return key.toPublic();
 }
 function mergeKeys(first, ...others) {
-	if (others.length === 0) return first;
 	const parts = /* @__PURE__ */ new Map();
 	for (const key of [first, ...others]) {
 		let part;

@@ -27,7 +27,8 @@ export async function readSigningKey(
   const [key] = keys
   if (keys.length !== 1 || key?.getFingerprint() !== fingerprint) {
     const found = keys.map((each) => each.getFingerprint()).join(', ')
-    throw new Error(`Expected the key ${fingerprint}, got ${found || 'none'}`)
+    // readKeys throws when it finds no key.
+    throw new Error(`Expected the key ${fingerprint}, got ${found}`)
   }
   return key.toPublic()
 }
@@ -39,7 +40,6 @@ export function mergeKeys(
   first: openpgp.PublicKey,
   ...others: openpgp.PublicKey[]
 ): openpgp.PublicKey {
-  if (others.length === 0) return first
   // Each part of the key, by its bytes: the primary key, a user or a subkey, with its signatures.
   const parts = new Map<string, Map<string, openpgp.AnyPacket>>()
   for (const key of [first, ...others]) {

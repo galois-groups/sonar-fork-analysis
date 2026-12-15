@@ -24,6 +24,6 @@ ${RUNNER_TEMP}/traps/dotnet
 
 # The analyzers' helpers
 /usr/local/bin/node
-${HOME}/.sonar/js/node-runtime/node
+${HOME}/.sonar/js/node-runtime/linux-x64/node
 ${RUNNER_TEMP}/sonar-fork-analysis-*/scannerwork/.sonartmp/*/sonar-helm-for-iac-linux-amd64
 ${RUNNER_TEMP}/sonar-fork-analysis-*/scannerwork/.sonartmp/bridge-dre/bridge

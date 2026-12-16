@@ -1,1 +1,4 @@
 profile: pedantic
+rules:
+  # The jobs should move to new runner images on their own.
+  mutable-runner-label: off

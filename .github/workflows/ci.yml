@@ -4,6 +4,10 @@ on:
     branches:
       - main
   pull_request:
+concurrency:
+  group:
+    ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -104,8 +108,10 @@ jobs:
         run: npm ci
 
       - name: 'Test'
-        # Only the Linux run's coverage reaches Sonar.
-        run: npm test -- --coverage.enabled=${{ runner.os == 'Linux' }}
+        run: npm test
+        env:
+          # Only the Linux run's coverage reaches Sonar.
+          COVERAGE: ${{ runner.os == 'Linux' }}
 
       # This repository analysed by its released action, as the README sets it up: directly with the
       # token, through the Sonar workflow without it, on pull requests from forks and Dependabot. Once,

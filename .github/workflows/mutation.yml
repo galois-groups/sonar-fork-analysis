@@ -114,6 +114,7 @@ jobs:
         with:
           name: mutation-results
           path: reports/stryker-incremental.json
+          if-no-files-found: error
           # The most a public repository allows. Without pushes to main, only the weekly run renews the
           # results. GitHub turns scheduled workflows off after 60 days without activity.
           retention-days: 90
@@ -124,6 +125,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: reports/mutation/mutation.html
+          if-no-files-found: error
           # A single page, so it downloads as is. The artifact takes the file's name.
           archive: false
 

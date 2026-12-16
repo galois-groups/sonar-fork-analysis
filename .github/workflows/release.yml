@@ -1,6 +1,8 @@
 # Points the major tag at each new release: v2 for v2.1.0. Immutable releases lock the release's own
 # tag, so the major tag is a plain tag that only this workflow moves.
 name: 'Release'
+# A run takes seconds, so those of two releases don't overlap.
+# jactionlint ignore=concurrency-limits
 on:
   release:
     types:

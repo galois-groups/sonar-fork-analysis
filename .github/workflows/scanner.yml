@@ -10,6 +10,10 @@ on:
   schedule:
     - cron: '17 5 * * 1'
   workflow_dispatch:
+concurrency:
+  group:
+    ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -66,6 +70,7 @@ jobs:
       # restored engine like a downloaded one.
       - name: 'Identify the current engines'
         id: engines
+        shell: bash
         run: |
           cloud="$(curl -sfS https://api.sonarcloud.io/analysis/engine | jq -r .sha256)"
           latest="$(curl -sfS -o /dev/null -w '%{redirect_url}' https://github.com/SonarSource/sonarqube/releases/latest)"

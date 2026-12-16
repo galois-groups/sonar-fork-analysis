@@ -211,11 +211,11 @@ jobs:
 
       - name: 'Compare direct and fork path results'
         if: env.HAS_SONAR_TOKEN == 'true'
-        run: >
-          node scripts/compare-analyses.ts galois-groups_sonar-fork-analysis_${{
-          matrix.fixture }}_direct galois-groups_sonar-fork-analysis_${{
-          matrix.fixture }}_split
+        run: |
+          project="galois-groups_sonar-fork-analysis_$FIXTURE"
+          node scripts/compare-analyses.ts "${project}_direct" "${project}_split"
         env:
+          FIXTURE: ${{ matrix.fixture }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
           # What SonarQube Cloud records for both paths: the pull request's head, or the pushed commit.

@@ -10,6 +10,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 jobs:
   checks:
     name: 'Lint, type-check and build'

@@ -16,6 +16,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 jobs:
   # Nothing else notices a new CLI. Not on pull requests, which a release elsewhere shouldn't fail.
   newer:
@@ -70,7 +73,6 @@ jobs:
       # restored engine like a downloaded one.
       - name: 'Identify the current engines'
         id: engines
-        shell: bash
         run: |
           cloud="$(curl -sfS https://api.sonarcloud.io/analysis/engine | jq -r .sha256)"
           latest="$(curl -sfS -o /dev/null -w '%{redirect_url}' https://github.com/SonarSource/sonarqube/releases/latest)"

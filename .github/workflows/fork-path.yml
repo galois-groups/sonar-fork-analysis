@@ -22,6 +22,10 @@ on:
         required: false
 # A called workflow can only lower what its caller grants: both callers grant the analysis job's set.
 permissions: {}
+defaults:
+  run:
+    # Written out, bash runs with pipefail: a failing ausearch fails its step.
+    shell: bash
 jobs:
   analyze:
     name: 'Analyse ${{ matrix.fixture }}'
@@ -119,8 +123,6 @@ jobs:
       - name: 'Stop recording'
         id: stop
         if: always() && steps.record.outcome == 'success'
-        # Written out, bash runs with pipefail: a failing ausearch fails the step.
-        shell: bash
         run: |
           sudo auditctl -D -k sonar-fork-analysis
           lost="$(sudo auditctl -s | awk '$1 == "lost" { print $2 }')"

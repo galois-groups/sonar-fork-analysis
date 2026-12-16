@@ -19,6 +19,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 jobs:
   direct:
     name: 'Analyse ${{ matrix.fixture }} directly'

@@ -27,6 +27,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      # Uploads the findings to code scanning.
       security-events: write
       # Proves to the Scorecard API that the results come from this repository's workflow.
       id-token: write

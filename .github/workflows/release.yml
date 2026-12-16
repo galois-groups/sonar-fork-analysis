@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      # Moves the major tag.
       contents: write
     steps:
       - name: 'Move the major tag'

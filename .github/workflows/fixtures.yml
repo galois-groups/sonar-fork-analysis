@@ -130,6 +130,7 @@ jobs:
       actions: read
       contents: read
       pull-requests: read
+      # Only Fixtures Sonar uses it. GitHub refuses a call that grants less than the called job asks for.
       statuses: write
     uses: $/.github/workflows/fork-path.yml
     with:
@@ -240,6 +241,7 @@ jobs:
       actions: read
       contents: read
       pull-requests: read
+      # Only Fixtures Sonar uses it. GitHub refuses a call that grants less than the called job asks for.
       statuses: write
     strategy:
       fail-fast: false

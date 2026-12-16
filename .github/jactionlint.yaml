@@ -4,3 +4,7 @@ rules:
   mutable-runner-label: off
   # An if: is always an expression. It only needs the brackets when it starts with !.
   require-expression-wrapping: off
+  # Only the writes need a reason. Every job names its reads, so they would repeat the same few.
+  undocumented-permissions:
+    level: info
+    include-read: false

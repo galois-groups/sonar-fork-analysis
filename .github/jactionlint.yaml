@@ -8,3 +8,5 @@ rules:
   undocumented-permissions:
     level: info
     include-read: false
+  # Pull requests need SONAR_TOKEN too, so its environment would have to allow every branch.
+  secrets-outside-env: off

@@ -2,3 +2,5 @@ profile: pedantic
 rules:
   # The jobs should move to new runner images on their own.
   mutable-runner-label: off
+  # An if: is always an expression. It only needs the brackets when it starts with !.
+  require-expression-wrapping: off

@@ -41,9 +41,6 @@ jobs:
       - name: 'Check dependencies'
         run: npm run lint:deps
 
-      - name: 'Validate workflows against the GitHub schema'
-        run: npm run lint:workflows
-
       - name: 'Type-check'
         run: npm run typecheck
 
@@ -63,9 +60,15 @@ jobs:
           name: dist
           path: dist/
 
-      # Last: a third-party image, which can write to the checkout, and so to the dist/ uploaded above.
-      - name: 'Lint workflows with actionlint and shellcheck'
-        uses: $/.github/actions/actionlint
+      # Last: third-party programs, which can write to the checkout, and so to the dist/ uploaded above.
+      - name: 'Set up uv'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: .github/lint
+          enable-cache: false
+
+      - name: 'Lint workflows with jactionlint and shellcheck'
+        run: npm run lint:workflows -- --format=github
 
   # Also on macOS and Windows, whose file systems analyze's checks handle: case-insensitive names, and
   # Windows' aliases of .git.

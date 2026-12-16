@@ -1,0 +1,14 @@
+# The linters of the workflows. uv.lock pins them with their hashes.
+[project]
+name = "lint"
+version = "0"
+requires-python = ">=3.12"
+dependencies = [
+  # Version 3 is renamed to arbitre. Dependabot doesn't follow a rename.
+  "jactionlint==2.7.1",
+  # jactionlint runs it on the scripts. Ubuntu never updates the version the runners have.
+  "shellcheck-py==0.11.0.1",
+]
+
+[tool.uv]
+package = false

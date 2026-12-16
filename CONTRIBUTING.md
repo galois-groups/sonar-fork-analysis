@@ -1,7 +1,7 @@
 # Contributing
 
 `npm run all` formats, lints, type-checks, tests and bundles into `dist/`, which
-is committed.
+is committed. Linting the workflows needs [uv](https://docs.astral.sh/uv/).
 
 New behaviour comes with tests. SonarCloud's quality gate fails a pull request
 whose new code has less than 80% coverage.

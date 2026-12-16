@@ -26,7 +26,7 @@ export default defineConfig(({ command }) => ({
     // Tests that write thousands of files take tens of seconds on Windows.
     testTimeout: 120_000,
     coverage: {
-      enabled: process.env.COVERAGE !== 'false',
+      enabled: true,
       include: ['src/**'],
       reporter: ['text', 'lcov']
     }

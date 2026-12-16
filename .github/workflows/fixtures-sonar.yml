@@ -4,13 +4,19 @@
 # fork-path.yml.
 name: 'Fixtures Sonar'
 # The fork path needs this trigger, and nothing here runs the analysed code (see above).
-# Every run here has main's ref, so a limit by ref would let one pull request cancel another's analysis.
-# jactionlint ignore=concurrency-limits
 on: # zizmor: ignore[dangerous-triggers]
   workflow_run:
     workflows: [Fixtures]
     types:
       - completed
+# Every run here has main's ref, so the group names the analysed branch instead. Forks can use the same
+# branch name, so it names the repository too.
+concurrency:
+  group:
+    ${{ github.workflow }}-${{
+    github.event.workflow_run.head_repository.full_name }}-${{
+    github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
 permissions: {}
 jobs:
   analyze:

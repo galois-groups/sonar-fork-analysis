@@ -14,11 +14,12 @@ on:
     - cron: '13 3 * * 6'
   workflow_dispatch:
 permissions: {}
-# On main the runs queue, so each one starts from the results of the one before.
+# Per event: a push must not interrupt the weekly run, which retests every mutant.
 concurrency:
   group:
-    ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    ${{ github.workflow }}-${{ github.event_name }}-${{
+    github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 defaults:
   run:
     shell: bash

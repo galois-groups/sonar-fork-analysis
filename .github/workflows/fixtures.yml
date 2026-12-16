@@ -11,12 +11,12 @@ on:
   pull_request:
   schedule:
     - cron: '47 5 * * 1'
-# A pull request's comparison waits for SonarCloud's analysis of its commit, which a newer push replaces:
-# the older run could only time out.
+# The comparison waits for SonarCloud's analysis of its commit, which a newer push replaces: the older run
+# could only time out.
 concurrency:
   group:
     ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 permissions:
   contents: read
 defaults:

@@ -10,10 +10,12 @@ on:
   schedule:
     - cron: '17 5 * * 1'
   workflow_dispatch:
+# Per event: a push must not interrupt the weekly run, which also looks for a newer CLI.
 concurrency:
   group:
-    ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    ${{ github.workflow }}-${{ github.event_name }}-${{
+    github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 defaults:

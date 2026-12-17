@@ -11,14 +11,17 @@ on:
   pull_request:
   schedule:
     - cron: '47 5 * * 1'
-# A pull request's comparison waits for SonarCloud's analysis of its commit, which a newer push replaces:
-# the older run could only time out.
+# The comparison waits for SonarCloud's analysis of its commit, which a newer push replaces: the older run
+# could only time out.
 concurrency:
   group:
     ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 jobs:
   direct:
     name: 'Analyse ${{ matrix.fixture }} directly'
@@ -127,6 +130,7 @@ jobs:
       actions: read
       contents: read
       pull-requests: read
+      # Only Fixtures Sonar uses it. GitHub refuses a call that grants less than the called job asks for.
       statuses: write
     uses: $/.github/workflows/fork-path.yml
     with:
@@ -211,11 +215,11 @@ jobs:
 
       - name: 'Compare direct and fork path results'
         if: env.HAS_SONAR_TOKEN == 'true'
-        run: >
-          node scripts/compare-analyses.ts galois-groups_sonar-fork-analysis_${{
-          matrix.fixture }}_direct galois-groups_sonar-fork-analysis_${{
-          matrix.fixture }}_split
+        run: |
+          project="galois-groups_sonar-fork-analysis_$FIXTURE"
+          node scripts/compare-analyses.ts "${project}_direct" "${project}_split"
         env:
+          FIXTURE: ${{ matrix.fixture }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
           # What SonarQube Cloud records for both paths: the pull request's head, or the pushed commit.
@@ -237,6 +241,7 @@ jobs:
       actions: read
       contents: read
       pull-requests: read
+      # Only Fixtures Sonar uses it. GitHub refuses a call that grants less than the called job asks for.
       statuses: write
     strategy:
       fail-fast: false

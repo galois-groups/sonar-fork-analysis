@@ -12,11 +12,12 @@ export default {
   // Reuses the results in reports/stryker-incremental.json for mutants whose code and tests are
   // unchanged. CI takes that file from main.
   incremental: true,
-  // Stryker copies the project without reading .gitignore. The fixtures' build output, such as the
-  // links in a Python .venv, would break the copy.
+  // Stryker copies the project without reading .gitignore. Build output, such as the links in a Python
+  // .venv, would break the copy.
   ignorePatterns: [
     'dist',
     'coverage',
+    '.github/lint/.venv',
     'fixtures/**/build',
     'fixtures/**/target',
     'fixtures/**/.gradle',

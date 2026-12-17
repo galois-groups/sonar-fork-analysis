@@ -26,7 +26,7 @@
     "format:check": "npx prettier --check .",
     "lint": "npx eslint --max-warnings 0 .",
     "lint:deps": "npx knip && npx lockfile-lint",
-    "lint:workflows": "node scripts/lint-workflows.ts",
+    "lint:workflows": "uv run --project .github/lint --locked --no-build jactionlint --strict-exit",
     "local": "npm run package && node --env-file=.env dist/index.js",
     "package": "vite build",
     "package:watch": "vite build --watch",
@@ -49,7 +49,6 @@
     "openpgp": "^6.3.3"
   },
   "devDependencies": {
-    "@actions/workflow-parser": "^0.3.62",
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint/js": "^10.0.1",
     "@fast-check/vitest": "^0.6.2",
@@ -99,7 +98,8 @@
     ],
     "ignoreBinaries": [
       "java",
-      "javap"
+      "javap",
+      "uv"
     ],
     "ignore": [
       "dist/**"

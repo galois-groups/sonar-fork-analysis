@@ -13,6 +13,9 @@ on:
   # Re-rates as soon as the branch rules change.
   branch_protection_rule:
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions: {}
 jobs:
   analysis:
@@ -24,6 +27,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      # Uploads the findings to code scanning.
       security-events: write
       # Proves to the Scorecard API that the results come from this repository's workflow.
       id-token: write
@@ -43,7 +47,7 @@ jobs:
           fail_on_publish_error: true
 
       - name: 'Upload to code scanning'
-        if: ${{ always() }}
+        if: always()
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: results.sarif

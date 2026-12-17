@@ -5,6 +5,9 @@ on:
   release:
     types:
       - released
+# One at a time, or a slow run could move the tag back to an older release.
+concurrency:
+  group: ${{ github.workflow }}
 permissions: {}
 jobs:
   major-tag:
@@ -12,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      # Moves the major tag.
       contents: write
     steps:
       - name: 'Move the major tag'

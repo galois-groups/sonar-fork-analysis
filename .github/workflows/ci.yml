@@ -4,8 +4,15 @@ on:
     branches:
       - main
   pull_request:
+concurrency:
+  group:
+    ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 jobs:
   checks:
     name: 'Lint, type-check and build'
@@ -41,9 +48,6 @@ jobs:
       - name: 'Check dependencies'
         run: npm run lint:deps
 
-      - name: 'Validate workflows against the GitHub schema'
-        run: npm run lint:workflows
-
       - name: 'Type-check'
         run: npm run typecheck
 
@@ -57,15 +61,21 @@ jobs:
           git diff --exit-code --text dist/
 
       - name: 'Upload the expected dist'
-        if: ${{ failure() && steps.check-dist.outcome == 'failure' }}
+        if: failure() && steps.check-dist.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
           path: dist/
 
-      # Last: a third-party image, which can write to the checkout, and so to the dist/ uploaded above.
-      - name: 'Lint workflows with actionlint and shellcheck'
-        uses: $/.github/actions/actionlint
+      # Last: third-party programs, which can write to the checkout, and so to the dist/ uploaded above.
+      - name: 'Set up uv'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: .github/lint
+          enable-cache: false
+
+      - name: 'Lint workflows with jactionlint and shellcheck'
+        run: npm run lint:workflows -- --format=github
 
   # Also on macOS and Windows, whose file systems analyze's checks handle: case-insensitive names, and
   # Windows' aliases of .git.
@@ -101,8 +111,10 @@ jobs:
         run: npm ci
 
       - name: 'Test'
-        # Only the Linux run's coverage reaches Sonar.
-        run: npm test -- --coverage.enabled=${{ runner.os == 'Linux' }}
+        run: npm test -- --coverage.enabled="$COVERAGE"
+        env:
+          # Only the Linux run's coverage reaches Sonar.
+          COVERAGE: ${{ runner.os == 'Linux' }}
 
       # This repository analysed by its released action, as the README sets it up: directly with the
       # token, through the Sonar workflow without it, on pull requests from forks and Dependabot. Once,

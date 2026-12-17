@@ -85,7 +85,6 @@ updates:
       # What ends up in dist/, so its pull request needs dist/ rebuilt.
       runtime:
         patterns: ['@actions/*', 'openpgp', 'vite']
-        exclude-patterns: ['@actions/workflow-parser']
         update-types: ['minor', 'patch']
       development:
         patterns: ['*']
@@ -98,8 +97,9 @@ updates:
       - dependency-name: 'typescript'
         versions: ['>=7.0.0']
 
-  - package-ecosystem: 'docker'
-    directory: '/.github/actions/actionlint'
+  # What lints the workflows.
+  - package-ecosystem: 'uv'
+    directory: '/.github/lint'
     schedule:
       interval: 'weekly'
     cooldown:

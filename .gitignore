@@ -29,6 +29,8 @@ fixtures/uv/.venv/
 fixtures/uv/packages/app/.coverage
 fixtures/uv/packages/app/coverage.xml
 fixtures/uv/packages/app/test-results.xml
+# The environment of the workflows' linters.
+.github/lint/.venv/
 __pycache__/
 .pytest_cache/
 

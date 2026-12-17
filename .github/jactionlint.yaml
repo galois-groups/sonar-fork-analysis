@@ -1,0 +1,12 @@
+profile: pedantic
+rules:
+  # The jobs should move to new runner images on their own.
+  mutable-runner-label: off
+  # An if: is always an expression. It only needs the brackets when it starts with !.
+  require-expression-wrapping: off
+  # Only the writes need a reason. Every job names its reads, so they would repeat the same few.
+  undocumented-permissions:
+    level: info
+    include-read: false
+  # Pull requests need SONAR_TOKEN too, so its environment would have to allow every branch.
+  secrets-outside-env: off

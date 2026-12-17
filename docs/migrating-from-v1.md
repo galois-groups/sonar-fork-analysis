@@ -75,6 +75,7 @@ jobs:
   sonar:
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    cache-mode: none
     permissions:
       actions: read
       contents: read

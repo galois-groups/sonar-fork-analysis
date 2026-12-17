@@ -30,6 +30,7 @@ jobs:
   analyze:
     name: 'Analyse ${{ matrix.fixture }}'
     runs-on: ubuntu-latest
+    cache-mode: none
     timeout-minutes: 15
     permissions:
       actions: read

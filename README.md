@@ -206,6 +206,7 @@ jobs:
   sonar:
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    cache-mode: none
     permissions:
       actions: read
       contents: read
@@ -221,7 +222,8 @@ jobs:
 
 Put your build workflow's name in `workflows`, here `Build`. Use the same
 `project-key` and `sonar-organization` in both workflows. The project key also
-names the artifact. The permissions are for:
+names the artifact. `cache-mode: none` keeps the job from reading a cache, which
+[could hold tampered files](docs/security.md). The permissions are for:
 
 - `actions: read`: downloading the build's artifact;
 - `contents: read`: fetching the pull request's commit from your repository;

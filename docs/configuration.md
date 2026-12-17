@@ -233,6 +233,7 @@ jobs:
       matrix:
         project-key: [my-org_service-a, my-org_service-b]
     runs-on: ubuntu-latest
+    cache-mode: none
     # Same permissions as for a single project.
     steps:
       - uses: galois-groups/sonar-fork-analysis@v2

@@ -68,8 +68,8 @@ about the pull request, not as a review of it.
   them. Builds on your main branch can save cache entries, so a compromised
   dependency there could plant files for the job that holds the token.
   [Cacheract](https://adnanthekhan.com/2024/12/21/cacheract-the-monster-in-your-build-cache/)
-  shows how. Set `cache-mode: none` on the Sonar job, so that no step can read a
-  cache.
+  shows how. With `cache-mode: none` on the Sonar job, as in the setup, no step
+  can read a cache.
   [By default](https://github.blog/changelog/2026-06-26-read-only-actions-cache-for-untrusted-triggers/),
   GitHub already stops `workflow_run` jobs that follow a fork's pull request
   from writing the default branch's cache, so they can't poison later builds

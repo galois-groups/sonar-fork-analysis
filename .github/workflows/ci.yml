@@ -74,7 +74,7 @@ jobs:
           working-directory: .github/lint
           enable-cache: false
 
-      - name: 'Lint workflows with jactionlint and shellcheck'
+      - name: 'Lint workflows with arbitre and shellcheck'
         run: npm run lint:workflows -- --format=github
 
   # Also on macOS and Windows, whose file systems analyze's checks handle: case-insensitive names, and

@@ -26,7 +26,7 @@
     "format:check": "npx prettier --check .",
     "lint": "npx eslint --max-warnings 0 .",
     "lint:deps": "npx knip && npx lockfile-lint",
-    "lint:workflows": "uv run --project .github/lint --locked --no-build jactionlint --strict-exit",
+    "lint:workflows": "uv run --project .github/lint --locked --no-build arbitre --strict-exit",
     "local": "npm run package && node --env-file=.env dist/index.js",
     "package": "vite build",
     "package:watch": "vite build --watch",

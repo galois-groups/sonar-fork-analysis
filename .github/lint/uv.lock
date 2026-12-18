@@ -3,16 +3,16 @@ revision = 5
 requires-python = ">=3.12"
 
 [[package]]
-name = "jactionlint"
-version = "2.7.1"
+name = "arbitre"
+version = "3.0.0"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/06/77/720df5b4cf7eb5bb9138904dae8227e32624ba0c597c445ea553b1f5485c/jactionlint-2.7.1-py3-none-macosx_10_9_x86_64.whl", hash = "sha256:4674f7a6607121954ed57534c7421eb31cb8165ac9a0acd8a594cd11244cc123", size = 20182386, upload-time = "2026-12-05T18:40:17.351Z" },
-    { url = "https://files.pythonhosted.org/packages/6f/c2/80ebb3a26698b0432235bd8c5b73fddc3dcbe4d7cae2c6be0bc6b8fa4a46/jactionlint-2.7.1-py3-none-macosx_11_0_arm64.whl", hash = "sha256:9b0f6a48b444d4f7e9a8c6ee8746beeb6ddb321eb5480136ec740980ac0c5a87", size = 18737989, upload-time = "2026-12-05T18:40:19.466Z" },
-    { url = "https://files.pythonhosted.org/packages/01/5a/b60ebdef1ab32d3cdf8294f24981e5aadd7907999bf225271ef1bc06b824/jactionlint-2.7.1-py3-none-manylinux_2_17_aarch64.whl", hash = "sha256:f7ffc78a45a57c3dfa89f20a06cc018a620d9f48a423cdcc0c5bc1442967be79", size = 18293783, upload-time = "2026-12-05T18:40:21.639Z" },
-    { url = "https://files.pythonhosted.org/packages/8b/ce/5b50ade53ef65f83ca44b8d4e6940638931192991fc61b271e20dd27e58f/jactionlint-2.7.1-py3-none-manylinux_2_17_x86_64.whl", hash = "sha256:12bc2a6343568b07fe6594f874006f3e6fc5edb23207e9dc8d66698963472279", size = 19854361, upload-time = "2026-12-05T18:40:23.66Z" },
-    { url = "https://files.pythonhosted.org/packages/ae/49/136a86825d2ae4061736f571a996e9da78ae53e2e048b720f979a8fd4ac7/jactionlint-2.7.1-py3-none-win_amd64.whl", hash = "sha256:8e39a29e0ba7e8acce762e8ea1f1d06d35af5224a68483158aabf0a4b5670fda", size = 20358520, upload-time = "2026-12-05T18:40:25.956Z" },
-    { url = "https://files.pythonhosted.org/packages/14/90/cb832488e5a6aac06d1a5b9b83205daab8dbbbbb7941953525dc764566a8/jactionlint-2.7.1-py3-none-win_arm64.whl", hash = "sha256:a174033655063e5f68091a41eafc9ef40f923a2fe6923a577c88e41613886b27", size = 18561910, upload-time = "2026-12-05T18:40:28.158Z" },
+    { url = "https://files.pythonhosted.org/packages/b2/71/dfde46aea9108af5b66baba4e8f8231b490e85a40d8a76f70dc0a539dec5/arbitre-3.0.0-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:a370928cb3f6e24b7f9c497b765bb442c0f7e97e833218333468c2d2db83bffd", size = 9535519, upload-time = "2026-12-17T14:36:36.459Z" },
+    { url = "https://files.pythonhosted.org/packages/ba/f7/40f53d7936359b783c0899884b0a5f441aecb177068fa45ab11aca4b688a/arbitre-3.0.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:9f50f786e8c69139ede98a6399f3a418cfb7461c220cf7c78f7ec2e6141c0eb2", size = 8591151, upload-time = "2026-12-17T14:36:39.658Z" },
+    { url = "https://files.pythonhosted.org/packages/0f/58/c0fda7a2ecbbf507492e71a63e32fcdac2e7d6d9fab38041ea433f62602b/arbitre-3.0.0-py3-none-manylinux_2_17_aarch64.whl", hash = "sha256:c17170339e35b5964af5d5b04286b560c68cebe6c5c8fc779caca6fb3d991775", size = 8718704, upload-time = "2026-12-17T14:36:42.321Z" },
+    { url = "https://files.pythonhosted.org/packages/77/f1/02fe0d0ef957d140d497da2a554ad7f0711febfb18dee2e5b2d60aa474d2/arbitre-3.0.0-py3-none-manylinux_2_17_x86_64.whl", hash = "sha256:fed668b57ebf510ea9f4a9aad782dafa43526f4ceaf61c14ca5e2d30d403bae9", size = 9678276, upload-time = "2026-12-17T14:36:45.007Z" },
+    { url = "https://files.pythonhosted.org/packages/71/99/90a85fbe16e3b4b141ac6fe49dc3e41ba60f2ce17f0f9dffbf023782503a/arbitre-3.0.0-py3-none-win_amd64.whl", hash = "sha256:a614fcb79f3abaa0824de15285ed4446e22ad87ba9858cd796d6a58132c344e8", size = 9116562, upload-time = "2026-12-17T14:36:48.06Z" },
+    { url = "https://files.pythonhosted.org/packages/dd/6a/8e133233d825a968f624c58e08a13d9aa1c6aec6e734c9c81ed37e433958/arbitre-3.0.0-py3-none-win_arm64.whl", hash = "sha256:f06a88e8422d9ce942d0869e1059a074bb4e9d9de8c182e581867eba7af60055", size = 8598687, upload-time = "2026-12-17T14:36:50.82Z" },
 ]
 
 [[package]]
@@ -20,13 +20,13 @@ name = "lint"
 version = "0"
 source = { virtual = "." }
 dependencies = [
-    { name = "jactionlint" },
+    { name = "arbitre" },
     { name = "shellcheck-py" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "jactionlint", specifier = "==2.7.1" },
+    { name = "arbitre", specifier = "==3.0.0" },
     { name = "shellcheck-py", specifier = "==0.11.0.1" },
 ]
 

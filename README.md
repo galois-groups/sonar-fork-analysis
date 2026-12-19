@@ -88,7 +88,7 @@ Sonar checks each language with its own analyzer. On pull requests from forks,
 the Sonar workflow only runs the analyzers of the languages the sample projects
 test:
 
-- Java and Kotlin;
+- Java, Kotlin and Scala;
 - JavaScript, TypeScript and Vue;
 - Python and Jupyter notebooks;
 - CSS, SCSS and HTML;
@@ -97,7 +97,7 @@ test:
   Pipelines, ARM templates, Mule applications and more;
 - Dockerfiles and Containerfiles;
 - Shell scripts, PowerShell, Terraform and Bicep;
-- Groovy and Jenkins pipelines, R, Gosu and DataWeave;
+- Groovy and Jenkins pipelines, Apex, R, Gosu and DataWeave;
 - PL/SQL, T-SQL and PostgreSQL;
 - ABAP, COBOL, JCL, PL/I, RPG, VB6 and Flex.
 

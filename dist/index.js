@@ -109271,6 +109271,7 @@ var ToolFailure = class extends Error {
 var TESTED_LANGUAGES = [
 	"java",
 	"kotlin",
+	"scala",
 	"js",
 	"ts",
 	"py",
@@ -109295,6 +109296,7 @@ var TESTED_LANGUAGES = [
 	"gosu",
 	"dataweave",
 	"postgres",
+	"apex",
 	"abap",
 	"cobol",
 	"jcl",

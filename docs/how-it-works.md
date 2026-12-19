@@ -253,8 +253,9 @@ start. It parses `setup.py` as code, but never runs it.
 
 Sonar starts programs of its own to analyse some languages. One handles shell
 scripts, PowerShell, Groovy, R, Gosu, DataWeave, PostgreSQL and Mule
-applications. Another handles Helm charts. Like the JavaScript analyzer's
-Node.js, they run among the traps on every change.
+applications. Scala and Apex each have their own. Another handles Helm charts.
+Like the JavaScript analyzer's Node.js, they run among the traps on every
+change.
 
 Analyzers of other languages haven't been checked. Some might start other
 programs. If you turn their language on with `build-arguments`, the action
@@ -336,8 +337,9 @@ these programs on the `PATH`:
 - the tools of Terraform, Ansible, AWS, Azure, shell scripts and PowerShell:
   `terraform`, `tofu`, `ansible`, `ansible-playbook`, `ansible-lint`,
   `cfn-lint`, `aws`, `az`, `bicep`, `shellcheck`, `pwsh` and `powershell`;
-- the tools of Groovy, R, SQL databases, COBOL and Flex: `groovy`, `R`,
-  `Rscript`, `psql`, `sqlplus`, `sqlcmd`, `cobc` and `mxmlc`;
+- the tools of Groovy, Scala, Apex, R, SQL databases, COBOL and Flex: `groovy`,
+  `scala`, `scalac`, `sf`, `R`, `Rscript`, `psql`, `sqlplus`, `sqlcmd`, `cobc`
+  and `mxmlc`;
 - `dotnet`, except in the scanner's own directory. SonarQube Cloud's engine runs
   it there to collect analytics.
 

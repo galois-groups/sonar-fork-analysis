@@ -6,4 +6,4 @@ System.getenv("SONAR_FORK_ANALYSIS_TRAP")?.let {
 }
 
 rootProject.name = "fixture-gradle"
-include("fizzbuzz", "swap-case", "composite")
+include("fizzbuzz", "swap-case", "reverse", "composite")

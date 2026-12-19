@@ -91,6 +91,7 @@ test:
 - Java, Kotlin and Scala;
 - JavaScript, TypeScript and Vue;
 - Python and Jupyter notebooks;
+- Ruby;
 - CSS, SCSS and HTML;
 - XML, YAML and JSON: Maven POMs, GitHub Actions workflows, Kubernetes
   manifests, Helm charts, CloudFormation templates, Ansible playbooks, Azure

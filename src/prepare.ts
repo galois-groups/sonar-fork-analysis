@@ -16,7 +16,8 @@ import {
   byCodeUnit,
   isPathList,
   isShippedPath,
-  moduleTree
+  moduleTree,
+  type ModuleTree
 } from './settings.js'
 import type { LeftOut } from './warnings.js'
 
@@ -28,6 +29,11 @@ const IMPLICIT_REPORTS = [
   'target/site/jacoco-it/jacoco.xml',
   'build/reports/jacoco/test/jacocoTestReport.xml'
 ]
+
+// The Ruby analyzer's default, which the dump doesn't show. It often lies among the sources, where the
+// analysis only accepts reports a setting names.
+const RUBY_COVERAGE_KEY = 'sonar.ruby.coverage.reportPaths'
+const RUBY_COVERAGE = 'coverage/.resultset.json'
 
 type Root = 'workspace' | 'home'
 export type Roots = Record<Root, string>
@@ -274,6 +280,31 @@ function implicitReports(base: string, roots: Roots): [Root, string][] {
   return located
 }
 
+function baseOf(
+  settings: Map<string, string>,
+  tree: ModuleTree,
+  prefix: string
+): string | undefined {
+  return settings.get(tree.keyOf(prefix, 'sonar.projectBaseDir') ?? '')
+}
+
+// The settings, with Ruby's default coverage report named where the analyzer would find it. A module
+// without the setting of its own has its parent's.
+function withRubyCoverage(settings: Map<string, string>): Map<string, string> {
+  const tree = moduleTree(settings)
+  const named = new Map(settings)
+  const isSet = (prefix: string | undefined): boolean =>
+    prefix !== undefined &&
+    (tree.keyOf(prefix, RUBY_COVERAGE_KEY) !== undefined ||
+      isSet(tree.parents.get(prefix)))
+  for (const prefix of tree.prefixes) {
+    const base = baseOf(settings, tree, prefix)
+    if (base && !isSet(prefix) && existsSync(join(base, RUBY_COVERAGE)))
+      named.set(prefix + RUBY_COVERAGE_KEY, RUBY_COVERAGE)
+  }
+  return named
+}
+
 export type Staged = {
   settings: Record<string, string>
   files: string[]
@@ -284,7 +315,7 @@ export type Staged = {
 // Rewrites paths to {workspace}/… and {home}/… so the analysis can map them onto its own
 // directories, and copies the build output they point to into the staging directory.
 export function stageAnalysis(
-  settings: Map<string, string>,
+  dumped: Map<string, string>,
   roots: Roots,
   staging: string,
   buildTool: BuildTool['name'],
@@ -292,6 +323,7 @@ export function stageAnalysis(
   extraFiles: string[] = [],
   links: PackageLink[] = []
 ): Staged {
+  const settings = withRubyCoverage(dumped)
   const tree = moduleTree(settings)
   const shipped = new Map<string, [Root, string]>()
   const leftOut: LeftOut[] = []
@@ -312,9 +344,7 @@ export function stageAnalysis(
       out[key] = value
       continue
     }
-    const base =
-      settings.get(tree.keyOf(prefix, 'sonar.projectBaseDir') ?? '') ??
-      roots.workspace
+    const base = baseOf(settings, tree, prefix) ?? roots.workspace
     const { entries, located } = stagePaths(
       key,
       bareKey,
@@ -328,7 +358,7 @@ export function stageAnalysis(
   }
 
   for (const prefix of tree.prefixes) {
-    const base = settings.get(tree.keyOf(prefix, 'sonar.projectBaseDir') ?? '')
+    const base = baseOf(settings, tree, prefix)
     if (base) implicitReports(base, roots).forEach(ship)
   }
 

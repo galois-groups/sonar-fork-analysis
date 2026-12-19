@@ -357,6 +357,40 @@ describe('stageAnalysis', () => {
     expect(existsSync(join(staging, 'workspace/reports/jacoco.xml'))).toBe(true)
   })
 
+  it("names Ruby's default coverage report where no setting does", () => {
+    for (const module of ['.', 'a', 'a/b', 'c'])
+      file(join(workspace, module, 'coverage/.resultset.json'))
+    const key = 'sonar.ruby.coverage.reportPaths'
+    const staged = stageAnalysis(
+      new Map([
+        ['sonar.projectBaseDir', workspace],
+        ['sonar.modules', 'a,c,d'],
+        ['a.sonar.projectBaseDir', join(workspace, 'a')],
+        ['a.sonar.modules', 'b'],
+        [`a.${key}`, 'other.json'],
+        ['a.b.sonar.projectBaseDir', join(workspace, 'a/b')],
+        ['c.sonar.projectBaseDir', join(workspace, 'c')],
+        ['d.sonar.projectBaseDir', join(workspace, 'd')]
+      ]),
+      { workspace, home },
+      staging,
+      'scanner'
+    )
+    const coverage = Object.entries(staged.settings).filter(([name]) =>
+      name.endsWith(key)
+    )
+    expect(Object.fromEntries(coverage)).toEqual({
+      [key]: 'coverage/.resultset.json',
+      [`c.${key}`]: 'coverage/.resultset.json'
+    })
+    for (const module of ['.', 'c'])
+      expect(
+        existsSync(
+          join(staging, 'workspace', module, 'coverage/.resultset.json')
+        )
+      ).toBe(true)
+  })
+
   it('ships an aggregate coverage report, as Sonar advises for multi-module builds', () => {
     const report = join(workspace, 'report/build/jacoco.xml')
     file(report)

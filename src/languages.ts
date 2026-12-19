@@ -16,6 +16,7 @@ export const TESTED_LANGUAGES = [
   'ts',
   'py',
   'ipynb',
+  'ruby',
   'css',
   'web',
   'xml',

@@ -43,6 +43,8 @@ jobs:
             name: Python
           - fixture: uv
             name: Uv
+          - fixture: ruby
+            name: Ruby
           - fixture: infra
             name: Infra
     env:
@@ -91,7 +93,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fixture: [maven, gradle, npm, pnpm, python, uv, infra]
+        fixture: [maven, gradle, npm, pnpm, python, uv, ruby, infra]
     steps:
       # The head, like analyze checks out, so the shipped build output matches the analysed sources.
       - name: 'Checkout project'
@@ -149,7 +151,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fixture: [maven, gradle, npm, python, uv, infra]
+        fixture: [maven, gradle, npm, python, uv, ruby, infra]
     steps:
       - name: 'Checkout project'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -198,7 +200,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fixture: [maven, gradle, npm, pnpm, python, uv, infra]
+        fixture: [maven, gradle, npm, pnpm, python, uv, ruby, infra]
     env:
       HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
     steps:
@@ -226,7 +228,7 @@ jobs:
           COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
           # The fork path only analyses the languages the action is tested with.
           DIRECT_ONLY: ${{ matrix.fixture == 'infra' && 'php/decoy.php' || '' }}
-          LANGUAGES: java,kotlin,scala,js,ts,py,ipynb,css,web,xml,yaml,json,docker,terraform,azureresourcemanager,shell,powershell,groovy,r,gosu,dataweave,postgres,apex,abap,cobol,jcl,pli,rpg,plsql,tsql,vb,flex
+          LANGUAGES: java,kotlin,scala,js,ts,py,ipynb,ruby,css,web,xml,yaml,json,docker,terraform,azureresourcemanager,shell,powershell,groovy,r,gosu,dataweave,postgres,apex,abap,cobol,jcl,pli,rpg,plsql,tsql,vb,flex
 
   # The same prepared artifacts, analysed with each other tested CLI, with the same traps and checks of
   # the programs started. After the comparison, which reads what the default CLI's analysis found: these

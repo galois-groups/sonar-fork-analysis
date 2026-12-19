@@ -75,6 +75,20 @@ updates:
         patterns: ['*']
         update-types: ['minor', 'patch']
 
+  - package-ecosystem: 'bundler'
+    directory: '/fixtures/ruby'
+    schedule:
+      interval: 'weekly'
+    cooldown:
+      default-days: 7
+    # The indirect gems too, so the lock file needs no refresh by hand.
+    allow:
+      - dependency-type: 'all'
+    groups:
+      fixtures-ruby:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+
   - package-ecosystem: 'npm'
     directory: '/'
     schedule:

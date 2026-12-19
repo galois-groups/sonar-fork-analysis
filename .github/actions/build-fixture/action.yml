@@ -4,7 +4,8 @@ description:
   the action.'
 inputs:
   fixture:
-    description: 'The fixture: maven, gradle, npm, pnpm, python, uv or infra.'
+    description:
+      'The fixture: maven, gradle, npm, pnpm, python, uv, ruby or infra.'
     required: true
 runs:
   using: composite
@@ -49,6 +50,14 @@ runs:
       with:
         working-directory: fixtures/uv
 
+    # Also installs the gems Gemfile.lock pins.
+    - name: 'Set up Ruby'
+      if: inputs.fixture == 'ruby'
+      uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      with:
+        working-directory: fixtures/ruby
+        bundler-cache: true
+
     - name: 'Test the npm fixture'
       if: inputs.fixture == 'npm'
       shell: bash
@@ -85,3 +94,9 @@ runs:
       env:
         UV_PYTHON_DOWNLOADS: never
       run: uv run --locked --no-build --group dev pytest
+
+    - name: 'Test the Ruby fixture'
+      if: inputs.fixture == 'ruby'
+      shell: bash
+      working-directory: fixtures/ruby
+      run: bundle exec rspec

@@ -29,6 +29,9 @@ fixtures/uv/.venv/
 fixtures/uv/packages/app/.coverage
 fixtures/uv/packages/app/coverage.xml
 fixtures/uv/packages/app/test-results.xml
+# The Ruby fixture's gems and Bundler settings, as ruby/setup-ruby writes them.
+fixtures/ruby/.bundle/
+fixtures/ruby/vendor/
 # The environment of the workflows' linters.
 .github/lint/.venv/
 __pycache__/

@@ -11,6 +11,7 @@ import { ErrorLines, ToolFailure } from './tool-errors.js'
 export const TESTED_LANGUAGES = [
   'java',
   'kotlin',
+  'scala',
   'js',
   'ts',
   'py',
@@ -35,6 +36,7 @@ export const TESTED_LANGUAGES = [
   'gosu',
   'dataweave',
   'postgres',
+  'apex',
   'abap',
   'cobol',
   'jcl',

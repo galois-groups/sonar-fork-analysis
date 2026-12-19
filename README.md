@@ -54,6 +54,7 @@ Coming from v1? It no longer gets fixes, not even security fixes. See
 | Maven, Gradle                                        | [Runs the build](#maven-and-gradle)                  | Yes    |
 | npm, pnpm                                            | [Runs after your build and tests](#everything-else)  | Yes    |
 | Python                                               | [Runs after your build and tests](#everything-else)  | Yes    |
+| Ruby with a `sonar-project.properties`               | [Runs after your build and tests](#everything-else)  | Yes    |
 | Yarn with `nodeLinker: node-modules`, Bun            | [Runs after your build and tests](#everything-else)  | No     |
 | Yarn Plug'n'Play                                     | [Runs after your build and tests](#everything-else)¹ | No     |
 | Go, PHP and others with a `sonar-project.properties` | [Runs after your build and tests](#everything-else)² | No     |

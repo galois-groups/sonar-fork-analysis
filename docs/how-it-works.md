@@ -277,6 +277,11 @@ The build only passes on the settings an analysis needs, picked by name:
 - per-language settings;
 - exclusions.
 
+It adds one setting itself. Sonar reads Ruby's coverage from
+`coverage/.resultset.json` even when no setting names it. If that report exists
+and the build doesn't set another, the action names it, so the Sonar workflow
+gets it too.
+
 Everything else stays behind:
 
 - the server, the token, the project key and the organization;
@@ -345,8 +350,8 @@ these programs on the `PATH`:
 
 Each fake fails the run if anything starts it. The sample projects add traps of
 their own: Gradle settings, Node configuration files, Node packages, a Python
-`setup.py` and a pytest `conftest.py`. These fail the run if the analysis ever
-loads them.
+`setup.py`, a pytest `conftest.py`, a Ruby `Gemfile` and an RSpec
+`spec_helper.rb`. These fail the run if the analysis ever loads them.
 
 The fakes only catch programs known by name, so the Linux kernel also records
 every program the scanner starts, at any depth. A separate job without the token

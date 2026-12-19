@@ -12,7 +12,7 @@ module Fixture
       end
     end
 
-    # Deliberate issue for Sonar to find, in code no test covers.
+    # Deliberate issue for Sonar to find.
     def self.double(value)
       tripled = value * 3
       value * 2

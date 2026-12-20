@@ -109494,14 +109494,26 @@ function filesUnder(directory) {
 		recursive: true
 	}).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name));
 }
-function stagePaths(key, bareKey, value, base, roots, leftOut) {
+function isPath(bareKey) {
+	return isShippedPath(bareKey) || isCheckoutPath(bareKey) || OUTPUT_PATH_KEYS.has(bareKey);
+}
+function pathEntries(bareKey, value) {
+	return (isPathList(bareKey) ? value.split(",") : [value]).map((path) => path.trim()).filter((path) => path !== "");
+}
+function mayMiss(key, dumped, tree) {
+	const { prefix, bareKey } = tree.split(key);
+	const isSources = bareKey === "sonar.sources";
+	if ([...tree.parents.values()].includes(prefix) && (isSources || bareKey === "sonar.tests")) return true;
+	return isCheckoutPath(bareKey) && !isSources && !dumped.has(key);
+}
+function stagePaths(key, bareKey, value, base, roots, skipMissing, leftOut) {
 	const isShipped = isShippedPath(bareKey);
-	const expanded = (isPathList(bareKey) ? value.split(",") : [value]).map((path) => path.trim()).filter((path) => path !== "").flatMap((entry) => isShipped && WILDCARD.test(entry) ? globSync(entry, { cwd: base }).map(posix).sort(byCodeUnit) : [entry]);
+	const expanded = pathEntries(bareKey, value).flatMap((entry) => isShipped && WILDCARD.test(entry) ? globSync(entry, { cwd: base }).map(posix).sort(byCodeUnit) : [entry]);
 	const entries = [];
 	const located = [];
 	for (const entry of expanded) {
 		const path = resolve(base, entry);
-		if (isShipped && !existsSync(path)) continue;
+		if ((isShipped || skipMissing && !WILDCARD.test(entry)) && !existsSync(path)) continue;
 		const where = locate(path, roots);
 		if (!where) {
 			leftOut.push({
@@ -109532,18 +109544,33 @@ function implicitReports(base, roots) {
 function baseOf(settings, tree, prefix) {
 	return settings.get(tree.keyOf(prefix, "sonar.projectBaseDir") ?? "");
 }
-function withRubyCoverage(settings) {
+function withInheritedPaths(settings) {
 	const tree = moduleTree(settings);
-	const named = new Map(settings);
-	const isSet = (prefix) => prefix !== void 0 && (tree.keyOf(prefix, RUBY_COVERAGE_KEY) !== void 0 || isSet(tree.parents.get(prefix)));
-	for (const prefix of tree.prefixes) {
-		const base = baseOf(settings, tree, prefix);
-		if (base && !isSet(prefix) && existsSync(join(base, RUBY_COVERAGE))) named.set(prefix + RUBY_COVERAGE_KEY, RUBY_COVERAGE);
+	const completed = new Map(settings);
+	const pathsOf = new Map(tree.prefixes.map((prefix) => [prefix, /* @__PURE__ */ new Map()]));
+	for (const [key, value] of settings) {
+		const { prefix, bareKey } = tree.split(key);
+		if (isPath(bareKey)) pathsOf.get(prefix).set(bareKey, value);
 	}
-	return named;
+	for (const [prefix, parent] of tree.parents) {
+		const own = pathsOf.get(prefix);
+		for (const [bareKey, value] of pathsOf.get(parent)) {
+			if (own.has(bareKey)) continue;
+			own.set(bareKey, value);
+			if (pathEntries(bareKey, value).some((entry) => !isAbsolute(entry))) completed.set(prefix + bareKey, value);
+		}
+	}
+	return completed;
+}
+function stopInheritance(out, keys, tree) {
+	const isOut = (prefix, bareKey) => prefix !== void 0 && (prefix + bareKey in out || isOut(tree.parents.get(prefix), bareKey));
+	for (const key of keys) {
+		const { prefix, bareKey } = tree.split(key);
+		if (!(key in out) && isOut(tree.parents.get(prefix), bareKey)) out[key] = "";
+	}
 }
 function stageAnalysis(dumped, roots, staging, buildTool, pullRequest, extraFiles = [], links = []) {
-	const settings = withRubyCoverage(dumped);
+	const settings = withInheritedPaths(new Map([[RUBY_COVERAGE_KEY, RUBY_COVERAGE], ...dumped]));
 	const tree = moduleTree(settings);
 	const shipped = /* @__PURE__ */ new Map();
 	const leftOut = [];
@@ -109554,14 +109581,15 @@ function stageAnalysis(dumped, roots, staging, buildTool, pullRequest, extraFile
 	for (const [key, value] of settings) {
 		const { prefix, bareKey } = tree.split(key);
 		const isShipped = isShippedPath(bareKey);
-		if (!isShipped && !isCheckoutPath(bareKey) && !OUTPUT_PATH_KEYS.has(bareKey)) {
+		if (!isPath(bareKey)) {
 			out[key] = value;
 			continue;
 		}
-		const { entries, located } = stagePaths(key, bareKey, value, baseOf(settings, tree, prefix) ?? roots.workspace, roots, leftOut);
+		const { entries, located } = stagePaths(key, bareKey, value, baseOf(settings, tree, prefix) ?? roots.workspace, roots, mayMiss(key, dumped, tree), leftOut);
 		if (isShipped) located.forEach(ship);
 		if (entries.length > 0 || !isShipped) out[key] = entries.join(",");
 	}
+	stopInheritance(out, settings.keys(), tree);
 	for (const prefix of tree.prefixes) {
 		const base = baseOf(settings, tree, prefix);
 		if (base) implicitReports(base, roots).forEach(ship);

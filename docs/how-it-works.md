@@ -277,10 +277,16 @@ The build only passes on the settings an analysis needs, picked by name:
 - per-language settings;
 - exclusions.
 
-It adds one setting itself. Sonar reads Ruby's coverage from
-`coverage/.resultset.json` even when no setting names it. If that report exists
-and the build doesn't set another, the action names it, so the Sonar workflow
-gets it too.
+It adds settings itself in two cases:
+
+- Sonar reads Ruby's coverage from `coverage/.resultset.json` even when no
+  setting names it. If that report exists and the build doesn't set another, the
+  action names it, so the Sonar workflow gets it too.
+- In a project with `sonar.modules`, a module can inherit a path like
+  `sonar.sources=src`. Sonar looks for it in the module's own directory. The
+  action writes such a path out for each module, so the Sonar workflow looks in
+  the same place. A module that doesn't have the file or directory can get an
+  empty setting, which stops it from using its parent's.
 
 Everything else stays behind:
 

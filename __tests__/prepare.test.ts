@@ -357,38 +357,134 @@ describe('stageAnalysis', () => {
     expect(existsSync(join(staging, 'workspace/reports/jacoco.xml'))).toBe(true)
   })
 
+  // Stages a project whose root has the modules a, with its own module b, and c.
+  function stageModules(settings: [string, string][]): Record<string, string> {
+    return stageAnalysis(
+      new Map([
+        ['sonar.projectBaseDir', workspace],
+        ['sonar.modules', 'a,c'],
+        ['a.sonar.projectBaseDir', join(workspace, 'a')],
+        ['a.sonar.modules', 'b'],
+        ['a.b.sonar.projectBaseDir', join(workspace, 'a/b')],
+        ['c.sonar.projectBaseDir', join(workspace, 'c')],
+        ...settings
+      ]),
+      { workspace, home },
+      staging,
+      'scanner'
+    ).settings
+  }
+
+  function settingsNamed(
+    settings: Record<string, string>,
+    key: string
+  ): Record<string, string> {
+    return Object.fromEntries(
+      Object.entries(settings).filter(([name]) => name.endsWith(key))
+    )
+  }
+
+  const shippedFrom = (module: string, path: string): boolean =>
+    existsSync(join(staging, 'workspace', module, path))
+
   it("names Ruby's default coverage report where no setting does", () => {
-    for (const module of ['.', 'a', 'a/b', 'c'])
-      file(join(workspace, module, 'coverage/.resultset.json'))
     const key = 'sonar.ruby.coverage.reportPaths'
+    const report = 'coverage/.resultset.json'
+    for (const module of ['.', 'a', 'a/b'])
+      file(join(workspace, module, report))
+    file(join(workspace, 'a/other.json'))
+    const settings = stageModules([[`a.${key}`, 'other.json']])
+    // Module b has its parent's setting, which names no file there. Module c has no report.
+    expect(settingsNamed(settings, key)).toEqual({
+      [key]: report,
+      [`a.${key}`]: 'other.json',
+      [`a.b.${key}`]: '',
+      [`c.${key}`]: ''
+    })
+    expect(shippedFrom('.', report)).toBe(true)
+    expect(shippedFrom('a', report)).toBe(false)
+  })
+
+  it('looks for an inherited report in the module itself', () => {
+    const key = 'sonar.python.coverage.reportPaths'
+    for (const module of ['a/b', 'c'])
+      file(join(workspace, module, 'coverage.xml'))
+    const settings = stageModules([[key, 'coverage.xml']])
+    expect(settingsNamed(settings, key)).toEqual({
+      [`a.b.${key}`]: 'coverage.xml',
+      [`c.${key}`]: 'coverage.xml'
+    })
+    for (const module of ['a/b', 'c'])
+      expect(shippedFrom(module, 'coverage.xml')).toBe(true)
+  })
+
+  it('expands an inherited pattern in each module', () => {
+    const key = 'sonar.java.binaries'
+    file(join(workspace, 'a/b/build/classes/B.class'))
+    const settings = stageModules([[key, '**/classes']])
+    expect(settingsNamed(settings, key)).toEqual({
+      [key]: 'a/b/build/classes',
+      [`a.${key}`]: 'b/build/classes',
+      [`a.b.${key}`]: 'build/classes',
+      [`c.${key}`]: ''
+    })
+  })
+
+  it('gives each module the source paths it inherits', () => {
+    for (const path of ['a/lib', 'a/b/lib', 'c/src'])
+      mkdirSync(join(workspace, path), { recursive: true })
+    const settings = stageModules([
+      ['sonar.sources', 'src'],
+      ['a.sonar.sources', 'lib'],
+      ['sonar.projectBuildDir', 'build']
+    ])
+    expect(settingsNamed(settings, 'sonar.sources')).toEqual({
+      // The root has no src of its own.
+      'sonar.sources': '',
+      'a.sonar.sources': 'lib',
+      'a.b.sonar.sources': 'lib',
+      'c.sonar.sources': 'src'
+    })
+    expect(settings['a.b.sonar.projectBuildDir']).toBe('build')
+  })
+
+  it('keeps a pattern and a missing directory for the analysis to report', () => {
+    const tsconfig = 'sonar.typescript.tsconfigPaths'
+    expect(stageModules([[tsconfig, 'tsconfig.*.json']])[tsconfig]).toBe(
+      'tsconfig.*.json'
+    )
+    rmSync(staging, { recursive: true })
     const staged = stageAnalysis(
       new Map([
         ['sonar.projectBaseDir', workspace],
-        ['sonar.modules', 'a,c,d'],
-        ['a.sonar.projectBaseDir', join(workspace, 'a')],
-        ['a.sonar.modules', 'b'],
-        [`a.${key}`, 'other.json'],
-        ['a.b.sonar.projectBaseDir', join(workspace, 'a/b')],
-        ['c.sonar.projectBaseDir', join(workspace, 'c')],
-        ['d.sonar.projectBaseDir', join(workspace, 'd')]
+        ['sonar.sources', 'missing']
       ]),
       { workspace, home },
       staging,
       'scanner'
     )
-    const coverage = Object.entries(staged.settings).filter(([name]) =>
-      name.endsWith(key)
-    )
-    expect(Object.fromEntries(coverage)).toEqual({
-      [key]: 'coverage/.resultset.json',
-      [`c.${key}`]: 'coverage/.resultset.json'
+    expect(staged.settings['sonar.sources']).toBe('missing')
+  })
+
+  it('writes out an inherited list that mixes absolute and relative paths', () => {
+    const key = 'sonar.java.libraries'
+    for (const path of ['all.jar', 'c/own.jar']) file(join(workspace, path))
+    const list = `${join(workspace, 'all.jar')},own.jar`
+    expect(settingsNamed(stageModules([[key, list]]), key)).toEqual({
+      [key]: '{workspace}/all.jar',
+      [`a.${key}`]: '{workspace}/all.jar',
+      [`a.b.${key}`]: '{workspace}/all.jar',
+      [`c.${key}`]: '{workspace}/all.jar,own.jar'
     })
-    for (const module of ['.', 'c'])
-      expect(
-        existsSync(
-          join(staging, 'workspace', module, 'coverage/.resultset.json')
-        )
-      ).toBe(true)
+  })
+
+  it("leaves an inherited absolute path to the module's parent", () => {
+    const key = 'sonar.coverage.jacoco.xmlReportPaths'
+    const report = join(workspace, 'jacoco.xml')
+    file(report)
+    expect(settingsNamed(stageModules([[key, report]]), key)).toEqual({
+      [key]: '{workspace}/jacoco.xml'
+    })
   })
 
   it('ships an aggregate coverage report, as Sonar advises for multi-module builds', () => {

@@ -16,8 +16,7 @@ import {
   byCodeUnit,
   isPathList,
   isShippedPath,
-  moduleTree,
-  type ModuleTree
+  moduleTree
 } from './settings.js'
 import type { LeftOut } from './warnings.js'
 
@@ -31,7 +30,7 @@ const IMPLICIT_REPORTS = [
 ]
 
 // The Ruby analyzer's default, which the dump doesn't show. It often lies among the sources, where the
-// analysis only accepts reports a setting names.
+// analysis only accepts reports a setting names. So prepare names it unless the build does.
 const RUBY_COVERAGE_KEY = 'sonar.ruby.coverage.reportPaths'
 const RUBY_COVERAGE = 'coverage/.resultset.json'
 
@@ -228,6 +227,21 @@ function filesUnder(directory: string): string[] {
     .map((entry) => join(entry.parentPath, entry.name))
 }
 
+function isPath(bareKey: string): boolean {
+  return (
+    isShippedPath(bareKey) ||
+    isCheckoutPath(bareKey) ||
+    OUTPUT_PATH_KEYS.has(bareKey)
+  )
+}
+
+// The scanner reads only lists as comma-separated, any other path setting as one path.
+function pathEntries(bareKey: string, value: string): string[] {
+  return (isPathList(bareKey) ? value.split(',') : [value])
+    .map((path) => path.trim())
+    .filter((path) => path !== '')
+}
+
 // The entries of a path setting as the analysis will read them, and the files they name.
 function stagePaths(
   key: string,
@@ -235,15 +249,17 @@ function stagePaths(
   value: string,
   base: string,
   roots: Roots,
+  hasModules: boolean,
   leftOut: LeftOut[]
 ): { entries: string[]; located: [Root, string][] } {
   const isShipped = isShippedPath(bareKey)
-  // The scanner reads only lists as comma-separated, any other path setting as one path.
-  const listed = (isPathList(bareKey) ? value.split(',') : [value])
-    .map((path) => path.trim())
-    .filter((path) => path !== '')
+  // Modules share settings like sonar.tests=test, and not each of them has the directory. Otherwise a
+  // missing directory may be a mistake, which the analysis reports.
+  const mayMiss = (entry: string): boolean =>
+    isShipped ||
+    (hasModules && isCheckoutPath(bareKey) && !WILDCARD.test(entry))
   // Only the matching files are shipped, so the analysis gets them listed instead of the pattern.
-  const expanded = listed.flatMap((entry) =>
+  const expanded = pathEntries(bareKey, value).flatMap((entry) =>
     isShipped && WILDCARD.test(entry)
       ? globSync(entry, { cwd: base }).map(posix).sort(byCodeUnit)
       : [entry]
@@ -252,7 +268,7 @@ function stagePaths(
   const located: [Root, string][] = []
   for (const entry of expanded) {
     const path = resolve(base, entry)
-    if (isShipped && !existsSync(path)) continue
+    if (mayMiss(entry) && !existsSync(path)) continue
     const where = locate(path, roots)
     if (!where) {
       leftOut.push({
@@ -280,29 +296,38 @@ function implicitReports(base: string, roots: Roots): [Root, string][] {
   return located
 }
 
-function baseOf(
-  settings: Map<string, string>,
-  tree: ModuleTree,
-  prefix: string
-): string | undefined {
-  return settings.get(tree.keyOf(prefix, 'sonar.projectBaseDir') ?? '')
-}
-
-// The settings, with Ruby's default coverage report named where the analyzer would find it. A module
-// without the setting of its own has its parent's.
-function withRubyCoverage(settings: Map<string, string>): Map<string, string> {
+// The settings, with the path settings a module has from its parent written out for the module. The
+// engine resolves a relative path against each module's own base directory. The analysis makes every
+// path absolute, so a module would look in its parent's directory instead.
+function withInheritedPaths(
+  settings: Map<string, string>
+): Map<string, string> {
   const tree = moduleTree(settings)
-  const named = new Map(settings)
-  const isSet = (prefix: string | undefined): boolean =>
-    prefix !== undefined &&
-    (tree.keyOf(prefix, RUBY_COVERAGE_KEY) !== undefined ||
-      isSet(tree.parents.get(prefix)))
-  for (const prefix of tree.prefixes) {
-    const base = baseOf(settings, tree, prefix)
-    if (base && !isSet(prefix) && existsSync(join(base, RUBY_COVERAGE)))
-      named.set(prefix + RUBY_COVERAGE_KEY, RUBY_COVERAGE)
+  const completed = new Map(settings)
+  type Paths = Map<string, string>
+  const pathsOf = new Map(
+    tree.prefixes.map((prefix): [string, Paths] => [
+      prefix,
+      new Map<string, string>()
+    ])
+  )
+  for (const [key, value] of settings) {
+    const { prefix, bareKey } = tree.split(key)
+    if (isPath(bareKey)) (pathsOf.get(prefix) as Paths).set(bareKey, value)
   }
-  return named
+  // Parents first, so what a module gets reaches its own modules too.
+  for (const [prefix, parent] of tree.parents) {
+    const own = pathsOf.get(prefix) as Paths
+    for (const [bareKey, value] of pathsOf.get(parent) as Paths) {
+      if (own.has(bareKey)) continue
+      own.set(bareKey, value)
+      // An absolute path means the same in every module. That includes sonar.projectBaseDir, the one
+      // path setting the engine doesn't pass on.
+      if (pathEntries(bareKey, value).some((entry) => !isAbsolute(entry)))
+        completed.set(prefix + bareKey, value)
+    }
+  }
+  return completed
 }
 
 export type Staged = {
@@ -323,7 +348,9 @@ export function stageAnalysis(
   extraFiles: string[] = [],
   links: PackageLink[] = []
 ): Staged {
-  const settings = withRubyCoverage(dumped)
+  const settings = withInheritedPaths(
+    new Map([[RUBY_COVERAGE_KEY, RUBY_COVERAGE], ...dumped])
+  )
   const tree = moduleTree(settings)
   const shipped = new Map<string, [Root, string]>()
   const leftOut: LeftOut[] = []
@@ -336,29 +363,37 @@ export function stageAnalysis(
   for (const [key, value] of settings) {
     const { prefix, bareKey } = tree.split(key)
     const isShipped = isShippedPath(bareKey)
-    if (
-      !isShipped &&
-      !isCheckoutPath(bareKey) &&
-      !OUTPUT_PATH_KEYS.has(bareKey)
-    ) {
+    if (!isPath(bareKey)) {
       out[key] = value
       continue
     }
-    const base = baseOf(settings, tree, prefix) ?? roots.workspace
+    const base =
+      settings.get(tree.keyOf(prefix, 'sonar.projectBaseDir') ?? '') ??
+      roots.workspace
     const { entries, located } = stagePaths(
       key,
       bareKey,
       value,
       base,
       roots,
+      tree.parents.size > 0,
       leftOut
     )
     if (isShipped) located.forEach(ship)
     if (entries.length > 0 || !isShipped) out[key] = entries.join(',')
   }
 
+  // A module left without a setting would get its parent's, so it gets an empty one instead.
+  const isOut = (prefix: string | undefined, bareKey: string): boolean =>
+    prefix !== undefined &&
+    (prefix + bareKey in out || isOut(tree.parents.get(prefix), bareKey))
+  for (const key of settings.keys()) {
+    const { prefix, bareKey } = tree.split(key)
+    if (!(key in out) && isOut(tree.parents.get(prefix), bareKey)) out[key] = ''
+  }
+
   for (const prefix of tree.prefixes) {
-    const base = baseOf(settings, tree, prefix)
+    const base = settings.get(tree.keyOf(prefix, 'sonar.projectBaseDir') ?? '')
     if (base) implicitReports(base, roots).forEach(ship)
   }
 

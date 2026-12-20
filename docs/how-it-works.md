@@ -184,9 +184,15 @@ puts libraries from the build's home directory, such as Maven's `~/.m2`. The
 action also drops any value the scanner might read differently from how it was
 checked. The main example is a `${…}` placeholder: the scanner expands those, so
 `${env.SONAR_TOKEN}` would turn into the token. Quotes, control characters, path
-patterns and stray spaces are dropped for the same reason. The action works out
-the modules the same way the engine does. Each module needs its own base
-directory inside the checkout.
+patterns and stray spaces are dropped for the same reason.
+
+One setting keeps its pattern: `sonar.python.xunit.reportPath`. Sonar reads it
+as a single pattern, so a list of files can't replace it. The pattern must be
+relative and can't contain `..`. Sonar only looks for matches in the module's
+own directory, where a fork could commit any file itself.
+
+The action works out the modules the same way the engine does. Each module needs
+its own base directory inside the checkout.
 
 Some settings matter for safety. The action always sets those itself. The
 artifact can't change them:
@@ -279,9 +285,10 @@ The build only passes on the settings an analysis needs, picked by name:
 
 It adds settings itself in two cases:
 
-- Sonar reads Ruby's coverage from `coverage/.resultset.json` even when no
-  setting names it. If that report exists and the build doesn't set another, the
-  action names it, so the Sonar workflow gets it too.
+- Sonar reads some reports from a default place even when no setting names them.
+  If such a report exists and the build doesn't set another, the action names
+  it, so the Sonar workflow gets it too. It does this for Python's coverage and
+  test reports and for Ruby's coverage.
 - In a project with `sonar.modules`, a module can inherit a path like
   `sonar.sources=src`. Sonar looks for it in the module's own directory. The
   action writes such a path out for each module, so the Sonar workflow looks in

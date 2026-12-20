@@ -22,8 +22,8 @@ fixtures/maven/frontend/node/
 # The Python fixture's environment and test output.
 fixtures/python/.venv/
 fixtures/python/.coverage
-fixtures/python/coverage.xml
-fixtures/python/test-results.xml
+fixtures/python/coverage-reports/
+fixtures/python/test-results/
 # The uv fixture's environment and test output.
 fixtures/uv/.venv/
 fixtures/uv/packages/app/.coverage

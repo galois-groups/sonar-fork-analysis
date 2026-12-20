@@ -250,13 +250,14 @@ async function analyzeCommit(
 
   // Sources are checked against the checkout before anything is unpacked into it.
   const home = join(temp, 'home')
-  const resolved = resolveSettings(manifest.settings, workspace, home)
+  const shipped = join(artifact, 'workspace')
+  const resolved = resolveSettings(manifest.settings, workspace, home, shipped)
   removeProjectSettings(workspace)
   const leftOut = [
     ...removedLinks,
     ...resolved.leftOut,
     ...unpackWorkspace(
-      join(artifact, 'workspace'),
+      shipped,
       workspace,
       resolved.sourceRoots,
       resolved.reports

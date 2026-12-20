@@ -1,3 +1,5 @@
+import { isAbsolute } from 'node:path'
+
 // Analysis settings that may travel from the build to the analysis. Everything else in a dump is
 // dropped: environment variables, JVM properties, and whatever the analysis must decide itself
 // (server, token, organization, project key, scanner, branch and pull request settings).
@@ -67,6 +69,18 @@ export function isPathList(bareKey: string): boolean {
     LIST_PATH_KEYS.has(bareKey) ||
     PLI_INCLUDE_PATH.test(bareKey) ||
     /paths$/i.test(bareKey)
+  )
+}
+
+// Python's analyzer reads this setting as one pattern, so no list of files can replace it. It matches the
+// pattern against the paths in the module's own directory, without following links to directories. An
+// absolute pattern or one with '..' matches nothing there.
+export function isReportPattern(bareKey: string, value: string): boolean {
+  return (
+    bareKey === 'sonar.python.xunit.reportPath' &&
+    WILDCARD.test(value) &&
+    !isAbsolute(value) &&
+    !value.split(/[/\\]/).includes('..')
   )
 }
 

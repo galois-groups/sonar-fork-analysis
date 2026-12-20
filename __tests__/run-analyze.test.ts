@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync
@@ -249,6 +250,33 @@ describe('run in analyze mode', () => {
     )
     expect(library).toBe(join(dirname(settingsFile), 'home', '.m2', 'lib.jar'))
     expect(readFileSync(library!, 'utf8')).toBe('jar')
+  })
+
+  it("puts the reports Python's pattern names among the sources, and no other file", async () => {
+    const pattern = 'reports/*.xml'
+    prepared({
+      'sonar.projectBaseDir': '{workspace}',
+      'sonar.sources': '.',
+      'sonar.python.xunit.reportPath': pattern
+    })
+    mkdirSync(join(artifactDir, 'workspace', 'reports'))
+    for (const name of ['1.xml', '2.xml', 'evil.py'])
+      writeFileSync(join(artifactDir, 'workspace', 'reports', name), '')
+
+    await run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    const settings = parseProperties(
+      readFileSync(
+        exec.mock.calls[0][1]![0].replace('-Dproject.settings=', ''),
+        'utf8'
+      )
+    )
+    expect(settings.get('sonar.python.xunit.reportPath')).toBe(pattern)
+    expect(readdirSync(join(project, 'reports')).toSorted()).toEqual([
+      '1.xml',
+      '2.xml'
+    ])
   })
 
   it('refuses an artifact holding a link', async () => {

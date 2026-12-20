@@ -164,6 +164,7 @@ describe('resolveSettings on any settings', () => {
     'sonar.projectBaseDir',
     'sonar.java.binaries',
     'sonar.coverageReportPaths',
+    'sonar.python.xunit.reportPath',
     'sonar.projectBuildDir',
     'sonar.cobol.copy.directories',
     'sonar.cobol.sql.catalog.csv.path'

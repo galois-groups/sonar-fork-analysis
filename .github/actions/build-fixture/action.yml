@@ -82,7 +82,8 @@ runs:
       working-directory: fixtures/python
       run: |
         pip install --require-hashes --no-deps -r requirements.txt
-        pytest
+        pytest tests/test_calc.py --junitxml=test-results/calc.xml
+        pytest tests/test_scale.py --junitxml=test-results/scale.xml --cov-append
 
     # The members aren't packages, so uv builds nothing and only installs the wheels uv.lock pins. It
     # must use the Python set up above, not download one. The dev group, which has pysonar, is the

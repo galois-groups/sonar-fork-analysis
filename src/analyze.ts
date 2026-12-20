@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, globSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { NO_FILE, untestedLanguages } from './languages.js'
 import type { PullRequest } from './origin.js'
@@ -12,6 +12,7 @@ import {
   filterSettings,
   isPathList,
   isReport,
+  isReportPattern,
   isShippedPath,
   moduleTree,
   type ModuleTree
@@ -102,11 +103,13 @@ type Places = {
 }
 
 // Must run on the pristine checkout: sources and tests are only accepted if the checkout has them.
-// Paths are compared by their real location, since the checkout may contain links.
+// Paths are compared by their real location, since the checkout may contain links. The artifact's
+// workspace files show which reports a pattern names.
 export function resolveSettings(
   settings: Record<string, string>,
   workspace: string,
-  home: string
+  home: string,
+  shipped?: string
 ): Resolved {
   const leftOut: LeftOut[] = []
   const kept = allowedSettings(settings, leftOut)
@@ -134,6 +137,12 @@ export function resolveSettings(
       continue
     }
     const base = bases.get(prefix) as string
+    if (isReportPattern(bareKey, value) && !REREAD_PATH.test(value)) {
+      properties.set(key, value)
+      if (shipped)
+        reports = reports.concat(shippedMatches(value, base, places, shipped))
+      continue
+    }
     const paths = resolvePaths(key, bareKey, value, base, places, leftOut)
     if (!paths) continue
     properties.set(key, paths.join(','))
@@ -154,6 +163,19 @@ export function resolveSettings(
     if (!withSources.has(prefix)) sourceRoots.push(realPath(base))
   }
   return { properties, sourceRoots, reports, leftOut }
+}
+
+// Where the shipped files a module's pattern matches land in the checkout.
+function shippedMatches(
+  pattern: string,
+  base: string,
+  places: Places,
+  shipped: string
+): string[] {
+  const module = relative(places.workspace, base)
+  return globSync(pattern, { cwd: join(shipped, module) }).map((match) =>
+    join(places.realWorkspace, module, match)
+  )
 }
 
 // First of all, so the allowlist and everything after it read the same module tree: a value

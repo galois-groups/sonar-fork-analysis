@@ -29936,6 +29936,9 @@ var PLI_INCLUDE_PATH = /^sonar\.pli\.includeDdname\.[^.]+\.path$/;
 function isPathList(bareKey) {
 	return LIST_PATH_KEYS.has(bareKey) || PLI_INCLUDE_PATH.test(bareKey) || /paths$/i.test(bareKey);
 }
+function isReportPattern(bareKey, value) {
+	return bareKey === "sonar.python.xunit.reportPath" && WILDCARD.test(value) && !isAbsolute(value) && !value.split(/[/\\]/).includes("..");
+}
 var CHECKOUT_PATH_KEYS = /* @__PURE__ */ new Set([
 	"sonar.sources",
 	"sonar.tests",
@@ -109388,8 +109391,11 @@ var IMPLICIT_REPORTS = [
 	"target/site/jacoco-it/jacoco.xml",
 	"build/reports/jacoco/test/jacocoTestReport.xml"
 ];
-var RUBY_COVERAGE_KEY = "sonar.ruby.coverage.reportPaths";
-var RUBY_COVERAGE = "coverage/.resultset.json";
+var DEFAULT_REPORTS = [
+	["sonar.python.coverage.reportPaths", "coverage-reports/*coverage-*.xml"],
+	["sonar.python.xunit.reportPath", "xunit-reports/xunit-result-*.xml"],
+	["sonar.ruby.coverage.reportPaths", "coverage/.resultset.json"]
+];
 function simulationProperties(dumpFile) {
 	return [
 		...OFFLINE_PROXY,
@@ -109527,6 +109533,10 @@ function stagePaths(key, bareKey, value, base, roots, skipMissing, leftOut) {
 		located.push(where);
 		entries.push(isAbsolute(entry) ? token(...where) : entry);
 	}
+	if (entries.length > 0 && isReportPattern(bareKey, value)) return {
+		entries: [value.trim()],
+		located
+	};
 	return {
 		entries,
 		located
@@ -109570,7 +109580,7 @@ function stopInheritance(out, keys, tree) {
 	}
 }
 function stageAnalysis(dumped, roots, staging, buildTool, pullRequest, extraFiles = [], links = []) {
-	const settings = withInheritedPaths(new Map([[RUBY_COVERAGE_KEY, RUBY_COVERAGE], ...dumped]));
+	const settings = withInheritedPaths(new Map([...DEFAULT_REPORTS, ...dumped]));
 	const tree = moduleTree(settings);
 	const shipped = /* @__PURE__ */ new Map();
 	const leftOut = [];
@@ -109823,7 +109833,7 @@ function readManifest(text, name) {
 		pullRequest
 	};
 }
-function resolveSettings(settings, workspace, home) {
+function resolveSettings(settings, workspace, home, shipped) {
 	const leftOut = [];
 	const kept = allowedSettings(settings, leftOut);
 	const tree = moduleTree(kept);
@@ -109844,7 +109854,13 @@ function resolveSettings(settings, workspace, home) {
 			properties.set(key, value);
 			continue;
 		}
-		const paths = resolvePaths(key, bareKey, value, bases.get(prefix), places, leftOut);
+		const base = bases.get(prefix);
+		if (isReportPattern(bareKey, value) && !REREAD_PATH.test(value)) {
+			properties.set(key, value);
+			if (shipped) reports = reports.concat(shippedMatches(value, base, places, shipped));
+			continue;
+		}
+		const paths = resolvePaths(key, bareKey, value, base, places, leftOut);
 		if (!paths) continue;
 		properties.set(key, paths.join(","));
 		if (bareKey === "sonar.sources" || bareKey === "sonar.tests") {
@@ -109860,6 +109876,10 @@ function resolveSettings(settings, workspace, home) {
 		reports,
 		leftOut
 	};
+}
+function shippedMatches(pattern, base, places, shipped) {
+	const module = relative(places.workspace, base);
+	return globSync(pattern, { cwd: join(shipped, module) }).map((match) => join(places.realWorkspace, module, match));
 }
 function allowedSettings(settings, leftOut) {
 	const expandable = /* @__PURE__ */ new Map();
@@ -110333,12 +110353,13 @@ async function analyzeCommit(inputs, context, origin, workspace, found) {
 		choiceWarning = choice.warning;
 	}
 	const home = join(temp, "home");
-	const resolved = resolveSettings(manifest.settings, workspace, home);
+	const shipped = join(artifact, "workspace");
+	const resolved = resolveSettings(manifest.settings, workspace, home, shipped);
 	removeProjectSettings(workspace);
 	const leftOut = [
 		...removedLinks,
 		...resolved.leftOut,
-		...unpackWorkspace(join(artifact, "workspace"), workspace, resolved.sourceRoots, resolved.reports),
+		...unpackWorkspace(shipped, workspace, resolved.sourceRoots, resolved.reports),
 		...recreateLinks(workspace, manifest.links)
 	];
 	if (existsSync(join(artifact, "home"))) cpSync(join(artifact, "home"), home, { recursive: true });

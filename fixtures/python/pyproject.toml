@@ -5,14 +5,14 @@ requires-python = ">=3.13"
 
 # The action runs pysonar, which reads its settings here. It also works some out on its own: the tests
 # from pytest's testpaths and the coverage exclusions from .coveragerc. The fork path must carry those
-# too.
+# too, and the coverage report, which no setting names: it lies where Sonar looks by default.
 [tool.sonar]
 sources = "src,notebooks"
 python.version = "3.13"
-python.coverage.reportPaths = "coverage.xml"
-python.xunit.reportPath = "test-results.xml"
+# The workflow runs each test file on its own, so there are two reports.
+python.xunit.reportPath = "test-results/*.xml"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "--cov --cov-report=xml --junitxml=test-results.xml"
+addopts = "--cov --cov-report=xml:coverage-reports/coverage-python.xml"

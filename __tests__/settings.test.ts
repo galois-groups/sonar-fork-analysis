@@ -4,6 +4,7 @@ import {
   byCodeUnit,
   filterSettings,
   isAllowed,
+  isReportPattern,
   isCheckoutPath,
   isPathList,
   isShippedPath,
@@ -188,6 +189,31 @@ describe('moduleTree.split', () => {
       prefix: 'org.acme:parent-tests.org.acme:bean-tests.',
       bareKey: 'sonar.exclusions'
     })
+  })
+})
+
+describe('isReportPattern', () => {
+  const key = 'sonar.python.xunit.reportPath'
+
+  it.each(['reports/*.xml', '**/result-?.xml', 'a..b/*.xml'])(
+    'takes the pattern %s',
+    (value) => {
+      expect(isReportPattern(key, value)).toBe(true)
+    }
+  )
+
+  it.each([
+    'reports/a.xml',
+    '/reports/*.xml',
+    '../*.xml',
+    'a/../../*.xml',
+    String.raw`a\..\..\*.xml`
+  ])('refuses %s', (value) => {
+    expect(isReportPattern(key, value)).toBe(false)
+  })
+
+  it('takes no pattern for another setting', () => {
+    expect(isReportPattern('sonar.jacoco.reportPath', '*.xml')).toBe(false)
   })
 })
 

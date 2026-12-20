@@ -1,7 +1,7 @@
 import { test } from '@fast-check/vitest'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { mkdirSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
-import { join, resolve, sep } from 'node:path'
+import { isAbsolute, join, resolve, sep } from 'node:path'
 import fc from 'fast-check'
 import { identitiesUnder, landsOn } from '../__fixtures__/identity.js'
 import { windows } from '../__fixtures__/platform.js'
@@ -53,6 +53,31 @@ describe('resolveSettings', () => {
       'sonar.java.source': '21'
     })
     expect(resolved.sourceRoots).toEqual([join(workspace, 'app/src/main/java')])
+  })
+
+  it("passes on the pattern of Python's test reports and lists the files it names", () => {
+    const key = 'sonar.python.xunit.reportPath'
+    mkdirSync(join(workspace, 'app'))
+    const shipped = join(artifact, 'workspace')
+    for (const path of ['app/reports/1.xml', 'app/reports/2.xml', 'app/a.py'])
+      file(join(shipped, path))
+    file(join(shipped, 'reports/3.xml'))
+    const resolved = resolveSettings(
+      {
+        'sonar.modules': 'app',
+        'app.sonar.projectBaseDir': '{workspace}/app',
+        [`app.${key}`]: 'reports/*.xml'
+      },
+      workspace,
+      home,
+      shipped
+    )
+    expect(resolved.properties.get(`app.${key}`)).toBe('reports/*.xml')
+    expect(resolved.reports.toSorted()).toEqual([
+      join(workspace, 'app/reports/1.xml'),
+      join(workspace, 'app/reports/2.xml')
+    ])
+    expect(resolved.leftOut).toEqual([])
   })
 
   it('lists the report files where they land in the checkout', () => {
@@ -507,6 +532,15 @@ describe('resolveSettings and the scanner', () => {
     ).toThrow('no base directory in the checkout')
   })
 
+  it('refuses a pattern the scanner would read as another', () => {
+    const key = 'sonar.python.xunit.reportPath'
+    for (const pattern of [' *.xml', '*.xml\u3000', '"*.xml"', '*.xml\r']) {
+      const resolved = resolveSettings({ [key]: pattern }, workspace, home)
+      expect(resolved.properties.get(key)).toBe('')
+      expect(texts(resolved.leftOut)).toHaveLength(1)
+    }
+  })
+
   it('refuses such a base directory', () => {
     mkdirSync(join(workspace, 'x '))
     symlinkSync(outside, join(workspace, 'x'))
@@ -565,7 +599,10 @@ describe('resolveSettings on any artifact', () => {
   )
   // How the scanner reads each kind of setting, written out here rather than taken from the code:
   // lists or single paths, and whether the private home may hold what they point to.
-  const kinds: Partial<Record<string, { list: boolean; home: boolean }>> = {
+  const kinds: Partial<
+    Record<string, { list: boolean; home: boolean; pattern?: boolean }>
+  > = {
+    'sonar.python.xunit.reportPath': { list: false, home: true, pattern: true },
     'sonar.java.binaries': { list: true, home: true },
     'sonar.coverageReportPaths': { list: true, home: true },
     'sonar.jacoco.reportPath': { list: false, home: true },
@@ -646,6 +683,13 @@ describe('resolveSettings on any artifact', () => {
       for (const [key, value] of resolved.properties) {
         const kind = kinds[key.replace(/^m\./, '')]
         if (!kind) continue
+        // Python's analyzer matches a pattern against the paths inside the module's directory.
+        if (kind.pattern && /[*?]/.test(value)) {
+          expect(isAbsolute(value)).toBe(false)
+          expect(value.split('/')).not.toContain('..')
+          expect(new Set(readings(value))).toEqual(new Set([value]))
+          continue
+        }
         const paths = kind.list ? value.split(',') : [value]
         for (const path of paths.filter((path) => path !== '')) {
           expect(path).toBe(resolve(path))

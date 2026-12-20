@@ -435,8 +435,7 @@ describe('stageAnalysis', () => {
       mkdirSync(join(workspace, path), { recursive: true })
     const settings = stageModules([
       ['sonar.sources', 'src'],
-      ['a.sonar.sources', 'lib'],
-      ['sonar.projectBuildDir', 'build']
+      ['a.sonar.sources', 'lib']
     ])
     expect(settingsNamed(settings, 'sonar.sources')).toEqual({
       // The root has no src of its own.
@@ -445,15 +444,67 @@ describe('stageAnalysis', () => {
       'a.b.sonar.sources': 'lib',
       'c.sonar.sources': 'src'
     })
-    expect(settings['a.b.sonar.projectBuildDir']).toBe('build')
   })
 
-  it('keeps a pattern and a missing directory for the analysis to report', () => {
-    const tsconfig = 'sonar.typescript.tsconfigPaths'
-    expect(stageModules([[tsconfig, 'tsconfig.*.json']])[tsconfig]).toBe(
-      'tsconfig.*.json'
-    )
-    rmSync(staging, { recursive: true })
+  it('gives each module the build directory it inherits, even a missing one', () => {
+    const key = 'sonar.projectBuildDir'
+    expect(settingsNamed(stageModules([[key, 'build']]), key)).toEqual({
+      [key]: 'build',
+      [`a.${key}`]: 'build',
+      [`a.b.${key}`]: 'build',
+      [`c.${key}`]: 'build'
+    })
+  })
+
+  it('keeps the missing sources of a module for the analysis to report', () => {
+    const settings = stageModules([
+      ['sonar.sources', 'src'],
+      ['c.sonar.sources', 'lib']
+    ])
+    expect(settingsNamed(settings, 'sonar.sources')).toEqual({
+      // These two have modules of their own.
+      'sonar.sources': '',
+      'a.sonar.sources': '',
+      'a.b.sonar.sources': 'src',
+      'c.sonar.sources': 'lib'
+    })
+  })
+
+  it("keeps a module's own missing tests for the analysis to report, not inherited ones", () => {
+    const settings = stageModules([
+      ['sonar.tests', 'test'],
+      ['c.sonar.tests', 'spec']
+    ])
+    expect(settingsNamed(settings, 'sonar.tests')).toEqual({
+      'sonar.tests': '',
+      'a.sonar.tests': '',
+      'a.b.sonar.tests': '',
+      'c.sonar.tests': 'spec'
+    })
+  })
+
+  it('keeps a missing tsconfig only where it is set', () => {
+    const key = 'sonar.typescript.tsconfigPaths'
+    const settings = stageModules([[key, 'tsconfig.json']])
+    expect(settingsNamed(settings, key)).toEqual({
+      [key]: 'tsconfig.json',
+      [`a.${key}`]: '',
+      [`a.b.${key}`]: '',
+      [`c.${key}`]: ''
+    })
+  })
+
+  it('keeps a pattern for the analysis to report', () => {
+    const key = 'sonar.tests'
+    expect(settingsNamed(stageModules([[key, 'test*']]), key)).toEqual({
+      [key]: 'test*',
+      [`a.${key}`]: 'test*',
+      [`a.b.${key}`]: 'test*',
+      [`c.${key}`]: 'test*'
+    })
+  })
+
+  it('keeps a missing directory in a project without modules', () => {
     const staged = stageAnalysis(
       new Map([
         ['sonar.projectBaseDir', workspace],

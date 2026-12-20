@@ -243,6 +243,22 @@ function pathEntries(bareKey: string, value: string): string[] {
     .filter((path) => path !== '')
 }
 
+// Whether a missing path is dropped without a warning. Sonar itself ignores missing sources and tests
+// in a module with modules of its own, and missing tests that a module inherits. Other inherited
+// settings are reported once, where they are set. Anything else may be a mistake, so it stays for the
+// analysis to report.
+function mayMiss(
+  key: string,
+  dumped: Map<string, string>,
+  tree: ModuleTree
+): boolean {
+  const { prefix, bareKey } = tree.split(key)
+  const isSources = bareKey === 'sonar.sources'
+  const hasModules = [...tree.parents.values()].includes(prefix)
+  if (hasModules && (isSources || bareKey === 'sonar.tests')) return true
+  return isCheckoutPath(bareKey) && !isSources && !dumped.has(key)
+}
+
 // The entries of a path setting as the analysis will read them, and the files they name.
 function stagePaths(
   key: string,
@@ -250,15 +266,10 @@ function stagePaths(
   value: string,
   base: string,
   roots: Roots,
-  hasModules: boolean,
+  skipMissing: boolean,
   leftOut: LeftOut[]
 ): { entries: string[]; located: [Root, string][] } {
   const isShipped = isShippedPath(bareKey)
-  // Modules share settings like sonar.tests=test, and not each of them has the directory. Otherwise a
-  // missing directory may be a mistake, which the analysis reports.
-  const mayMiss = (entry: string): boolean =>
-    isShipped ||
-    (hasModules && isCheckoutPath(bareKey) && !WILDCARD.test(entry))
   // Only the matching files are shipped, so the analysis gets them listed instead of the pattern.
   const expanded = pathEntries(bareKey, value).flatMap((entry) =>
     isShipped && WILDCARD.test(entry)
@@ -269,7 +280,9 @@ function stagePaths(
   const located: [Root, string][] = []
   for (const entry of expanded) {
     const path = resolve(base, entry)
-    if (mayMiss(entry) && !existsSync(path)) continue
+    // A pattern left here doesn't name a file itself, so it stays for the analysis to report.
+    const isSkipped = isShipped || (skipMissing && !WILDCARD.test(entry))
+    if (isSkipped && !existsSync(path)) continue
     const where = locate(path, roots)
     if (!where) {
       leftOut.push({
@@ -398,7 +411,7 @@ export function stageAnalysis(
       value,
       base,
       roots,
-      tree.parents.size > 0,
+      mayMiss(key, dumped, tree),
       leftOut
     )
     if (isShipped) located.forEach(ship)

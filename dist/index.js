@@ -109500,15 +109500,20 @@ function isPath(bareKey) {
 function pathEntries(bareKey, value) {
 	return (isPathList(bareKey) ? value.split(",") : [value]).map((path) => path.trim()).filter((path) => path !== "");
 }
-function stagePaths(key, bareKey, value, base, roots, hasModules, leftOut) {
+function mayMiss(key, dumped, tree) {
+	const { prefix, bareKey } = tree.split(key);
+	const isSources = bareKey === "sonar.sources";
+	if ([...tree.parents.values()].includes(prefix) && (isSources || bareKey === "sonar.tests")) return true;
+	return isCheckoutPath(bareKey) && !isSources && !dumped.has(key);
+}
+function stagePaths(key, bareKey, value, base, roots, skipMissing, leftOut) {
 	const isShipped = isShippedPath(bareKey);
-	const mayMiss = (entry) => isShipped || hasModules && isCheckoutPath(bareKey) && !WILDCARD.test(entry);
 	const expanded = pathEntries(bareKey, value).flatMap((entry) => isShipped && WILDCARD.test(entry) ? globSync(entry, { cwd: base }).map(posix).sort(byCodeUnit) : [entry]);
 	const entries = [];
 	const located = [];
 	for (const entry of expanded) {
 		const path = resolve(base, entry);
-		if (mayMiss(entry) && !existsSync(path)) continue;
+		if ((isShipped || skipMissing && !WILDCARD.test(entry)) && !existsSync(path)) continue;
 		const where = locate(path, roots);
 		if (!where) {
 			leftOut.push({
@@ -109580,7 +109585,7 @@ function stageAnalysis(dumped, roots, staging, buildTool, pullRequest, extraFile
 			out[key] = value;
 			continue;
 		}
-		const { entries, located } = stagePaths(key, bareKey, value, baseOf(settings, tree, prefix) ?? roots.workspace, roots, tree.parents.size > 0, leftOut);
+		const { entries, located } = stagePaths(key, bareKey, value, baseOf(settings, tree, prefix) ?? roots.workspace, roots, mayMiss(key, dumped, tree), leftOut);
 		if (isShipped) located.forEach(ship);
 		if (entries.length > 0 || !isShipped) out[key] = entries.join(",");
 	}

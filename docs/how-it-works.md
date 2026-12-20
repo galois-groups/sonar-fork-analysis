@@ -253,9 +253,9 @@ start. It parses `setup.py` as code, but never runs it.
 
 Sonar starts programs of its own to analyse some languages. One handles shell
 scripts, PowerShell, Groovy, R, Gosu, DataWeave, PostgreSQL and Mule
-applications. Scala and Apex each have their own. Another handles Helm charts.
-Like the JavaScript analyzer's Node.js, they run among the traps on every
-change.
+applications. Scala, Ruby and Apex each have their own. Another handles Helm
+charts. Like the JavaScript analyzer's Node.js, they run among the traps on
+every change.
 
 Analyzers of other languages haven't been checked. Some might start other
 programs. If you turn their language on with `build-arguments`, the action
@@ -276,6 +276,11 @@ The build only passes on the settings an analysis needs, picked by name:
 - the paths of reports: coverage, tests and external issues;
 - per-language settings;
 - exclusions.
+
+It adds one setting itself. Sonar reads Ruby's coverage from
+`coverage/.resultset.json` even when no setting names it. If that report exists
+and the build doesn't set another, the action names it, so the Sonar workflow
+gets it too.
 
 Everything else stays behind:
 
@@ -331,22 +336,22 @@ The analyses of the sample projects also set traps. These analyses run against
 SonarQube Cloud only. Before the Sonar workflow analyses them, it puts fakes of
 these programs on the `PATH`:
 
-- the build tools of Maven, Gradle, Node, Python, Go, Rust and Scala;
+- the build tools of Maven, Gradle, Node, Python, Go, Rust, Scala and Ruby;
 - Java, `wget` and `curl`, which the Maven and Gradle wrappers need;
 - `docker`, `podman`, `kubectl` and `helm`;
 - the tools of Terraform, Ansible, AWS, Azure, shell scripts and PowerShell:
   `terraform`, `tofu`, `ansible`, `ansible-playbook`, `ansible-lint`,
   `cfn-lint`, `aws`, `az`, `bicep`, `shellcheck`, `pwsh` and `powershell`;
-- the tools of Groovy, Scala, Apex, R, SQL databases, COBOL and Flex: `groovy`,
-  `scala`, `scalac`, `sf`, `R`, `Rscript`, `psql`, `sqlplus`, `sqlcmd`, `cobc`
-  and `mxmlc`;
+- the tools of Groovy, Scala, Ruby, Apex, R, SQL databases, COBOL and Flex:
+  `groovy`, `scala`, `scalac`, `ruby`, `sf`, `R`, `Rscript`, `psql`, `sqlplus`,
+  `sqlcmd`, `cobc` and `mxmlc`;
 - `dotnet`, except in the scanner's own directory. SonarQube Cloud's engine runs
   it there to collect analytics.
 
 Each fake fails the run if anything starts it. The sample projects add traps of
 their own: Gradle settings, Node configuration files, Node packages, a Python
-`setup.py` and a pytest `conftest.py`. These fail the run if the analysis ever
-loads them.
+`setup.py`, a pytest `conftest.py`, a Ruby `Gemfile` and an RSpec
+`spec_helper.rb`. These fail the run if the analysis ever loads them.
 
 The fakes only catch programs known by name, so the Linux kernel also records
 every program the scanner starts, at any depth. A separate job without the token

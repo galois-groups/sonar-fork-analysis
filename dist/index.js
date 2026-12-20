@@ -109276,6 +109276,7 @@ var TESTED_LANGUAGES = [
 	"ts",
 	"py",
 	"ipynb",
+	"ruby",
 	"css",
 	"web",
 	"xml",
@@ -109387,6 +109388,8 @@ var IMPLICIT_REPORTS = [
 	"target/site/jacoco-it/jacoco.xml",
 	"build/reports/jacoco/test/jacocoTestReport.xml"
 ];
+var RUBY_COVERAGE_KEY = "sonar.ruby.coverage.reportPaths";
+var RUBY_COVERAGE = "coverage/.resultset.json";
 function simulationProperties(dumpFile) {
 	return [
 		...OFFLINE_PROXY,
@@ -109526,7 +109529,21 @@ function implicitReports(base, roots) {
 	}
 	return located;
 }
-function stageAnalysis(settings, roots, staging, buildTool, pullRequest, extraFiles = [], links = []) {
+function baseOf(settings, tree, prefix) {
+	return settings.get(tree.keyOf(prefix, "sonar.projectBaseDir") ?? "");
+}
+function withRubyCoverage(settings) {
+	const tree = moduleTree(settings);
+	const named = new Map(settings);
+	const isSet = (prefix) => prefix !== void 0 && (tree.keyOf(prefix, RUBY_COVERAGE_KEY) !== void 0 || isSet(tree.parents.get(prefix)));
+	for (const prefix of tree.prefixes) {
+		const base = baseOf(settings, tree, prefix);
+		if (base && !isSet(prefix) && existsSync(join(base, RUBY_COVERAGE))) named.set(prefix + RUBY_COVERAGE_KEY, RUBY_COVERAGE);
+	}
+	return named;
+}
+function stageAnalysis(dumped, roots, staging, buildTool, pullRequest, extraFiles = [], links = []) {
+	const settings = withRubyCoverage(dumped);
 	const tree = moduleTree(settings);
 	const shipped = /* @__PURE__ */ new Map();
 	const leftOut = [];
@@ -109541,12 +109558,12 @@ function stageAnalysis(settings, roots, staging, buildTool, pullRequest, extraFi
 			out[key] = value;
 			continue;
 		}
-		const { entries, located } = stagePaths(key, bareKey, value, settings.get(tree.keyOf(prefix, "sonar.projectBaseDir") ?? "") ?? roots.workspace, roots, leftOut);
+		const { entries, located } = stagePaths(key, bareKey, value, baseOf(settings, tree, prefix) ?? roots.workspace, roots, leftOut);
 		if (isShipped) located.forEach(ship);
 		if (entries.length > 0 || !isShipped) out[key] = entries.join(",");
 	}
 	for (const prefix of tree.prefixes) {
-		const base = settings.get(tree.keyOf(prefix, "sonar.projectBaseDir") ?? "");
+		const base = baseOf(settings, tree, prefix);
 		if (base) implicitReports(base, roots).forEach(ship);
 	}
 	for (const path of extraFiles) {

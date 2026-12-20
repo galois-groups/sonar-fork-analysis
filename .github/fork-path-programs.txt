@@ -28,4 +28,5 @@ ${HOME}/.sonar/js/node-runtime/linux-x64/node
 ${RUNNER_TEMP}/sonar-fork-analysis-*/scannerwork/.sonartmp/*/sonar-helm-for-iac-linux-amd64
 ${RUNNER_TEMP}/sonar-fork-analysis-*/scannerwork/.sonartmp/bridge-dre/bridge
 ${RUNNER_TEMP}/sonar-fork-analysis-*/scannerwork/.sonartmp/bridge-drescala/bridge
+${RUNNER_TEMP}/sonar-fork-analysis-*/scannerwork/.sonartmp/bridge-dreruby/bridge
 ${RUNNER_TEMP}/sonar-fork-analysis-*/scannerwork/.sonartmp/bridge-dreapex/bridge

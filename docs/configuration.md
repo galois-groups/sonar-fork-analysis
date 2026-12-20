@@ -404,6 +404,10 @@ Tested and untested mean the same as for
   a warning, such as the server's URL or a proxy. The Sonar workflow sets those
   itself. See
   [what the fork path carries](how-it-works.md#what-the-fork-path-carries).
+- On pull requests from forks, a report that holds absolute paths only works if
+  the build and the Sonar workflow use the same workspace path. GitHub's Linux
+  runners do. A build in a container or on another system doesn't, so its
+  coverage can go missing. Set your test tool to write relative paths.
 - On the fork path, the build collects its settings with Sonar's simulation
   mode. The Sonar workflow uses it too, to learn which server the scanner will
   use. Sonar doesn't document it, so a release could change it. See

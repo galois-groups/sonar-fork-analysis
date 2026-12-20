@@ -9,12 +9,12 @@ whose new code has less than 80% coverage.
 Four workflows besides CI check the action:
 
 - [![Fixtures](https://github.com/galois-groups/sonar-fork-analysis/actions/workflows/fixtures.yml/badge.svg)](https://github.com/galois-groups/sonar-fork-analysis/actions/workflows/fixtures.yml)
-  runs the action on sample Maven, Gradle, npm, pnpm, Python and uv projects.
-  Another one, `infra`, has no build and holds a sample of every other file type
-  the action analyses. Fixtures analyses each one directly and through the fork
-  path and compares the results. It also checks what differs on Windows: the
-  Maven and Gradle wrappers, npx, the scanner the action downloads, the pysonar
-  it finds and the stand-in for Java that pysonar starts.
+  runs the action on sample Maven, Gradle, npm, pnpm, Python, uv and Ruby
+  projects. Another one, `infra`, has no build and holds a sample of every other
+  file type the action analyses. Fixtures analyses each one directly and through
+  the fork path and compares the results. It also checks what differs on
+  Windows: the Maven and Gradle wrappers, npx, the scanner the action downloads,
+  the pysonar it finds and the stand-in for Java that pysonar starts.
 - [![Scanner and engines](https://github.com/galois-groups/sonar-fork-analysis/actions/workflows/scanner.yml/badge.svg)](https://github.com/galois-groups/sonar-fork-analysis/actions/workflows/scanner.yml)
   checks what the action assumes against the real scanner and the engines
   SonarCloud and SonarQube serve. Sonar updates the engines on its own schedule,
@@ -90,12 +90,12 @@ after a security update. Exempt that package with
 Then run `npm run all` and open a pull request of its own. The changes to
 `dist/licenses.md` show which bundled packages changed.
 
-The pnpm, Python and uv fixtures need no refresh. The pnpm fixture's only
+The pnpm, Python, uv and Ruby fixtures need no refresh. The pnpm fixture's only
 indirect dependency comes with `@types/node`, which Dependabot updates. The
 Python fixture's `requirements.txt` pins every package with its hashes, so
-Dependabot updates all of them. It also updates the uv fixture's `uv.lock`. To
-add a package to the Python fixture, rerun the command at the top of its
-`requirements.txt`.
+Dependabot updates all of them. It also updates the uv fixture's `uv.lock` and
+every gem of the Ruby fixture. To add a package to the Python fixture, rerun the
+command at the top of its `requirements.txt`.
 
 Third-party actions added to a workflow must also be added to the repository's
 allowed actions.

@@ -27,7 +27,9 @@ export default {
     'fixtures/**/__pycache__',
     'fixtures/**/.coverage',
     'fixtures/**/coverage.xml',
-    'fixtures/**/test-results.xml'
+    'fixtures/**/test-results.xml',
+    'fixtures/**/.bundle',
+    'fixtures/**/vendor'
   ],
   reporters: ['progress-append-only', 'clear-text', 'html'],
   // Only the score per file: the comparison step lists the new survivors.

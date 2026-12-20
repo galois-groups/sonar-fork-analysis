@@ -16,7 +16,8 @@ import {
   byCodeUnit,
   isPathList,
   isShippedPath,
-  moduleTree
+  moduleTree,
+  type ModuleTree
 } from './settings.js'
 import type { LeftOut } from './warnings.js'
 
@@ -296,6 +297,14 @@ function implicitReports(base: string, roots: Roots): [Root, string][] {
   return located
 }
 
+function baseOf(
+  settings: Map<string, string>,
+  tree: ModuleTree,
+  prefix: string
+): string | undefined {
+  return settings.get(tree.keyOf(prefix, 'sonar.projectBaseDir') ?? '')
+}
+
 // The settings, with the path settings a module has from its parent written out for the module. The
 // engine resolves a relative path against each module's own base directory. The analysis makes every
 // path absolute, so a module would look in its parent's directory instead.
@@ -328,6 +337,21 @@ function withInheritedPaths(
     }
   }
   return completed
+}
+
+// A module left without a setting would get its parent's, so it gets an empty one instead.
+function stopInheritance(
+  out: Record<string, string>,
+  keys: Iterable<string>,
+  tree: ModuleTree
+): void {
+  const isOut = (prefix: string | undefined, bareKey: string): boolean =>
+    prefix !== undefined &&
+    (prefix + bareKey in out || isOut(tree.parents.get(prefix), bareKey))
+  for (const key of keys) {
+    const { prefix, bareKey } = tree.split(key)
+    if (!(key in out) && isOut(tree.parents.get(prefix), bareKey)) out[key] = ''
+  }
 }
 
 export type Staged = {
@@ -367,9 +391,7 @@ export function stageAnalysis(
       out[key] = value
       continue
     }
-    const base =
-      settings.get(tree.keyOf(prefix, 'sonar.projectBaseDir') ?? '') ??
-      roots.workspace
+    const base = baseOf(settings, tree, prefix) ?? roots.workspace
     const { entries, located } = stagePaths(
       key,
       bareKey,
@@ -382,18 +404,10 @@ export function stageAnalysis(
     if (isShipped) located.forEach(ship)
     if (entries.length > 0 || !isShipped) out[key] = entries.join(',')
   }
-
-  // A module left without a setting would get its parent's, so it gets an empty one instead.
-  const isOut = (prefix: string | undefined, bareKey: string): boolean =>
-    prefix !== undefined &&
-    (prefix + bareKey in out || isOut(tree.parents.get(prefix), bareKey))
-  for (const key of settings.keys()) {
-    const { prefix, bareKey } = tree.split(key)
-    if (!(key in out) && isOut(tree.parents.get(prefix), bareKey)) out[key] = ''
-  }
+  stopInheritance(out, settings.keys(), tree)
 
   for (const prefix of tree.prefixes) {
-    const base = settings.get(tree.keyOf(prefix, 'sonar.projectBaseDir') ?? '')
+    const base = baseOf(settings, tree, prefix)
     if (base) implicitReports(base, roots).forEach(ship)
   }
 

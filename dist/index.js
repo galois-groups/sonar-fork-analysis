@@ -109536,6 +109536,9 @@ function implicitReports(base, roots) {
 	}
 	return located;
 }
+function baseOf(settings, tree, prefix) {
+	return settings.get(tree.keyOf(prefix, "sonar.projectBaseDir") ?? "");
+}
 function withInheritedPaths(settings) {
 	const tree = moduleTree(settings);
 	const completed = new Map(settings);
@@ -109554,6 +109557,13 @@ function withInheritedPaths(settings) {
 	}
 	return completed;
 }
+function stopInheritance(out, keys, tree) {
+	const isOut = (prefix, bareKey) => prefix !== void 0 && (prefix + bareKey in out || isOut(tree.parents.get(prefix), bareKey));
+	for (const key of keys) {
+		const { prefix, bareKey } = tree.split(key);
+		if (!(key in out) && isOut(tree.parents.get(prefix), bareKey)) out[key] = "";
+	}
+}
 function stageAnalysis(dumped, roots, staging, buildTool, pullRequest, extraFiles = [], links = []) {
 	const settings = withInheritedPaths(new Map([[RUBY_COVERAGE_KEY, RUBY_COVERAGE], ...dumped]));
 	const tree = moduleTree(settings);
@@ -109570,17 +109580,13 @@ function stageAnalysis(dumped, roots, staging, buildTool, pullRequest, extraFile
 			out[key] = value;
 			continue;
 		}
-		const { entries, located } = stagePaths(key, bareKey, value, settings.get(tree.keyOf(prefix, "sonar.projectBaseDir") ?? "") ?? roots.workspace, roots, tree.parents.size > 0, leftOut);
+		const { entries, located } = stagePaths(key, bareKey, value, baseOf(settings, tree, prefix) ?? roots.workspace, roots, tree.parents.size > 0, leftOut);
 		if (isShipped) located.forEach(ship);
 		if (entries.length > 0 || !isShipped) out[key] = entries.join(",");
 	}
-	const isOut = (prefix, bareKey) => prefix !== void 0 && (prefix + bareKey in out || isOut(tree.parents.get(prefix), bareKey));
-	for (const key of settings.keys()) {
-		const { prefix, bareKey } = tree.split(key);
-		if (!(key in out) && isOut(tree.parents.get(prefix), bareKey)) out[key] = "";
-	}
+	stopInheritance(out, settings.keys(), tree);
 	for (const prefix of tree.prefixes) {
-		const base = settings.get(tree.keyOf(prefix, "sonar.projectBaseDir") ?? "");
+		const base = baseOf(settings, tree, prefix);
 		if (base) implicitReports(base, roots).forEach(ship);
 	}
 	for (const path of extraFiles) {

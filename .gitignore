@@ -17,6 +17,8 @@ Thumbs.db
 target/
 build/
 .gradle/
+# The Kotlin compiler's session files, which the Gradle fixture's builds leave behind.
+.kotlin/
 # The Node and npm frontend-maven-plugin installs.
 fixtures/maven/frontend/node/
 # The Python fixture's environment and test output.

@@ -44,13 +44,15 @@ If Sonar adds a helper program, the check fails and shows its command line.
 Review it, then add its path to `.github/fork-path-programs.txt`.
 
 When Mutation testing fails on new survivors, its log lists each one: the line,
-the code and what Stryker put in its place. Add a test that fails on that
-change. Some changes don't alter what the code does, so no test can fail on
-them. Put `// Stryker disable next-line <mutator>: <reason>` above such a line.
-A known survivor also counts as new when the pull request changes the code it
-mutates. Moving that code to another line or file doesn't. When only the score
-is too low, the log lists no survivors. The run's `mutation.html` artifact shows
-every mutant in a web page.
+the code and what Stryker put in its place. If the same change already survived
+elsewhere in the file, the log also gives those lines, since it can't tell which
+one is new. Add a test that fails on that change. Some changes don't alter what
+the code does, so no test can fail on them. Put
+`// Stryker disable next-line <mutator>: <reason>` above such a line. A known
+survivor also counts as new when the pull request changes the code it mutates.
+Moving that code to another line or file doesn't. When only the score is too
+low, the log lists no survivors. The run's `mutation.html` artifact shows every
+mutant in a web page.
 
 `npm run test:mutation` runs Stryker locally. It reuses the results in
 `reports/stryker-incremental.json`. Without them it tests every mutant, which

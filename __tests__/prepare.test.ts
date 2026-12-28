@@ -25,6 +25,7 @@ import {
   STAND_IN_SCRIPT
 } from '../src/prepare.js'
 import type { BuildTool } from '../src/build-tool.js'
+import { windows } from '../__fixtures__/platform.js'
 import { moduleTree } from '../src/settings.js'
 
 let root: string
@@ -660,6 +661,93 @@ describe('stageAnalysis', () => {
       existsSync(join(staging, 'workspace/app/build/test-results/b.xml'))
     ).toBe(true)
     expect(existsSync(join(staging, 'home/reports/lint.xml'))).toBe(true)
+  })
+
+  // The entries a setting with this pattern gets.
+  const expanded = (key: string, pattern: string): string | undefined => {
+    rmSync(staging, { recursive: true, force: true })
+    return stageAnalysis(
+      new Map([
+        ['sonar.projectBaseDir', workspace],
+        [key, pattern]
+      ]),
+      { workspace, home },
+      staging,
+      'scanner'
+    ).settings[key]
+  }
+
+  it("finds reports as Sonar's analyzers do, not as Node's glob", () => {
+    const key = 'sonar.python.coverage.reportPaths'
+    for (const path of [
+      '.tox/py/a.xml',
+      'r/.b.xml',
+      'r/c.xml',
+      'r/d.XML',
+      '{x}/[1]/e.xml',
+      'r/dir.xml/f.txt',
+      '.git/g.xml',
+      'r/.git/h.xml'
+    ])
+      file(join(workspace, path))
+    expect(expanded(key, '**/*.xml')).toBe(
+      '.tox/py/a.xml,r/.b.xml,r/c.xml,{workspace}/{x}/[1]/e.xml'
+    )
+    expect(expanded(key, '**.xml')).toBe(expanded(key, '**/*.xml'))
+    expect(expanded(key, 'r/*.xml')).toBe('r/.b.xml,r/c.xml')
+    expect(expanded(key, '{x}/[1]/*')).toBe('{workspace}/{x}/[1]/e.xml')
+    expect(expanded(key, '{r,x}/*')).toBeUndefined()
+    expect(expanded(key, 'missing/*.xml')).toBeUndefined()
+  })
+
+  it('looks in the module for a pattern with a leading slash', () => {
+    const key = 'sonar.javascript.lcov.reportPaths'
+    for (const path of ['no-such-root/a.info', 'b.info'])
+      file(join(workspace, path))
+    expect(expanded(key, '/no-such-root/*.info')).toBe('no-such-root/a.info')
+    expect(expanded(key, String.raw`\no-such-root\*.info`)).toBe(
+      'no-such-root/a.info'
+    )
+    expect(expanded(key, '/*.info')).toBe('b.info')
+    expect(expanded(key, '/**/*.info')).toBe('b.info,no-such-root/a.info')
+  })
+
+  it("starts at the pattern's fixed part, as JaCoCo does", () => {
+    const key = 'sonar.coverage.jacoco.xmlReportPaths'
+    file(join(workspace, 'r/c.xml'))
+    expect(expanded(key, './r/../r/c.*')).toBe('r/c.xml')
+    expect(expanded(key, String.raw`..\work\r\c.*`)).toBe('../work/r/c.xml')
+    expect(expanded(key, join(workspace, 'r/*.xml'))).toBe(
+      '{workspace}/r/c.xml'
+    )
+  })
+
+  it('finds no reports through a link to a directory, unless the pattern names it', () => {
+    const key = 'sonar.coverage.jacoco.xmlReportPaths'
+    file(join(workspace, 'real/a.xml'))
+    symlinkSync(
+      join(workspace, 'real'),
+      join(workspace, 'linked.xml'),
+      'junction'
+    )
+    expect(expanded(key, '**/*.xml')).toBe('real/a.xml')
+    expect(expanded(key, 'linked.xml/*.xml')).toBe('linked.xml/a.xml')
+  })
+
+  it.skipIf(windows)('takes links to reports, but no broken ones', () => {
+    const key = 'sonar.python.coverage.reportPaths'
+    file(join(workspace, 'real/a.xml'))
+    symlinkSync('real/a.xml', join(workspace, 'b.xml'))
+    symlinkSync('missing.xml', join(workspace, 'c.xml'))
+    expect(expanded(key, '*.xml')).toBe('b.xml')
+  })
+
+  it("finds class directories as Java's glob does", () => {
+    for (const path of ['a/classes/A.class', 'b/classes/B.class'])
+      file(join(workspace, path))
+    expect(expanded('sonar.java.binaries', '**/[ab]/classes')).toBe(
+      'a/classes,b/classes'
+    )
   })
 
   it('drops the matches of a pattern leaving the workspace', () => {

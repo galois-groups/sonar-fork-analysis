@@ -4,9 +4,11 @@ import {
   globSync,
   mkdirSync,
   readdirSync,
-  writeFileSync
+  statSync,
+  writeFileSync,
+  type Dirent
 } from 'node:fs'
-import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { isAbsolute, join, normalize, relative, resolve, sep } from 'node:path'
 import type { BuildTool } from './build-tool.js'
 import { OFFLINE_PROXY } from './languages.js'
 import {
@@ -16,10 +18,13 @@ import {
   WILDCARD,
   byCodeUnit,
   isPathList,
+  isReport,
   isShippedPath,
   moduleTree,
+  wildcardPattern,
   type ModuleTree
 } from './settings.js'
+import { isGitDirectory } from './unpack.js'
 import type { LeftOut } from './warnings.js'
 
 export const ARTIFACT_FORMAT = 1
@@ -232,6 +237,51 @@ function filesUnder(directory: string): string[] {
     .map((entry) => join(entry.parentPath, entry.name))
 }
 
+function entriesOf(directory: string): Dirent[] {
+  try {
+    return readdirSync(directory, { withFileTypes: true })
+  } catch {
+    // Missing or unreadable: no reports to find there.
+    return []
+  }
+}
+
+// Where to look for a pattern's matches: the directory before its first wildcard.
+function fixedPart(pattern: string): string {
+  return pattern.slice(
+    0,
+    pattern.lastIndexOf('/', pattern.search(WILDCARD)) + 1
+  )
+}
+
+// The files a report pattern matches, found as Sonar's analyzers do: hidden ones included, without
+// following links to directories. JaCoCo's starts at the pattern's fixed part, which may be absolute or
+// hold '..'. The others only look in the module and drop a leading slash. The search doesn't enter .git,
+// since the analysis takes no files from it.
+function* reportFiles(pattern: string, base: string): Generator<string> {
+  let path = pattern.replaceAll('\\', '/')
+  if (path.startsWith('/')) {
+    const root = fixedPart(path)
+    if (root === '/' || !existsSync(root)) path = path.slice(1)
+  }
+  const start = fixedPart(path)
+  const matcher = wildcardPattern(path.slice(start.length))
+  const pending = ['']
+  for (const directory of pending)
+    for (const entry of entriesOf(resolve(base, start + directory))) {
+      const rel = directory + entry.name
+      const file = resolve(base, start + rel)
+      if (entry.isDirectory()) {
+        if (!isGitDirectory(entry.name)) pending.push(`${rel}/`)
+      } else if (
+        matcher.test(rel) &&
+        existsSync(file) &&
+        statSync(file).isFile()
+      )
+        yield posix(normalize(start + rel))
+    }
+}
+
 function isPath(bareKey: string): boolean {
   return (
     isShippedPath(bareKey) ||
@@ -275,10 +325,16 @@ function stagePaths(
 ): { entries: string[]; located: [Root, string][] } {
   const isShipped = isShippedPath(bareKey)
   // Only the matching files are shipped, so the analysis gets them listed instead of the pattern, unless
-  // the analyzer needs the pattern itself.
+  // the analyzer needs the pattern itself. Java looks for class directories and libraries with a glob of
+  // its own. Like Node's, it matches directories and reads brackets as a set. Unlike Node's, it also
+  // looks in hidden folders: here **/*.jar misses jars in .m2, but .m2/**/*.jar finds them.
+  const matches = (pattern: string): string[] =>
+    isReport(bareKey)
+      ? [...reportFiles(pattern, base)]
+      : globSync(pattern, { cwd: base }).map(posix)
   const expanded = pathEntries(bareKey, value).flatMap((entry) =>
     isShipped && WILDCARD.test(entry)
-      ? globSync(entry, { cwd: base }).map(posix).sort(byCodeUnit)
+      ? matches(entry).sort(byCodeUnit)
       : [entry]
   )
   const entries: string[] = []
@@ -299,8 +355,11 @@ function stagePaths(
       continue
     }
     located.push(where)
-    // Relative entries stay relative: they resolve against the module the same way on both sides.
-    entries.push(isAbsolute(entry) ? token(...where) : entry)
+    // Relative entries stay relative: they resolve against the module the same way on both sides. The
+    // analysis takes a leading brace for a placeholder.
+    entries.push(
+      isAbsolute(entry) || entry.startsWith('{') ? token(...where) : entry
+    )
   }
   const pattern = value.trim()
   if (entries.length > 0 && isReportPattern(bareKey, pattern))

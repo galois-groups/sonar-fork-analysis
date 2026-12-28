@@ -67,17 +67,42 @@ export function survivors(report: Report): Survivor[] {
 const key = (mutant: Survivor): string =>
   JSON.stringify([mutant.mutator, mutant.original, mutant.replacement])
 
-// Matched by what they change rather than by file and line, since code added above a survivor or
-// moved to another file takes it along. Each known survivor accounts for one in the new report: a
-// second copy of the same code is new.
+const keyInFile = (mutant: Survivor): string => mutant.file + key(mutant)
+
+// Each known survivor accounts for one mutant with the same id. Returns what's left of both.
+function unmatched(
+  mutants: Survivor[],
+  known: Survivor[],
+  id: (mutant: Survivor) => string
+): { mutants: Survivor[]; known: Survivor[] } {
+  const left = Map.groupBy(known, id)
+  return {
+    mutants: mutants.filter((mutant) => !left.get(id(mutant))?.shift()),
+    known: [...left.values()].flat()
+  }
+}
+
+// Matched by what they change rather than by line, since code added above a survivor moves it. Within
+// the same file first, so a second copy counts as new in the file that gained it. The rest may have
+// moved to another file.
 export function newSurvivors(baseline: Report, current: Report): Survivor[] {
-  const known = new Map<string, number>()
-  for (const mutant of survivors(baseline))
-    known.set(key(mutant), (known.get(key(mutant)) ?? 0) + 1)
-  return survivors(current).filter((mutant) => {
-    const left = known.get(key(mutant)) ?? 0
-    if (left === 0) return true
-    known.set(key(mutant), left - 1)
-    return false
-  })
+  const rest = unmatched(survivors(current), survivors(baseline), keyInFile)
+  return unmatched(rest.mutants, rest.known, key).mutants
+}
+
+// The other lines of the file where the same change survives and that aren't reported themselves: any
+// of them may be the new one.
+export function otherLines(
+  report: Report,
+  mutant: Survivor,
+  reported: Survivor[]
+): number[] {
+  const linesIn = (mutants: Survivor[]): Set<number> =>
+    new Set(
+      mutants
+        .filter((other) => keyInFile(other) === keyInFile(mutant))
+        .map((other) => other.line)
+    )
+  const known = linesIn(reported)
+  return [...linesIn(survivors(report))].filter((line) => !known.has(line))
 }

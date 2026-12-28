@@ -29989,6 +29989,7 @@ var PLAIN_KEYS = /* @__PURE__ */ new Set([
 	"sonar.cpd.exclusions",
 	"sonar.filesize.limit",
 	"sonar.java.ignoreUnnamedModuleForSplitPackage",
+	"sonar.java.useJdkReleaseOption",
 	"sonar.android.detected",
 	"sonar.android.minsdkversion.min",
 	"sonar.android.minsdkversion.max",

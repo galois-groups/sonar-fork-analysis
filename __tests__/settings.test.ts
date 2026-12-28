@@ -271,6 +271,7 @@ describe('isAllowed', () => {
     'sonar.typescript.tsconfigPaths',
     'sonar.python.version',
     'sonar.android.minsdkversion.min',
+    'sonar.java.useJdkReleaseOption',
     'sonar.cobol.dialect',
     'sonar.cobol.copy.directories',
     'sonar.cobol.compilationConstants.1.value',

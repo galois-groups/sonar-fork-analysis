@@ -109672,12 +109672,24 @@ function posix(path) {
 }
 function locate(path, roots) {
 	for (const root of ["workspace", "home"]) {
-		const rel = relative(roots[root], path);
-		if (!rel.startsWith("..") && !isAbsolute(rel)) return [root, rel];
+		const rel = pathWithin(roots[root], path);
+		if (rel !== void 0) return [root, rel];
 	}
 }
+function pathWithin(root, path) {
+	const rel = relative(root, path);
+	return rel.startsWith("..") || isAbsolute(rel) ? void 0 : rel;
+}
+function locateSdkJar(bareKey, path, sdk) {
+	if (!sdk || !bareKey.endsWith(".libraries") || !path.endsWith(".jar")) return void 0;
+	const rel = pathWithin(sdk, path);
+	return rel === void 0 ? void 0 : ["androidSdk", rel];
+}
+function inArtifact(root, rel) {
+	return root === "androidSdk" ? join("home", "android-sdk", rel) : join(root, rel);
+}
 function token(root, rel) {
-	return rel === "" ? `{${root}}` : `{${root}}/${rel.split(sep$2).join("/")}`;
+	return posix(inArtifact(root, rel)).replace(/[^/]+/, "{$&}");
 }
 function filesUnder(directory) {
 	return readdirSync(directory, {
@@ -109733,7 +109745,7 @@ function stagePaths(key, bareKey, value, base, roots, skipMissing, leftOut) {
 	for (const entry of expanded) {
 		const path = resolve(base, entry);
 		if ((isShipped || skipMissing && !WILDCARD.test(entry)) && !existsSync(path)) continue;
-		const where = locate(path, roots);
+		const where = locate(path, roots) ?? locateSdkJar(bareKey, path, roots.androidSdk);
 		if (!where) {
 			leftOut.push({
 				kind: "entry",
@@ -109823,7 +109835,7 @@ function stageAnalysis(dumped, roots, staging, buildTool, pullRequest, extraFile
 		if (located) ship(located);
 	}
 	mkdirSync(staging);
-	for (const [root, rel] of shipped.values()) cpSync(join(roots[root], rel), join(staging, root, rel), {
+	for (const [root, rel] of shipped.values()) cpSync(join(roots[root], rel), join(staging, inArtifact(root, rel)), {
 		recursive: true,
 		dereference: true
 	});
@@ -110827,7 +110839,8 @@ async function prepare(inputs) {
 	const staging = join(temp, "artifact");
 	const staged = stageAnalysis(kept, {
 		workspace,
-		home: homedir()
+		home: homedir(),
+		androidSdk: process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT
 	}, staging, tool.name, pullRequestNumber(), types.files, types.links);
 	warnLeftOut(staged.leftOut, (counts) => `The artifact leaves out ${counts} outside the workspace. The job summary lists them.`);
 	if (!process.env.ACTIONS_RUNTIME_TOKEN) {

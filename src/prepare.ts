@@ -44,8 +44,12 @@ const DEFAULT_REPORTS: [string, string][] = [
   ['sonar.ruby.coverage.reportPaths', 'coverage/.resultset.json']
 ]
 
-type Root = 'workspace' | 'home'
-export type Roots = Record<Root, string>
+type Root = 'workspace' | 'home' | 'androidSdk'
+export type Roots = {
+  workspace: string
+  home: string
+  androidSdk?: string | undefined
+}
 
 export function simulationProperties(dumpFile: string): string[] {
   // Older plugins read the first name, current ones the second. Not an unreachable sonar.host.url:
@@ -221,14 +225,39 @@ export function posix(path: string): string {
 
 export function locate(path: string, roots: Roots): [Root, string] | undefined {
   for (const root of ['workspace', 'home'] as const) {
-    const rel = relative(roots[root], path)
-    if (!rel.startsWith('..') && !isAbsolute(rel)) return [root, rel]
+    const rel = pathWithin(roots[root], path)
+    if (rel !== undefined) return [root, rel]
   }
   return undefined
 }
 
+function pathWithin(root: string, path: string): string | undefined {
+  const rel = relative(root, path)
+  return rel.startsWith('..') || isAbsolute(rel) ? undefined : rel
+}
+
+// The Android plugin for Gradle lists the SDK's own jars as libraries, such as android.jar with the types
+// of Android itself. Most runners keep the SDK outside the home directory, where other libraries are.
+function locateSdkJar(
+  bareKey: string,
+  path: string,
+  sdk?: string
+): [Root, string] | undefined {
+  if (!sdk || !bareKey.endsWith('.libraries') || !path.endsWith('.jar'))
+    return undefined
+  const rel = pathWithin(sdk, path)
+  return rel === undefined ? undefined : ['androidSdk', rel]
+}
+
+// Where the artifact holds a file. The analysis knows no SDK, so its jars join the other libraries.
+function inArtifact(root: Root, rel: string): string {
+  return root === 'androidSdk'
+    ? join('home', 'android-sdk', rel)
+    : join(root, rel)
+}
+
 function token(root: Root, rel: string): string {
-  return rel === '' ? `{${root}}` : `{${root}}/${rel.split(sep).join('/')}`
+  return posix(inArtifact(root, rel)).replace(/[^/]+/, '{$&}')
 }
 
 function filesUnder(directory: string): string[] {
@@ -344,7 +373,8 @@ function stagePaths(
     // A pattern left here doesn't name a file itself, so it stays for the analysis to report.
     const isSkipped = isShipped || (skipMissing && !WILDCARD.test(entry))
     if (isSkipped && !existsSync(path)) continue
-    const where = locate(path, roots)
+    const where =
+      locate(path, roots) ?? locateSdkJar(bareKey, path, roots.androidSdk)
     if (!where) {
       leftOut.push({
         kind: 'entry',
@@ -496,10 +526,14 @@ export function stageAnalysis(
 
   mkdirSync(staging)
   for (const [root, rel] of shipped.values()) {
-    cpSync(join(roots[root], rel), join(staging, root, rel), {
-      recursive: true,
-      dereference: true
-    })
+    cpSync(
+      join(roots[root] as string, rel),
+      join(staging, inArtifact(root, rel)),
+      {
+        recursive: true,
+        dereference: true
+      }
+    )
   }
   writeFileSync(
     join(staging, 'settings.json'),

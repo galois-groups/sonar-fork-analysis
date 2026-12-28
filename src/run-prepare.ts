@@ -76,7 +76,8 @@ export async function prepare(inputs: Inputs): Promise<void> {
     kept,
     {
       workspace,
-      home: homedir()
+      home: homedir(),
+      androidSdk: process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT
     },
     staging,
     tool.name,

@@ -2,13 +2,15 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import {
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { dirname, join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { basename, dirname, join } from 'node:path'
 import * as artifact from '../__fixtures__/artifact.js'
 import * as core from '../__fixtures__/core.js'
 import { exec } from '../__fixtures__/exec.js'
@@ -97,6 +99,26 @@ describe('run in prepare mode', () => {
       `The Maven build failed with exit code 1:\n\n<pre>${escaped('[ERROR] Failed to execute goal compiler:compile')}</pre>`
     )
   })
+
+  it.each(['ANDROID_HOME', 'ANDROID_SDK_ROOT'])(
+    'finds the Android SDK through %s',
+    async (variable) => {
+      delete process.env.ANDROID_HOME
+      delete process.env.ANDROID_SDK_ROOT
+      const sdk = mkdtempSync(join(tmpdir(), 'sdk-'))
+      process.env[variable] = sdk
+      writeFileSync(join(sdk, 'android.jar'), '')
+      simulate(
+        `sonar.projectBaseDir=${project}\nsonar.java.libraries=${sdk.replaceAll('\\', '/')}/android.jar`
+      )
+
+      await run()
+
+      rmSync(sdk, { recursive: true })
+      const [, files] = artifact.uploadArtifact.mock.calls[0]
+      expect(files.map((path) => basename(path))).toContain('android.jar')
+    }
+  )
 
   it('passes the simulation settings after build-arguments, so they win', async () => {
     inputs['build-arguments'] =

@@ -80,6 +80,18 @@ describe('resolveSettings', () => {
     expect(resolved.leftOut).toEqual([])
   })
 
+  it('lists no reports for a pattern without the files the artifact shipped', () => {
+    const key = 'sonar.python.xunit.reportPath'
+    file(join(workspace, 'reports/1.xml'))
+    const resolved = resolveSettings(
+      { [key]: 'reports/*.xml' },
+      workspace,
+      home
+    )
+    expect(resolved.properties.get(key)).toBe('reports/*.xml')
+    expect(resolved.reports).toEqual([])
+  })
+
   it('lists the report files where they land in the checkout', () => {
     const resolved = resolveSettings(
       {

@@ -109855,15 +109855,15 @@ function resolveSettings(settings, workspace, home, shipped) {
 			continue;
 		}
 		const base = bases.get(prefix);
-		if (isReportPattern(bareKey, value) && !REREAD_PATH.test(value)) {
+		if (isPassedPattern(bareKey, value)) {
 			properties.set(key, value);
-			if (shipped) reports = reports.concat(shippedMatches(value, base, places, shipped));
+			reports = reports.concat(shippedMatches(value, base, places, shipped));
 			continue;
 		}
 		const paths = resolvePaths(key, bareKey, value, base, places, leftOut);
 		if (!paths) continue;
 		properties.set(key, paths.join(","));
-		if (bareKey === "sonar.sources" || bareKey === "sonar.tests") {
+		if (isSourceList(bareKey)) {
 			withSources.add(prefix);
 			sourceRoots = sourceRoots.concat(paths.map((path) => realPath(path)));
 		}
@@ -109877,7 +109877,14 @@ function resolveSettings(settings, workspace, home, shipped) {
 		leftOut
 	};
 }
+function isPassedPattern(bareKey, value) {
+	return isReportPattern(bareKey, value) && !REREAD_PATH.test(value);
+}
+function isSourceList(bareKey) {
+	return bareKey === "sonar.sources" || bareKey === "sonar.tests";
+}
 function shippedMatches(pattern, base, places, shipped) {
+	if (shipped === void 0) return [];
 	const module = relative(places.workspace, base);
 	return globSync(pattern, { cwd: join(shipped, module) }).map((match) => join(places.realWorkspace, module, match));
 }

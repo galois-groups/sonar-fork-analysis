@@ -137,16 +137,15 @@ export function resolveSettings(
       continue
     }
     const base = bases.get(prefix) as string
-    if (isReportPattern(bareKey, value) && !REREAD_PATH.test(value)) {
+    if (isPassedPattern(bareKey, value)) {
       properties.set(key, value)
-      if (shipped)
-        reports = reports.concat(shippedMatches(value, base, places, shipped))
+      reports = reports.concat(shippedMatches(value, base, places, shipped))
       continue
     }
     const paths = resolvePaths(key, bareKey, value, base, places, leftOut)
     if (!paths) continue
     properties.set(key, paths.join(','))
-    if (bareKey === 'sonar.sources' || bareKey === 'sonar.tests') {
+    if (isSourceList(bareKey)) {
       withSources.add(prefix)
       // concat, as a spread would put every entry on the stack, which a long list overflows.
       sourceRoots = sourceRoots.concat(paths.map((path) => realPath(path)))
@@ -165,13 +164,22 @@ export function resolveSettings(
   return { properties, sourceRoots, reports, leftOut }
 }
 
+function isPassedPattern(bareKey: string, value: string): boolean {
+  return isReportPattern(bareKey, value) && !REREAD_PATH.test(value)
+}
+
+function isSourceList(bareKey: string): boolean {
+  return bareKey === 'sonar.sources' || bareKey === 'sonar.tests'
+}
+
 // Where the shipped files a module's pattern matches land in the checkout.
 function shippedMatches(
   pattern: string,
   base: string,
   places: Places,
-  shipped: string
+  shipped: string | undefined
 ): string[] {
+  if (shipped === undefined) return []
   const module = relative(places.workspace, base)
   return globSync(pattern, { cwd: join(shipped, module) }).map((match) =>
     join(places.realWorkspace, module, match)

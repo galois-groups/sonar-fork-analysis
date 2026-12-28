@@ -4,9 +4,11 @@ import {
   globSync,
   mkdirSync,
   readdirSync,
-  writeFileSync
+  statSync,
+  writeFileSync,
+  type Dirent
 } from 'node:fs'
-import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { isAbsolute, join, normalize, relative, resolve, sep } from 'node:path'
 import type { BuildTool } from './build-tool.js'
 import { OFFLINE_PROXY } from './languages.js'
 import {
@@ -16,10 +18,13 @@ import {
   WILDCARD,
   byCodeUnit,
   isPathList,
+  isReport,
   isShippedPath,
   moduleTree,
+  wildcardPattern,
   type ModuleTree
 } from './settings.js'
+import { isGitDirectory } from './unpack.js'
 import type { LeftOut } from './warnings.js'
 
 export const ARTIFACT_FORMAT = 1
@@ -232,6 +237,40 @@ function filesUnder(directory: string): string[] {
     .map((entry) => join(entry.parentPath, entry.name))
 }
 
+function entriesOf(directory: string): Dirent[] {
+  try {
+    return readdirSync(directory, { withFileTypes: true })
+  } catch {
+    // Missing or unreadable: no reports to find there.
+    return []
+  }
+}
+
+// The files a report pattern matches, found the way Sonar's analyzers do: from the directory before the
+// first wildcard, hidden files included, without following links to directories. Node's glob skips hidden
+// files. Git's directory stays out, since the analysis never takes files from it.
+function reportFiles(pattern: string, base: string): string[] {
+  const path = pattern.replaceAll('\\', '/')
+  const start = path.slice(0, path.lastIndexOf('/', path.search(WILDCARD)) + 1)
+  const matcher = wildcardPattern(path.slice(start.length))
+  const found: string[] = []
+  const pending = ['']
+  for (const directory of pending)
+    for (const entry of entriesOf(resolve(base, start + directory))) {
+      const rel = directory + entry.name
+      const file = resolve(base, start + rel)
+      if (entry.isDirectory()) {
+        if (!isGitDirectory(entry.name)) pending.push(`${rel}/`)
+      } else if (
+        matcher.test(rel) &&
+        existsSync(file) &&
+        statSync(file).isFile()
+      )
+        found.push(posix(normalize(start + rel)))
+    }
+  return found
+}
+
 function isPath(bareKey: string): boolean {
   return (
     isShippedPath(bareKey) ||
@@ -275,10 +314,15 @@ function stagePaths(
 ): { entries: string[]; located: [Root, string][] } {
   const isShipped = isShippedPath(bareKey)
   // Only the matching files are shipped, so the analysis gets them listed instead of the pattern, unless
-  // the analyzer needs the pattern itself.
+  // the analyzer needs the pattern itself. Java looks for class directories and libraries with a glob of
+  // its own. Like Node's, it matches directories and reads brackets as a set.
+  const matches = (pattern: string): string[] =>
+    isReport(bareKey)
+      ? reportFiles(pattern, base)
+      : globSync(pattern, { cwd: base }).map(posix)
   const expanded = pathEntries(bareKey, value).flatMap((entry) =>
     isShipped && WILDCARD.test(entry)
-      ? globSync(entry, { cwd: base }).map(posix).sort(byCodeUnit)
+      ? matches(entry).sort(byCodeUnit)
       : [entry]
   )
   const entries: string[] = []

@@ -3,13 +3,13 @@ import fs$1, { accessSync, appendFileSync, constants, copyFileSync, cpSync, exis
 import * as crypto$3 from "crypto";
 import { ok } from "assert";
 import os, { EOL as EOL$1, homedir, tmpdir } from "node:os";
-import { basename, delimiter as delimiter$1, dirname, isAbsolute, join, relative, resolve, sep as sep$2 } from "node:path";
+import { basename, delimiter as delimiter$1, dirname, isAbsolute, join, normalize, relative, resolve, sep as sep$2 } from "node:path";
 import { setTimeout as setTimeout$1 } from "node:timers/promises";
 import * as util$1 from "util";
 import { createRequire } from "module";
 import os$1, { EOL as EOL$2 } from "os";
 import * as path from "path";
-import { normalize, resolve as resolve$1 } from "path";
+import { normalize as normalize$1, resolve as resolve$1 } from "path";
 import util$2, { inspect, types as types$1 } from "node:util";
 import process$1 from "node:process";
 import Stream, { Readable, Transform, finished } from "node:stream";
@@ -34919,13 +34919,13 @@ function validateRootDirectory(rootDirectory) {
 */
 function getUploadZipSpecification(filesToZip, rootDirectory) {
 	const specification = [];
-	rootDirectory = normalize(rootDirectory);
+	rootDirectory = normalize$1(rootDirectory);
 	rootDirectory = resolve$1(rootDirectory);
 	for (let file of filesToZip) {
 		const stats = fs.lstatSync(file, { throwIfNoEntry: false });
 		if (!stats) throw new Error(`File ${file} does not exist`);
 		if (!stats.isDirectory()) {
-			file = normalize(file);
+			file = normalize$1(file);
 			file = resolve$1(file);
 			if (!file.startsWith(rootDirectory)) throw new Error(`The rootDirectory: ${rootDirectory} is not a parent directory of the file: ${file}`);
 			const uploadPath = file.replace(rootDirectory, "");
@@ -109389,247 +109389,6 @@ async function serverLanguages(host, token) {
 function untestedLanguages(languages) {
 	return languages.filter((language) => !TESTED_LANGUAGES.includes(language));
 }
-var IMPLICIT_REPORTS = [
-	"target/site/jacoco/jacoco.xml",
-	"target/site/jacoco-it/jacoco.xml",
-	"build/reports/jacoco/test/jacocoTestReport.xml"
-];
-var DEFAULT_REPORTS = [
-	["sonar.python.coverage.reportPaths", "coverage-reports/*coverage-*.xml"],
-	["sonar.python.xunit.reportPath", "xunit-reports/xunit-result-*.xml"],
-	["sonar.ruby.coverage.reportPaths", "coverage/.resultset.json"]
-];
-function simulationProperties(dumpFile) {
-	return [
-		...OFFLINE_PROXY,
-		`-Dsonar.scanner.dumpToFile=${dumpFile}`,
-		`-Dsonar.scanner.internal.dumpToFile=${dumpFile}`
-	];
-}
-function npmSimulationProperties(dumpFile, placeholder, userHome, hostUrl) {
-	const properties = [
-		`-Dsonar.scanner.internal.dumpToFile=${dumpFile}`,
-		"-Dsonar.scanner.internal.sqVersion=2025.1",
-		`-Dsonar.scanner.javaExePath=${placeholder}`,
-		`-Dsonar.scanner.engineJarPath=${placeholder}`,
-		`-Dsonar.userHome=${userHome}`
-	];
-	if (hostUrl) properties.push(`-Dsonar.host.url=${hostUrl}`);
-	return properties;
-}
-function pythonSimulationProperties(standIn, placeholder, userHome) {
-	return [
-		"-Dsonar.token=placeholder",
-		"-Dsonar.projectKey=placeholder",
-		`-Dsonar.scanner.javaExePath=${standIn.node}`,
-		`-Dsonar.scanner.javaOpts=${shellQuoted(standIn.script)}`,
-		`-Dsonar.scanner.engineJarPath=${placeholder}`,
-		`-Dsonar.userHome=${userHome}`,
-		"-Dsonar.host.url="
-	];
-}
-function simulationFailure(exitCode, output) {
-	return `pysonar failed with exit code ${exitCode}${/The provided token is invalid/.test(output) ? ": before 1.8.0, pysonar downloads the engine from the server first, which refuses it without a token. Update it to 1.8.0 or later" : ""}`;
-}
-function shellQuoted(text) {
-	return `'${text.replaceAll("'", "'\"'\"'")}'`;
-}
-var STAND_IN_SCRIPT = [
-	"import { writeFileSync } from 'node:fs'",
-	"const chunks = []",
-	"process.stdin.on('data', (chunk) => chunks.push(chunk))",
-	"process.stdin.on('end', () => writeFileSync(new URL('dump.json', import.meta.url), Buffer.concat(chunks)))",
-	""
-].join("\n");
-function resolveModuleBases(settings, workingDirectory) {
-	const tree = moduleTree(settings);
-	const resolved = new Map(settings);
-	const bases = /* @__PURE__ */ new Map();
-	const derived = [];
-	for (const prefix of tree.prefixes) {
-		const key = tree.keyOf(prefix, "sonar.projectBaseDir");
-		const value = key === void 0 ? void 0 : settings.get(key);
-		const parentPrefix = tree.parents.get(prefix);
-		const parent = parentPrefix === void 0 ? workingDirectory : bases.get(parentPrefix);
-		if (parent === void 0 || prefix === "" && value === void 0) continue;
-		const base = moduleBase(prefix, parentPrefix ?? "", parent, value);
-		bases.set(prefix, base);
-		if (key === void 0) derived.push(prefix);
-		resolved.set(key ?? `${prefix}sonar.projectBaseDir`, base);
-	}
-	checkDerived(resolved, derived);
-	return resolved;
-}
-function moduleBase(prefix, parentPrefix, parent, value) {
-	return value === void 0 ? join(parent, prefix.slice(parentPrefix.length, -1)) : resolve(parent, value);
-}
-function checkDerived(settings, prefixes) {
-	const tree = moduleTree(settings);
-	for (const prefix of prefixes) if (tree.keyOf(prefix, "sonar.projectBaseDir") !== `${prefix}sonar.projectBaseDir`) throw new Error(`Could not give module ${prefix.slice(0, -1)} its base directory`);
-}
-var ARTIFACT_PREFIX = "sonar-fork-analysis-";
-function artifactName(projectKey) {
-	if (!/^[\w.:-]+$/.test(projectKey)) throw new Error(`Invalid project key '${projectKey}'`);
-	return `${ARTIFACT_PREFIX}${projectKey.replaceAll(":", "_")}`;
-}
-function directArtifactName(projectKey) {
-	return `${artifactName(projectKey)}+direct`;
-}
-var MINIMUM_PLUGIN = {
-	maven: "sonar-maven-plugin 3.2",
-	gradle: "the org.sonarqube plugin 2.1"
-};
-function missingDump(tool) {
-	if (tool.name === "scanner") return "The Sonar scanner succeeded but wrote no analysis settings";
-	if (tool.name === "npm") return "The npm scanner succeeded but wrote no analysis settings; the fork path needs @sonar/scan 4.2.7 or later";
-	if (tool.name === "python") return "pysonar succeeded but didn't pass its settings to the engine: check that sonar.scanner.dryRun is not set";
-	return `The ${tool.name === "maven" ? "Maven" : "Gradle"} build succeeded but its Sonar plugin wrote no analysis settings; the fork path needs ${MINIMUM_PLUGIN[tool.name]} or later`;
-}
-function posix(path) {
-	return path.split(sep$2).join("/");
-}
-function locate(path, roots) {
-	for (const root of ["workspace", "home"]) {
-		const rel = relative(roots[root], path);
-		if (!rel.startsWith("..") && !isAbsolute(rel)) return [root, rel];
-	}
-}
-function token(root, rel) {
-	return rel === "" ? `{${root}}` : `{${root}}/${rel.split(sep$2).join("/")}`;
-}
-function filesUnder(directory) {
-	return readdirSync(directory, {
-		withFileTypes: true,
-		recursive: true
-	}).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name));
-}
-function isPath(bareKey) {
-	return isShippedPath(bareKey) || isCheckoutPath(bareKey) || OUTPUT_PATH_KEYS.has(bareKey);
-}
-function pathEntries(bareKey, value) {
-	return (isPathList(bareKey) ? value.split(",") : [value]).map((path) => path.trim()).filter((path) => path !== "");
-}
-function mayMiss(key, dumped, tree) {
-	const { prefix, bareKey } = tree.split(key);
-	const isSources = bareKey === "sonar.sources";
-	if ([...tree.parents.values()].includes(prefix) && (isSources || bareKey === "sonar.tests")) return true;
-	return isCheckoutPath(bareKey) && !isSources && !dumped.has(key);
-}
-function stagePaths(key, bareKey, value, base, roots, skipMissing, leftOut) {
-	const isShipped = isShippedPath(bareKey);
-	const expanded = pathEntries(bareKey, value).flatMap((entry) => isShipped && WILDCARD.test(entry) ? globSync(entry, { cwd: base }).map(posix).sort(byCodeUnit) : [entry]);
-	const entries = [];
-	const located = [];
-	for (const entry of expanded) {
-		const path = resolve(base, entry);
-		if ((isShipped || skipMissing && !WILDCARD.test(entry)) && !existsSync(path)) continue;
-		const where = locate(path, roots);
-		if (!where) {
-			leftOut.push({
-				kind: "entry",
-				key,
-				entry,
-				text: `Dropped ${key} entry outside the workspace: ${entry}`
-			});
-			continue;
-		}
-		located.push(where);
-		entries.push(isAbsolute(entry) ? token(...where) : entry);
-	}
-	const pattern = value.trim();
-	if (entries.length > 0 && isReportPattern(bareKey, pattern)) return {
-		entries: [pattern],
-		located
-	};
-	return {
-		entries,
-		located
-	};
-}
-function implicitReports(base, roots) {
-	const located = [];
-	for (const report of IMPLICIT_REPORTS) {
-		const path = join(base, report);
-		const where = existsSync(path) && locate(path, roots);
-		if (where) located.push(where);
-	}
-	return located;
-}
-function baseOf(settings, tree, prefix) {
-	return settings.get(tree.keyOf(prefix, "sonar.projectBaseDir") ?? "");
-}
-function withInheritedPaths(settings) {
-	const tree = moduleTree(settings);
-	const completed = new Map(settings);
-	const pathsOf = new Map(tree.prefixes.map((prefix) => [prefix, /* @__PURE__ */ new Map()]));
-	for (const [key, value] of settings) {
-		const { prefix, bareKey } = tree.split(key);
-		if (isPath(bareKey)) pathsOf.get(prefix).set(bareKey, value);
-	}
-	for (const [prefix, parent] of tree.parents) {
-		const own = pathsOf.get(prefix);
-		for (const [bareKey, value] of pathsOf.get(parent)) {
-			if (own.has(bareKey)) continue;
-			own.set(bareKey, value);
-			if (pathEntries(bareKey, value).some((entry) => !isAbsolute(entry))) completed.set(prefix + bareKey, value);
-		}
-	}
-	return completed;
-}
-function stopInheritance(out, keys, tree) {
-	const isOut = (prefix, bareKey) => prefix !== void 0 && (prefix + bareKey in out || isOut(tree.parents.get(prefix), bareKey));
-	for (const key of keys) {
-		const { prefix, bareKey } = tree.split(key);
-		if (!(key in out) && isOut(tree.parents.get(prefix), bareKey)) out[key] = "";
-	}
-}
-function stageAnalysis(dumped, roots, staging, buildTool, pullRequest, extraFiles = [], links = []) {
-	const settings = withInheritedPaths(new Map([...DEFAULT_REPORTS, ...dumped]));
-	const tree = moduleTree(settings);
-	const shipped = /* @__PURE__ */ new Map();
-	const leftOut = [];
-	const out = {};
-	const ship = ([root, rel]) => {
-		shipped.set(`${root}:${rel}`, [root, rel]);
-	};
-	for (const [key, value] of settings) {
-		const { prefix, bareKey } = tree.split(key);
-		const isShipped = isShippedPath(bareKey);
-		if (!isPath(bareKey)) {
-			out[key] = value;
-			continue;
-		}
-		const { entries, located } = stagePaths(key, bareKey, value, baseOf(settings, tree, prefix) ?? roots.workspace, roots, mayMiss(key, dumped, tree), leftOut);
-		if (isShipped) located.forEach(ship);
-		if (entries.length > 0 || !isShipped) out[key] = entries.join(",");
-	}
-	stopInheritance(out, settings.keys(), tree);
-	for (const prefix of tree.prefixes) {
-		const base = baseOf(settings, tree, prefix);
-		if (base) implicitReports(base, roots).forEach(ship);
-	}
-	for (const path of extraFiles) {
-		const located = locate(path, roots);
-		if (located) ship(located);
-	}
-	mkdirSync(staging);
-	for (const [root, rel] of shipped.values()) cpSync(join(roots[root], rel), join(staging, root, rel), {
-		recursive: true,
-		dereference: true
-	});
-	writeFileSync(join(staging, "settings.json"), JSON.stringify({
-		format: 1,
-		buildTool,
-		pullRequest,
-		settings: out,
-		links
-	}, null, 2));
-	return {
-		settings: out,
-		files: filesUnder(staging),
-		leftOut
-	};
-}
 // src/unpack.ts
 function isWithin(path, root) {
 	return path === root || path.startsWith(root + sep$2);
@@ -109810,6 +109569,270 @@ function removeProjectSettings(workspace) {
 		force: true,
 		recursive: true
 	});
+}
+var IMPLICIT_REPORTS = [
+	"target/site/jacoco/jacoco.xml",
+	"target/site/jacoco-it/jacoco.xml",
+	"build/reports/jacoco/test/jacocoTestReport.xml"
+];
+var DEFAULT_REPORTS = [
+	["sonar.python.coverage.reportPaths", "coverage-reports/*coverage-*.xml"],
+	["sonar.python.xunit.reportPath", "xunit-reports/xunit-result-*.xml"],
+	["sonar.ruby.coverage.reportPaths", "coverage/.resultset.json"]
+];
+function simulationProperties(dumpFile) {
+	return [
+		...OFFLINE_PROXY,
+		`-Dsonar.scanner.dumpToFile=${dumpFile}`,
+		`-Dsonar.scanner.internal.dumpToFile=${dumpFile}`
+	];
+}
+function npmSimulationProperties(dumpFile, placeholder, userHome, hostUrl) {
+	const properties = [
+		`-Dsonar.scanner.internal.dumpToFile=${dumpFile}`,
+		"-Dsonar.scanner.internal.sqVersion=2025.1",
+		`-Dsonar.scanner.javaExePath=${placeholder}`,
+		`-Dsonar.scanner.engineJarPath=${placeholder}`,
+		`-Dsonar.userHome=${userHome}`
+	];
+	if (hostUrl) properties.push(`-Dsonar.host.url=${hostUrl}`);
+	return properties;
+}
+function pythonSimulationProperties(standIn, placeholder, userHome) {
+	return [
+		"-Dsonar.token=placeholder",
+		"-Dsonar.projectKey=placeholder",
+		`-Dsonar.scanner.javaExePath=${standIn.node}`,
+		`-Dsonar.scanner.javaOpts=${shellQuoted(standIn.script)}`,
+		`-Dsonar.scanner.engineJarPath=${placeholder}`,
+		`-Dsonar.userHome=${userHome}`,
+		"-Dsonar.host.url="
+	];
+}
+function simulationFailure(exitCode, output) {
+	return `pysonar failed with exit code ${exitCode}${/The provided token is invalid/.test(output) ? ": before 1.8.0, pysonar downloads the engine from the server first, which refuses it without a token. Update it to 1.8.0 or later" : ""}`;
+}
+function shellQuoted(text) {
+	return `'${text.replaceAll("'", "'\"'\"'")}'`;
+}
+var STAND_IN_SCRIPT = [
+	"import { writeFileSync } from 'node:fs'",
+	"const chunks = []",
+	"process.stdin.on('data', (chunk) => chunks.push(chunk))",
+	"process.stdin.on('end', () => writeFileSync(new URL('dump.json', import.meta.url), Buffer.concat(chunks)))",
+	""
+].join("\n");
+function resolveModuleBases(settings, workingDirectory) {
+	const tree = moduleTree(settings);
+	const resolved = new Map(settings);
+	const bases = /* @__PURE__ */ new Map();
+	const derived = [];
+	for (const prefix of tree.prefixes) {
+		const key = tree.keyOf(prefix, "sonar.projectBaseDir");
+		const value = key === void 0 ? void 0 : settings.get(key);
+		const parentPrefix = tree.parents.get(prefix);
+		const parent = parentPrefix === void 0 ? workingDirectory : bases.get(parentPrefix);
+		if (parent === void 0 || prefix === "" && value === void 0) continue;
+		const base = moduleBase(prefix, parentPrefix ?? "", parent, value);
+		bases.set(prefix, base);
+		if (key === void 0) derived.push(prefix);
+		resolved.set(key ?? `${prefix}sonar.projectBaseDir`, base);
+	}
+	checkDerived(resolved, derived);
+	return resolved;
+}
+function moduleBase(prefix, parentPrefix, parent, value) {
+	return value === void 0 ? join(parent, prefix.slice(parentPrefix.length, -1)) : resolve(parent, value);
+}
+function checkDerived(settings, prefixes) {
+	const tree = moduleTree(settings);
+	for (const prefix of prefixes) if (tree.keyOf(prefix, "sonar.projectBaseDir") !== `${prefix}sonar.projectBaseDir`) throw new Error(`Could not give module ${prefix.slice(0, -1)} its base directory`);
+}
+var ARTIFACT_PREFIX = "sonar-fork-analysis-";
+function artifactName(projectKey) {
+	if (!/^[\w.:-]+$/.test(projectKey)) throw new Error(`Invalid project key '${projectKey}'`);
+	return `${ARTIFACT_PREFIX}${projectKey.replaceAll(":", "_")}`;
+}
+function directArtifactName(projectKey) {
+	return `${artifactName(projectKey)}+direct`;
+}
+var MINIMUM_PLUGIN = {
+	maven: "sonar-maven-plugin 3.2",
+	gradle: "the org.sonarqube plugin 2.1"
+};
+function missingDump(tool) {
+	if (tool.name === "scanner") return "The Sonar scanner succeeded but wrote no analysis settings";
+	if (tool.name === "npm") return "The npm scanner succeeded but wrote no analysis settings; the fork path needs @sonar/scan 4.2.7 or later";
+	if (tool.name === "python") return "pysonar succeeded but didn't pass its settings to the engine: check that sonar.scanner.dryRun is not set";
+	return `The ${tool.name === "maven" ? "Maven" : "Gradle"} build succeeded but its Sonar plugin wrote no analysis settings; the fork path needs ${MINIMUM_PLUGIN[tool.name]} or later`;
+}
+function posix(path) {
+	return path.split(sep$2).join("/");
+}
+function locate(path, roots) {
+	for (const root of ["workspace", "home"]) {
+		const rel = relative(roots[root], path);
+		if (!rel.startsWith("..") && !isAbsolute(rel)) return [root, rel];
+	}
+}
+function token(root, rel) {
+	return rel === "" ? `{${root}}` : `{${root}}/${rel.split(sep$2).join("/")}`;
+}
+function filesUnder(directory) {
+	return readdirSync(directory, {
+		withFileTypes: true,
+		recursive: true
+	}).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name));
+}
+function entriesOf(directory) {
+	try {
+		return readdirSync(directory, { withFileTypes: true });
+	} catch {
+		return [];
+	}
+}
+function reportFiles(pattern, base) {
+	const path = pattern.replaceAll("\\", "/");
+	const start = path.slice(0, path.lastIndexOf("/", path.search(WILDCARD)) + 1);
+	const matcher = wildcardPattern(path.slice(start.length));
+	const found = [];
+	const pending = [""];
+	for (const directory of pending) for (const entry of entriesOf(resolve(base, start + directory))) {
+		const rel = directory + entry.name;
+		const file = resolve(base, start + rel);
+		if (entry.isDirectory()) {
+			if (!isGitDirectory(entry.name)) pending.push(`${rel}/`);
+		} else if (matcher.test(rel) && existsSync(file) && statSync(file).isFile()) found.push(posix(normalize(start + rel)));
+	}
+	return found;
+}
+function isPath(bareKey) {
+	return isShippedPath(bareKey) || isCheckoutPath(bareKey) || OUTPUT_PATH_KEYS.has(bareKey);
+}
+function pathEntries(bareKey, value) {
+	return (isPathList(bareKey) ? value.split(",") : [value]).map((path) => path.trim()).filter((path) => path !== "");
+}
+function mayMiss(key, dumped, tree) {
+	const { prefix, bareKey } = tree.split(key);
+	const isSources = bareKey === "sonar.sources";
+	if ([...tree.parents.values()].includes(prefix) && (isSources || bareKey === "sonar.tests")) return true;
+	return isCheckoutPath(bareKey) && !isSources && !dumped.has(key);
+}
+function stagePaths(key, bareKey, value, base, roots, skipMissing, leftOut) {
+	const isShipped = isShippedPath(bareKey);
+	const matches = (pattern) => isReport(bareKey) ? reportFiles(pattern, base) : globSync(pattern, { cwd: base }).map(posix);
+	const expanded = pathEntries(bareKey, value).flatMap((entry) => isShipped && WILDCARD.test(entry) ? matches(entry).sort(byCodeUnit) : [entry]);
+	const entries = [];
+	const located = [];
+	for (const entry of expanded) {
+		const path = resolve(base, entry);
+		if ((isShipped || skipMissing && !WILDCARD.test(entry)) && !existsSync(path)) continue;
+		const where = locate(path, roots);
+		if (!where) {
+			leftOut.push({
+				kind: "entry",
+				key,
+				entry,
+				text: `Dropped ${key} entry outside the workspace: ${entry}`
+			});
+			continue;
+		}
+		located.push(where);
+		entries.push(isAbsolute(entry) ? token(...where) : entry);
+	}
+	const pattern = value.trim();
+	if (entries.length > 0 && isReportPattern(bareKey, pattern)) return {
+		entries: [pattern],
+		located
+	};
+	return {
+		entries,
+		located
+	};
+}
+function implicitReports(base, roots) {
+	const located = [];
+	for (const report of IMPLICIT_REPORTS) {
+		const path = join(base, report);
+		const where = existsSync(path) && locate(path, roots);
+		if (where) located.push(where);
+	}
+	return located;
+}
+function baseOf(settings, tree, prefix) {
+	return settings.get(tree.keyOf(prefix, "sonar.projectBaseDir") ?? "");
+}
+function withInheritedPaths(settings) {
+	const tree = moduleTree(settings);
+	const completed = new Map(settings);
+	const pathsOf = new Map(tree.prefixes.map((prefix) => [prefix, /* @__PURE__ */ new Map()]));
+	for (const [key, value] of settings) {
+		const { prefix, bareKey } = tree.split(key);
+		if (isPath(bareKey)) pathsOf.get(prefix).set(bareKey, value);
+	}
+	for (const [prefix, parent] of tree.parents) {
+		const own = pathsOf.get(prefix);
+		for (const [bareKey, value] of pathsOf.get(parent)) {
+			if (own.has(bareKey)) continue;
+			own.set(bareKey, value);
+			if (pathEntries(bareKey, value).some((entry) => !isAbsolute(entry))) completed.set(prefix + bareKey, value);
+		}
+	}
+	return completed;
+}
+function stopInheritance(out, keys, tree) {
+	const isOut = (prefix, bareKey) => prefix !== void 0 && (prefix + bareKey in out || isOut(tree.parents.get(prefix), bareKey));
+	for (const key of keys) {
+		const { prefix, bareKey } = tree.split(key);
+		if (!(key in out) && isOut(tree.parents.get(prefix), bareKey)) out[key] = "";
+	}
+}
+function stageAnalysis(dumped, roots, staging, buildTool, pullRequest, extraFiles = [], links = []) {
+	const settings = withInheritedPaths(new Map([...DEFAULT_REPORTS, ...dumped]));
+	const tree = moduleTree(settings);
+	const shipped = /* @__PURE__ */ new Map();
+	const leftOut = [];
+	const out = {};
+	const ship = ([root, rel]) => {
+		shipped.set(`${root}:${rel}`, [root, rel]);
+	};
+	for (const [key, value] of settings) {
+		const { prefix, bareKey } = tree.split(key);
+		const isShipped = isShippedPath(bareKey);
+		if (!isPath(bareKey)) {
+			out[key] = value;
+			continue;
+		}
+		const { entries, located } = stagePaths(key, bareKey, value, baseOf(settings, tree, prefix) ?? roots.workspace, roots, mayMiss(key, dumped, tree), leftOut);
+		if (isShipped) located.forEach(ship);
+		if (entries.length > 0 || !isShipped) out[key] = entries.join(",");
+	}
+	stopInheritance(out, settings.keys(), tree);
+	for (const prefix of tree.prefixes) {
+		const base = baseOf(settings, tree, prefix);
+		if (base) implicitReports(base, roots).forEach(ship);
+	}
+	for (const path of extraFiles) {
+		const located = locate(path, roots);
+		if (located) ship(located);
+	}
+	mkdirSync(staging);
+	for (const [root, rel] of shipped.values()) cpSync(join(roots[root], rel), join(staging, root, rel), {
+		recursive: true,
+		dereference: true
+	});
+	writeFileSync(join(staging, "settings.json"), JSON.stringify({
+		format: 1,
+		buildTool,
+		pullRequest,
+		settings: out,
+		links
+	}, null, 2));
+	return {
+		settings: out,
+		files: filesUnder(staging),
+		leftOut
+	};
 }
 // src/analyze.ts
 function inside(root, path) {

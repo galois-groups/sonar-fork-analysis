@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   newSurvivors,
+  otherLines,
   parseReport,
   survivors,
   type Report
@@ -144,6 +145,25 @@ describe('newSurvivors', () => {
     ])
   })
 
+  it('reports a second copy in the file that gained it', () => {
+    const survivor = { line: 1, column: 11, length: 4, status: 'Survived' }
+    const one = known.files['src/a.ts']
+    const two = report(source, [survivor, { ...survivor, line: 2 }]).files[
+      'src/a.ts'
+    ]
+    const files = { 'src/a.ts': one, 'src/b.ts': one }
+    expect(
+      newSurvivors({ files }, { files: { ...files, 'src/a.ts': two } })
+    ).toEqual([expect.objectContaining({ file: 'src/a.ts', line: 2 })])
+  })
+
+  it('knows only as many moved survivors as there were', () => {
+    const file = known.files['src/a.ts']
+    expect(
+      newSurvivors(known, { files: { 'src/b.ts': file, 'src/c.ts': file } })
+    ).toEqual([expect.objectContaining({ file: 'src/c.ts' })])
+  })
+
   it('reports nothing once a test kills the survivor', () => {
     expect(
       newSurvivors(
@@ -151,6 +171,26 @@ describe('newSurvivors', () => {
         report(source, [{ line: 1, column: 11, length: 4, status: 'Killed' }])
       )
     ).toEqual([])
+  })
+})
+
+describe('otherLines', () => {
+  it('gives the other lines of the file where the same change survives', () => {
+    const copy = { column: 11, length: 4, status: 'Survived' }
+    const current = report('const a = true\n'.repeat(5), [
+      { ...copy, line: 1 },
+      { ...copy, line: 2 },
+      { ...copy, line: 2 },
+      { ...copy, line: 3, status: 'Killed' },
+      { ...copy, line: 4, replacement: 'null' },
+      { ...copy, line: 5 }
+    ])
+    current.files['src/b.ts'] = report(source, [{ ...copy, line: 2 }]).files[
+      'src/a.ts'
+    ]
+    const mutants = survivors(current)
+    expect(otherLines(current, mutants[0])).toEqual([2, 5])
+    expect(otherLines(current, mutants[3])).toEqual([])
   })
 })
 

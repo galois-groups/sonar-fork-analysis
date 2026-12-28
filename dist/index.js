@@ -8804,12 +8804,6 @@ function nodeVerify(curve, hashAlgo, { r, s }, message, publicKey) {
 		return false;
 	}
 }
-var ecdsa$1 = /*#__PURE__*/ Object.freeze({
-	__proto__: null,
-	sign: sign$4,
-	validateParams: validateParams$5,
-	verify: verify$4
-});
 /**
 * @fileoverview Implementation of legacy EdDSA following RFC4880bis-03 for OpenPGP.
 * This key type has been deprecated by the crypto-refresh RFC.
@@ -8870,12 +8864,6 @@ async function validateParams$4(oid, Q, k) {
 	if (Q.length < 1 || Q[0] !== 64) return false;
 	return validateParams$7(enums.publicKey.ed25519, Q.subarray(1), k);
 }
-var eddsa_legacy = /*#__PURE__*/ Object.freeze({
-	__proto__: null,
-	sign: sign$3,
-	validateParams: validateParams$4,
-	verify: verify$3
-});
 /**
 * @fileoverview Functions to add and remove PKCS5 padding
 * @see PublicKeyEncryptedSessionKeyPacket
@@ -9211,9 +9199,19 @@ var elliptic = /*#__PURE__*/ Object.freeze({
 		validateParams: validateParams$3
 	}),
 	ecdhX: ecdh_x,
-	ecdsa: ecdsa$1,
+	ecdsa: /* @__PURE__ */ Object.freeze({
+		__proto__: null,
+		sign: sign$4,
+		validateParams: validateParams$5,
+		verify: verify$4
+	}),
 	eddsa: eddsa$1,
-	eddsaLegacy: eddsa_legacy,
+	eddsaLegacy: /* @__PURE__ */ Object.freeze({
+		__proto__: null,
+		sign: sign$3,
+		validateParams: validateParams$4,
+		verify: verify$3
+	}),
 	generate: generate$1,
 	getPreferredHashAlgo: getPreferredHashAlgo$1
 });
@@ -17444,8 +17442,6 @@ function rotr(word, shift) {
 function rotl(word, shift) {
 	return word << shift | word >>> 32 - shift >>> 0;
 }
-/** Is current platform little-endian? Most are. Big-Endian platform: IBM */
-var isLE = /* @__PURE__ */ (() => new Uint8Array(new Uint32Array([287454020]).buffer)[0] === 68)();
 /** The byte swap operation for uint32 */
 function byteSwap(word) {
 	return word << 24 & 0xff000000 | word << 8 & 0xff0000 | word >>> 8 & 65280 | word >>> 24 & 255;
@@ -17455,7 +17451,7 @@ function byteSwap32(arr) {
 	for (let i = 0; i < arr.length; i++) arr[i] = byteSwap(arr[i]);
 	return arr;
 }
-var swap32IfBE = isLE ? (u) => u : byteSwap32;
+var swap32IfBE = /* @__PURE__ */ (() => new Uint8Array(new Uint32Array([287454020]).buffer)[0] === 68)() ? (u) => u : byteSwap32;
 var hasHexBuiltin = /* @__PURE__ */ (() => typeof Uint8Array.from([]).toHex === "function" && typeof Uint8Array.fromHex === "function")();
 var hexes = /* @__PURE__ */ Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
 /**
@@ -29478,7 +29474,6 @@ function requireBzip2() {
 		var MAX_SYMBOLS = 258;
 		var SYMBOL_RUNA = 0;
 		var SYMBOL_RUNB = 1;
-		var GROUP_SIZE = 50;
 		var crc = -1;
 		for (var h = "", i = 0; i < 6; i++) h += bits(8).toString(16);
 		if (h == "177245385090") {
@@ -29511,7 +29506,7 @@ function requireBzip2() {
 		}
 		var symCount = symTotal + 2;
 		var groups = [];
-		var length = new Uint8Array(MAX_SYMBOLS), temp = new Uint16Array(MAX_HUFCODE_BITS + 1);
+		var length = new Uint8Array(MAX_SYMBOLS), temp = /* @__PURE__ */ new Uint16Array(21);
 		var hufGroup;
 		for (var j = 0; j < groupCount; j++) {
 			t = bits(5);
@@ -29529,8 +29524,8 @@ function requireBzip2() {
 			else if (length[i] < minLen) minLen = length[i];
 			hufGroup = groups[j] = {};
 			hufGroup.permute = new Int32Array(MAX_SYMBOLS);
-			hufGroup.limit = new Int32Array(MAX_HUFCODE_BITS + 1);
-			hufGroup.base = new Int32Array(MAX_HUFCODE_BITS + 1);
+			hufGroup.limit = /* @__PURE__ */ new Int32Array(21);
+			hufGroup.base = /* @__PURE__ */ new Int32Array(21);
 			hufGroup.minLen = minLen;
 			hufGroup.maxLen = maxLen;
 			var base = hufGroup.base;
@@ -29556,7 +29551,7 @@ function requireBzip2() {
 		var runPos = count = symCount = selector = 0, count, symCount, selector;
 		while (true) {
 			if (!symCount--) {
-				symCount = GROUP_SIZE - 1;
+				symCount = 49;
 				if (selector >= nSelectors) message.Error("Invalid bzip data");
 				hufGroup = groups[this.selectors[selector++]];
 				base = hufGroup.base;
@@ -46690,7 +46685,6 @@ var NativeCRC64 = (() => {
 			if (typeof process == "object" && typeof /* @__PURE__ */ __require() === "function" || typeof window == "object" || typeof importScripts == "function") throw new Error("not compiled for this environment (did you build to HTML and try to run it not on the web, or set ENVIRONMENT to something - like node - and run it someplace else - like on the web?)");
 			if (typeof scriptArgs != "undefined") arguments_ = scriptArgs;
 			else if (typeof arguments != "undefined") arguments_ = arguments;
-			if (typeof quit == "function") {}
 			if (typeof print != "undefined") {
 				if (typeof console == "undefined") console = {};
 				console.log = print;
@@ -80845,8 +80839,6 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var kIsReadable = SymbolFor("nodejs.stream.readable");
 	var kIsWritable = SymbolFor("nodejs.stream.writable");
 	var kIsDisturbed = SymbolFor("nodejs.stream.disturbed");
-	var kIsClosedPromise = SymbolFor("nodejs.webstream.isClosedPromise");
-	var kControllerErrorFunction = SymbolFor("nodejs.webstream.controllerErrorFunction");
 	function isReadableNodeStream(obj, strict = false) {
 		var _obj$_readableState;
 		return !!(obj && typeof obj.pipe === "function" && typeof obj.on === "function" && (!strict || typeof obj.pause === "function" && typeof obj.resume === "function") && (!obj._writableState || ((_obj$_readableState = obj._readableState) === null || _obj$_readableState === void 0 ? void 0 : _obj$_readableState.readable) !== false) && (!obj._writableState || obj._readableState));
@@ -80991,8 +80983,8 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		kIsErrored,
 		isReadable,
 		kIsReadable,
-		kIsClosedPromise,
-		kControllerErrorFunction,
+		kIsClosedPromise: SymbolFor("nodejs.webstream.isClosedPromise"),
+		kControllerErrorFunction: SymbolFor("nodejs.webstream.controllerErrorFunction"),
 		kIsWritable,
 		isClosed,
 		isDuplexNodeStream,
@@ -82031,8 +82023,6 @@ var require_readable = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var kClosed = 16384;
 	var kCloseEmitted = 32768;
 	var kMultiAwaitDrain = 65536;
-	var kReadingMore = 1 << 17;
-	var kDataEmitted = 1 << 18;
 	function makeBitMapDescriptor(bit) {
 		return {
 			enumerable: false,
@@ -82063,8 +82053,8 @@ var require_readable = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		closed: makeBitMapDescriptor(kClosed),
 		closeEmitted: makeBitMapDescriptor(kCloseEmitted),
 		multiAwaitDrain: makeBitMapDescriptor(kMultiAwaitDrain),
-		readingMore: makeBitMapDescriptor(kReadingMore),
-		dataEmitted: makeBitMapDescriptor(kDataEmitted)
+		readingMore: makeBitMapDescriptor(1 << 17),
+		dataEmitted: makeBitMapDescriptor(1 << 18)
 	});
 	function ReadableState(options, stream, isDuplex) {
 		if (typeof isDuplex !== "boolean") isDuplex = stream instanceof require_duplex();
@@ -92708,10 +92698,6 @@ var require_core = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 			dataFunction = data;
 			data = {};
 		} else if (typeof data !== "object") data = {};
-		var globOptions = {
-			stat: true,
-			dot: true
-		};
 		function onGlobEnd() {
 			this._pending--;
 			this._maybeFinalize();
@@ -92743,7 +92729,10 @@ var require_core = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 			}
 			this._append(match.absolute, entryData);
 		}
-		var globber = glob(dirpath, globOptions);
+		var globber = glob(dirpath, {
+			stat: true,
+			dot: true
+		});
 		globber.on("error", onGlobError.bind(this));
 		globber.on("match", onGlobMatch.bind(this));
 		globber.on("end", onGlobEnd.bind(this));
@@ -105180,12 +105169,10 @@ var require_ArrayBufferByteLength = /* @__PURE__ */ __commonJSMin(((exports, mod
 	var isSharedArrayBuffer = require_is_shared_array_buffer();
 	var arrayBufferByteLength = require_array_buffer_byte_length();
 	var $sabByteLength = require_call_bound()("SharedArrayBuffer.prototype.byteLength", true);
-	var isGrowable = false;
 	module.exports = function ArrayBufferByteLength(arrayBuffer, order) {
 		var isSAB = isSharedArrayBuffer(arrayBuffer);
 		if (!isArrayBuffer(arrayBuffer) && !isSAB) throw new $TypeError("Assertion failed: `arrayBuffer` must be an ArrayBuffer or a SharedArrayBuffer");
 		if (order !== "SEQ-CST" && order !== "UNORDERED") throw new $TypeError("Assertion failed: `order` must be ~SEQ-CST~ or ~UNORDERED~");
-		if (isSAB && isGrowable) {}
 		if (IsDetachedBuffer(arrayBuffer)) throw new $TypeError("Assertion failed: `arrayBuffer` must not be detached");
 		return isSAB ? $sabByteLength(arrayBuffer) : arrayBufferByteLength(arrayBuffer);
 	};
@@ -106426,7 +106413,6 @@ var require_binary = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 // node_modules/unzip-stream/lib/matcher-stream.js
 var require_matcher_stream = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var Transform = (/* @__PURE__ */ __require())("stream").Transform;
-	var util = (/* @__PURE__ */ __require())("util");
 	function MatcherStream(patternDesc, matchFn) {
 		if (!(this instanceof MatcherStream)) return new MatcherStream();
 		Transform.call(this);
@@ -106438,7 +106424,7 @@ var require_matcher_stream = /* @__PURE__ */ __commonJSMin(((exports, module) =>
 		this.bytesSoFar = 0;
 		this.matchFn = matchFn;
 	}
-	util.inherits(MatcherStream, Transform);
+	(/* @__PURE__ */ __require())("util").inherits(MatcherStream, Transform);
 	MatcherStream.prototype.checkDataChunk = function(ignoreMatchZero) {
 		if (!(this.data.length >= this.requiredLength)) return;
 		var matchIndex = this.data.indexOf(this.pattern, ignoreMatchZero ? 1 : 0);
@@ -106493,7 +106479,6 @@ var require_matcher_stream = /* @__PURE__ */ __commonJSMin(((exports, module) =>
 // node_modules/unzip-stream/lib/entry.js
 var require_entry = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var stream = (/* @__PURE__ */ __require())("stream");
-	var inherits = (/* @__PURE__ */ __require())("util").inherits;
 	function Entry() {
 		if (!(this instanceof Entry)) return new Entry();
 		stream.PassThrough.call(this);
@@ -106501,7 +106486,7 @@ var require_entry = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 		this.type = null;
 		this.isDirectory = false;
 	}
-	inherits(Entry, stream.PassThrough);
+	(0, (/* @__PURE__ */ __require())("util").inherits)(Entry, stream.PassThrough);
 	Entry.prototype.autodrain = function() {
 		return this.pipe(new stream.Transform({ transform: function(d, e, cb) {
 			cb();
@@ -107442,8 +107427,6 @@ function getRetryOptions(defaultOptions, retries = defaultMaxRetryNumber, exempt
 	debug(`GitHub client configured with: (retries: ${requestOptions.retries}, retry-exempt-status-code: ${(_a = retryOptions.doNotRetry) !== null && _a !== void 0 ? _a : "octokit default: [400, 401, 403, 404, 422]"})`);
 	return [retryOptions, requestOptions];
 }
-// node_modules/@octokit/plugin-request-log/dist-src/version.js
-var VERSION$1 = "6.0.0";
 // node_modules/@octokit/plugin-request-log/dist-src/index.js
 function requestLog(octokit) {
 	octokit.hook.wrap("request", (request, options) => {
@@ -107462,7 +107445,7 @@ function requestLog(octokit) {
 		});
 	});
 }
-requestLog.VERSION = VERSION$1;
+requestLog.VERSION = "6.0.0";
 // node_modules/@octokit/plugin-retry/dist-bundle/index.js
 var import_light = /* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
 	var define;
@@ -108634,7 +108617,6 @@ var import_light = /* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((expo
 		return Bottleneck_1;
 	}));
 })))(), 1);
-var VERSION = "0.0.0-development";
 function isRequestError(error) {
 	return error.request !== void 0;
 }
@@ -108693,7 +108675,7 @@ function retry(octokit, octokitOptions) {
 	}
 	return retryPlugin;
 }
-retry.VERSION = VERSION;
+retry.VERSION = "0.0.0-development";
 // node_modules/@actions/artifact/lib/internal/find/get-artifact.js
 var __awaiter$3 = (0, function(thisArg, _arguments, P, generator) {
 	function adopt(value) {

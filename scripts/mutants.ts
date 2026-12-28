@@ -90,10 +90,19 @@ export function newSurvivors(baseline: Report, current: Report): Survivor[] {
   return unmatched(rest.mutants, rest.known, key).mutants
 }
 
-// The other lines of the file where the same mutant survives: any of them may be the new one.
-export function otherLines(report: Report, mutant: Survivor): number[] {
-  const lines = survivors(report)
-    .filter((other) => keyInFile(other) === keyInFile(mutant))
-    .map((other) => other.line)
-  return [...new Set(lines)].filter((line) => line !== mutant.line)
+// The other lines of the file where the same change survives and that aren't reported themselves: any
+// of them may be the new one.
+export function otherLines(
+  report: Report,
+  mutant: Survivor,
+  reported: Survivor[]
+): number[] {
+  const linesIn = (mutants: Survivor[]): Set<number> =>
+    new Set(
+      mutants
+        .filter((other) => keyInFile(other) === keyInFile(mutant))
+        .map((other) => other.line)
+    )
+  const known = linesIn(reported)
+  return [...linesIn(survivors(report))].filter((line) => !known.has(line))
 }

@@ -40,7 +40,7 @@ const shown = (code: string): string =>
   JSON.stringify(code.length > 200 ? `${code.slice(0, 200)}…` : code)
 
 const alsoAt = (mutant: Survivor, before = ''): string => {
-  const lines = otherLines(current, mutant)
+  const lines = otherLines(current, mutant, found)
   return lines.length > 0
     ? `${before} The new one may also be line ${lines.join(' or ')}, where the same change survives.`
     : ''

@@ -189,8 +189,15 @@ describe('otherLines', () => {
       'src/a.ts'
     ]
     const mutants = survivors(current)
-    expect(otherLines(current, mutants[0])).toEqual([2, 5])
-    expect(otherLines(current, mutants[3])).toEqual([])
+    const linesFor = (index: number, reported: number[]): number[] =>
+      otherLines(
+        current,
+        mutants[index],
+        reported.map((i) => mutants[i])
+      )
+    expect(linesFor(0, [0])).toEqual([2, 5])
+    expect(linesFor(0, [0, 4])).toEqual([2])
+    expect(linesFor(3, [3])).toEqual([])
   })
 })
 

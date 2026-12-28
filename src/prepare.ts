@@ -11,6 +11,7 @@ import type { BuildTool } from './build-tool.js'
 import { OFFLINE_PROXY } from './languages.js'
 import {
   isCheckoutPath,
+  isReportPattern,
   OUTPUT_PATH_KEYS,
   WILDCARD,
   byCodeUnit,
@@ -30,10 +31,13 @@ const IMPLICIT_REPORTS = [
   'build/reports/jacoco/test/jacocoTestReport.xml'
 ]
 
-// The Ruby analyzer's default, which the dump doesn't show. It often lies among the sources, where the
-// analysis only accepts reports a setting names. So prepare names it unless the build does.
-const RUBY_COVERAGE_KEY = 'sonar.ruby.coverage.reportPaths'
-const RUBY_COVERAGE = 'coverage/.resultset.json'
+// The analyzers' own defaults, which the dump doesn't show. These often lie among the sources, where the
+// analysis only accepts reports a setting names. So prepare names them unless the build does.
+const DEFAULT_REPORTS: [string, string][] = [
+  ['sonar.python.coverage.reportPaths', 'coverage-reports/*coverage-*.xml'],
+  ['sonar.python.xunit.reportPath', 'xunit-reports/xunit-result-*.xml'],
+  ['sonar.ruby.coverage.reportPaths', 'coverage/.resultset.json']
+]
 
 type Root = 'workspace' | 'home'
 export type Roots = Record<Root, string>
@@ -270,7 +274,8 @@ function stagePaths(
   leftOut: LeftOut[]
 ): { entries: string[]; located: [Root, string][] } {
   const isShipped = isShippedPath(bareKey)
-  // Only the matching files are shipped, so the analysis gets them listed instead of the pattern.
+  // Only the matching files are shipped, so the analysis gets them listed instead of the pattern, unless
+  // the analyzer needs the pattern itself.
   const expanded = pathEntries(bareKey, value).flatMap((entry) =>
     isShipped && WILDCARD.test(entry)
       ? globSync(entry, { cwd: base }).map(posix).sort(byCodeUnit)
@@ -297,6 +302,9 @@ function stagePaths(
     // Relative entries stay relative: they resolve against the module the same way on both sides.
     entries.push(isAbsolute(entry) ? token(...where) : entry)
   }
+  const pattern = value.trim()
+  if (entries.length > 0 && isReportPattern(bareKey, pattern))
+    return { entries: [pattern], located }
   return { entries, located }
 }
 
@@ -385,9 +393,7 @@ export function stageAnalysis(
   extraFiles: string[] = [],
   links: PackageLink[] = []
 ): Staged {
-  const settings = withInheritedPaths(
-    new Map([[RUBY_COVERAGE_KEY, RUBY_COVERAGE], ...dumped])
-  )
+  const settings = withInheritedPaths(new Map([...DEFAULT_REPORTS, ...dumped]))
   const tree = moduleTree(settings)
   const shipped = new Map<string, [Root, string]>()
   const leftOut: LeftOut[] = []

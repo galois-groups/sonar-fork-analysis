@@ -4,6 +4,8 @@ import {
   byCodeUnit,
   filterSettings,
   isAllowed,
+  isReportPattern,
+  wildcardPattern,
   isCheckoutPath,
   isPathList,
   isShippedPath,
@@ -188,6 +190,69 @@ describe('moduleTree.split', () => {
       prefix: 'org.acme:parent-tests.org.acme:bean-tests.',
       bareKey: 'sonar.exclusions'
     })
+  })
+})
+
+describe('isReportPattern', () => {
+  const key = 'sonar.python.xunit.reportPath'
+
+  it.each(['reports/*.xml', '**/result-?.xml', 'a..b/*.xml'])(
+    'takes the pattern %s',
+    (value) => {
+      expect(isReportPattern(key, value)).toBe(true)
+    }
+  )
+
+  it.each([
+    'reports/a.xml',
+    '/reports/*.xml',
+    String.raw`\reports\*.xml`,
+    'C:/reports/*.xml',
+    'c:*.xml',
+    '../*.xml',
+    'a/../../*.xml',
+    String.raw`a\..\..\*.xml`
+  ])('refuses %s', (value) => {
+    expect(isReportPattern(key, value)).toBe(false)
+  })
+
+  it('takes no pattern for another setting', () => {
+    expect(isReportPattern('sonar.jacoco.reportPath', '*.xml')).toBe(false)
+  })
+})
+
+describe('wildcardPattern', () => {
+  // As Sonar's WildcardPattern reads them (plugin API, engine 13.7).
+  it.each([
+    ['**/*.xml', 'a.xml'],
+    ['**/*.xml', 'a/b/c.xml'],
+    ['*.xml', 'a.xml'],
+    ['reports/**', 'reports/a/b.xml'],
+    ['**.xml', 'a/b.xml'],
+    ['a?.xml', 'ab.xml'],
+    ['?', '😀'],
+    [String.raw`\reports\*.xml`, 'reports/a.xml'],
+    ['/reports/*.xml', 'reports/a.xml'],
+    ['{a,b}/*.xml', '{a,b}/c.xml'],
+    ['a+b(c)[d]^$|/*', 'a+b(c)[d]^$|/e'],
+    ['.tox/*.xml', '.tox/a.xml']
+  ])('matches %s against %s', (pattern, path) => {
+    expect(wildcardPattern(pattern).test(path)).toBe(true)
+  })
+
+  it.each([
+    ['*.xml', 'a/b.xml'],
+    ['a*.xml', 'a/b.xml'],
+    ['a*.xml', 'b.xml'],
+    ['a?.xml', 'a/.xml'],
+    ['{a,b}/*.xml', 'a/c.xml'],
+    ['.tox/*.xml', 'xtox/a.xml'],
+    ['reports/*.xml', 'other/reports/a.xml'],
+    ['**', 'a\u0085b'],
+    ['../*', 'a'],
+    ['?', 'ab']
+  ])('does not match %s against %s', (pattern, path) => {
+    expect(wildcardPattern(pattern).test(path)).toBe(false)
   })
 })
 

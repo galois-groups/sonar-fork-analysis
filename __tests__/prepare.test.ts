@@ -405,6 +405,52 @@ describe('stageAnalysis', () => {
     expect(shippedFrom('a', report)).toBe(false)
   })
 
+  it("names Python's default reports, and those of the build instead if it sets any", () => {
+    const coverage = 'sonar.python.coverage.reportPaths'
+    const tests = 'sonar.python.xunit.reportPath'
+    for (const path of [
+      'coverage-reports/a-coverage-1.xml',
+      'coverage-reports/coverage-2.xml',
+      'xunit-reports/xunit-result-1.xml',
+      'c/coverage.xml',
+      'c/coverage-reports/coverage-1.xml'
+    ])
+      file(join(workspace, path))
+    const settings = stageModules([[`c.${coverage}`, 'coverage.xml']])
+    expect(settingsNamed(settings, coverage)).toEqual({
+      [coverage]:
+        'coverage-reports/a-coverage-1.xml,coverage-reports/coverage-2.xml',
+      [`a.${coverage}`]: '',
+      [`a.b.${coverage}`]: '',
+      [`c.${coverage}`]: 'coverage.xml'
+    })
+    expect(settings[tests]).toBe('xunit-reports/xunit-result-*.xml')
+    expect(shippedFrom('.', 'xunit-reports/xunit-result-1.xml')).toBe(true)
+    expect(shippedFrom('c', 'coverage-reports/coverage-1.xml')).toBe(false)
+  })
+
+  it("names none of the analyzers' default reports without the files", () => {
+    expect(settingsNamed(stageModules([]), 'reportPaths')).toEqual({})
+    rmSync(staging, { recursive: true })
+    expect(settingsNamed(stageModules([]), 'reportPath')).toEqual({})
+  })
+
+  it("keeps the pattern of Python's test reports, which no list can replace", () => {
+    const key = 'sonar.python.xunit.reportPath'
+    for (const path of ['reports/1.xml', 'reports/2.xml', 'c/reports/3.xml'])
+      file(join(workspace, path))
+    const settings = stageModules([[key, ' reports/*.xml ']])
+    expect(settingsNamed(settings, key)).toEqual({
+      [key]: 'reports/*.xml',
+      [`a.${key}`]: '',
+      [`a.b.${key}`]: '',
+      [`c.${key}`]: 'reports/*.xml'
+    })
+    expect(shippedFrom('.', 'reports/1.xml')).toBe(true)
+    expect(shippedFrom('.', 'reports/2.xml')).toBe(true)
+    expect(shippedFrom('c', 'reports/3.xml')).toBe(true)
+  })
+
   it('looks for an inherited report in the module itself', () => {
     const key = 'sonar.python.coverage.reportPaths'
     for (const module of ['a/b', 'c'])

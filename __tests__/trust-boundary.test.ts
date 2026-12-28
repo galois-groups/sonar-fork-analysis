@@ -164,6 +164,7 @@ describe('resolveSettings on any settings', () => {
     'sonar.projectBaseDir',
     'sonar.java.binaries',
     'sonar.coverageReportPaths',
+    'sonar.python.xunit.reportPath',
     'sonar.projectBuildDir',
     'sonar.cobol.copy.directories',
     'sonar.cobol.sql.catalog.csv.path'
@@ -263,7 +264,12 @@ describe('resolveSettings on any settings', () => {
     'keeps no forbidden setting, no sonar.lang.patterns.*, no placeholder in values, no half character, and fails only by refusing',
     (settings) => {
       const { value: resolved, refusal = '' } = outcome(() =>
-        resolveSettings(settings, workspace, join(root, 'home'))
+        resolveSettings(
+          settings,
+          workspace,
+          join(root, 'home'),
+          join(root, 'artifact')
+        )
       )
       expect(refusal).toMatch(
         /^(?:.*no base directory in the checkout|Invalid module id.*)?$/s

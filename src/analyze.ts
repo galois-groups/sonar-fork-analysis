@@ -12,11 +12,13 @@ import {
   filterSettings,
   isPathList,
   isReport,
+  isReportPattern,
+  wildcardPattern,
   isShippedPath,
   moduleTree,
   type ModuleTree
 } from './settings.js'
-import { isGitDirectory, isRecord, isWithin } from './unpack.js'
+import { filesWithin, isGitDirectory, isRecord, isWithin } from './unpack.js'
 import type { LeftOut } from './warnings.js'
 
 // Everything here handles an artifact built by code from a pull request, possibly a fork's, in a job
@@ -102,11 +104,13 @@ type Places = {
 }
 
 // Must run on the pristine checkout: sources and tests are only accepted if the checkout has them.
-// Paths are compared by their real location, since the checkout may contain links.
+// Paths are compared by their real location, since the checkout may contain links. The files in the
+// artifact's workspace directory show which reports a pattern names.
 export function resolveSettings(
   settings: Record<string, string>,
   workspace: string,
-  home: string
+  home: string,
+  shipped: string
 ): Resolved {
   const leftOut: LeftOut[] = []
   const kept = allowedSettings(settings, leftOut)
@@ -134,10 +138,15 @@ export function resolveSettings(
       continue
     }
     const base = bases.get(prefix) as string
+    if (isPassedPattern(bareKey, value)) {
+      properties.set(key, value)
+      reports = reports.concat(shippedMatches(value, base, places, shipped))
+      continue
+    }
     const paths = resolvePaths(key, bareKey, value, base, places, leftOut)
     if (!paths) continue
     properties.set(key, paths.join(','))
-    if (bareKey === 'sonar.sources' || bareKey === 'sonar.tests') {
+    if (isSourceList(bareKey)) {
       withSources.add(prefix)
       // concat, as a spread would put every entry on the stack, which a long list overflows.
       sourceRoots = sourceRoots.concat(paths.map((path) => realPath(path)))
@@ -154,6 +163,31 @@ export function resolveSettings(
     if (!withSources.has(prefix)) sourceRoots.push(realPath(base))
   }
   return { properties, sourceRoots, reports, leftOut }
+}
+
+function isPassedPattern(bareKey: string, value: string): boolean {
+  return isReportPattern(bareKey, value) && !REREAD_PATH.test(value)
+}
+
+function isSourceList(bareKey: string): boolean {
+  return bareKey === 'sonar.sources' || bareKey === 'sonar.tests'
+}
+
+// Where the shipped files a module's pattern matches land in the checkout. Matched the way Sonar will
+// match them: Node's glob would read a pattern from the artifact differently, e.g. \etc\* as /etc/*.
+function shippedMatches(
+  pattern: string,
+  base: string,
+  places: Places,
+  shipped: string
+): string[] {
+  const module = relative(places.workspace, base)
+  const directory = join(shipped, module)
+  if (!isWithin(directory, shipped) || !existsSync(directory)) return []
+  const matcher = wildcardPattern(pattern)
+  return filesWithin(directory)
+    .filter((path) => matcher.test(path))
+    .map((path) => join(places.realWorkspace, module, path))
 }
 
 // First of all, so the allowlist and everything after it read the same module tree: a value

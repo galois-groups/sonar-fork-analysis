@@ -1,7 +1,13 @@
 import { test } from '@fast-check/vitest'
 import { describe, it, expect, beforeAll } from 'vitest'
-import { mkdirSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
-import { join, resolve, sep } from 'node:path'
+import {
+  lstatSync,
+  mkdirSync,
+  realpathSync,
+  rmSync,
+  symlinkSync
+} from 'node:fs'
+import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import fc from 'fast-check'
 import { identitiesUnder, landsOn } from '../__fixtures__/identity.js'
 import { windows } from '../__fixtures__/platform.js'
@@ -24,6 +30,7 @@ import {
 import { parseProperties } from '../src/properties.js'
 import { NO_FILE } from '../src/languages.js'
 import {
+  isWithin,
   recreateLinks as recreate,
   unpackWorkspace as unpack
 } from '../src/unpack.js'
@@ -43,7 +50,8 @@ describe('resolveSettings', () => {
         'sonar.java.source': '21'
       },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(Object.fromEntries(resolved.properties)).toEqual({
       'sonar.projectBaseDir': join(workspace, 'app'),
@@ -55,6 +63,57 @@ describe('resolveSettings', () => {
     expect(resolved.sourceRoots).toEqual([join(workspace, 'app/src/main/java')])
   })
 
+  it("passes on the pattern of Python's test reports and lists the files it names", () => {
+    const key = 'sonar.python.xunit.reportPath'
+    mkdirSync(join(workspace, 'app'))
+    const shipped = join(artifact, 'workspace')
+    for (const path of ['app/reports/1.xml', 'app/reports/2.xml', 'app/a.py'])
+      file(join(shipped, path))
+    file(join(shipped, 'reports/3.xml'))
+    const resolved = resolveSettings(
+      {
+        'sonar.modules': 'app',
+        'app.sonar.projectBaseDir': '{workspace}/app',
+        [`app.${key}`]: 'reports/*.xml'
+      },
+      workspace,
+      home,
+      shipped
+    )
+    expect(resolved.properties.get(`app.${key}`)).toBe('reports/*.xml')
+    expect(resolved.reports.toSorted()).toEqual([
+      join(workspace, 'app/reports/1.xml'),
+      join(workspace, 'app/reports/2.xml')
+    ])
+    expect(resolved.leftOut).toEqual([])
+  })
+
+  it("matches a pattern against the module's shipped files as Sonar does, not as Node's glob", () => {
+    const key = 'sonar.python.xunit.reportPath'
+    const shipped = join(artifact, 'workspace')
+    file(join(artifact, 'settings.json'))
+    file(join(shipped, 'x/a.xml'))
+    file(join(shipped, '{..,x}/b.xml'))
+    const reportsOf = (pattern: string): string[] =>
+      resolveSettings({ [key]: pattern }, workspace, home, shipped).reports
+    expect(reportsOf('{..,x}/*')).toEqual([join(workspace, '{..,x}/b.xml')])
+    expect(reportsOf(String.raw`x\*`)).toEqual([join(workspace, 'x/a.xml')])
+    expect(reportsOf('../*')).toEqual([])
+  })
+
+  it('lists no reports for a pattern when the artifact ships no files', () => {
+    const key = 'sonar.python.xunit.reportPath'
+    file(join(workspace, 'reports/1.xml'))
+    const resolved = resolveSettings(
+      { [key]: 'reports/*.xml' },
+      workspace,
+      home,
+      join(artifact, 'workspace')
+    )
+    expect(resolved.properties.get(key)).toBe('reports/*.xml')
+    expect(resolved.reports).toEqual([])
+  })
+
   it('lists the report files where they land in the checkout', () => {
     const resolved = resolveSettings(
       {
@@ -62,7 +121,8 @@ describe('resolveSettings', () => {
         'sonar.javascript.lcov.reportPaths': 'coverage/lcov.info'
       },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.reports).toEqual([
       join(realpathSync.native(workspace), 'coverage/lcov.info')
@@ -76,7 +136,8 @@ describe('resolveSettings', () => {
         'sonar.javascript.lcov.reportPaths': Array(200_000).fill('a').join(',')
       },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.reports).toHaveLength(200_000)
   })
@@ -91,7 +152,8 @@ describe('resolveSettings', () => {
         'sonar.projectKey': 'someone-else'
       },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.properties.size).toBe(0)
     expect(texts(resolved.leftOut)).toEqual([
@@ -106,7 +168,8 @@ describe('resolveSettings', () => {
           '**/jacoco.xml,{workspace}/target/jacoco.xml'
       },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(
       resolved.properties.get('sonar.coverage.jacoco.xmlReportPaths')
@@ -128,7 +191,8 @@ describe('resolveSettings', () => {
           'sonar.typescript.tsconfigPaths': '**/tsconfig.json'
         },
         workspace,
-        home
+        home,
+        artifact
       )
       expect(resolved.properties.get('sonar.javascript.lcov.reportPaths')).toBe(
         ''
@@ -149,7 +213,8 @@ describe('resolveSettings', () => {
             'sonar.coverage.jacoco.xmlReportPaths': 'jacoco.xml'
           },
           workspace,
-          home
+          home,
+          artifact
         )
       ).toThrow('no base directory in the checkout')
     }
@@ -163,7 +228,8 @@ describe('resolveSettings', () => {
         resolveSettings(
           { 'sonar.modules': 'm', 'm.sonar.projectBaseDir': base },
           workspace,
-          home
+          home,
+          artifact
         )
       ).toThrow('gives module m no base directory in the checkout')
   })
@@ -173,7 +239,8 @@ describe('resolveSettings', () => {
       resolveSettings(
         { 'sonar.projectBaseDir': '{workspace}/missing' },
         workspace,
-        home
+        home,
+        artifact
       )
     ).toThrow(
       'The artifact gives the project no base directory in the checkout'
@@ -187,7 +254,8 @@ describe('resolveSettings', () => {
     const resolved = resolveSettings(
       { 'sonar.java.libraries': `{nothing}/lib.jar,${absolute}` },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.properties.get('sonar.java.libraries')).toBe('')
     expect(texts(resolved.leftOut)).toEqual([
@@ -203,7 +271,8 @@ describe('resolveSettings', () => {
           '{workspace}/../outside,{home}/../../etc,/etc/passwd,../up'
       },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.properties.get('sonar.java.binaries')).toBe('')
     expect(texts(resolved.leftOut)).toHaveLength(4)
@@ -216,7 +285,8 @@ describe('resolveSettings', () => {
       const resolved = resolveSettings(
         { 'sonar.java.binaries': '{workspace}/a/leak' },
         workspace,
-        home
+        home,
+        artifact
       )
       expect(resolved.properties.get('sonar.java.binaries')).toBe('')
       expect(texts(resolved.leftOut)).toHaveLength(1)
@@ -228,7 +298,8 @@ describe('resolveSettings', () => {
     const resolved = resolveSettings(
       { 'sonar.java.binaries': '{workspace}/out/classes' },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.properties.get('sonar.java.binaries')).toBe('')
     expect(texts(resolved.leftOut)).toHaveLength(1)
@@ -242,7 +313,8 @@ describe('resolveSettings', () => {
         'sonar.java.binaries': '{workspace}/target/classes'
       },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.properties.get('sonar.projectBuildDir')).toBe(
       join(workspace, 'target')
@@ -255,7 +327,8 @@ describe('resolveSettings', () => {
     const resolved = resolveSettings(
       { 'sonar.projectBuildDir': '{home}/target' },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.properties.get('sonar.projectBuildDir')).toBe('')
   })
@@ -270,7 +343,8 @@ describe('resolveSettings', () => {
         'app.sonar.java.binaries': 'target/classes'
       },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.properties.get('app.sonar.sources')).toBe(
       join(workspace, 'app/src')
@@ -286,7 +360,8 @@ describe('resolveSettings', () => {
       resolveSettings(
         { 'sonar.modules': 'app', 'app.sonar.sources': 'src' },
         workspace,
-        home
+        home,
+        artifact
       )
     ).toThrow(/module app no base directory/)
     expect(() =>
@@ -296,7 +371,8 @@ describe('resolveSettings', () => {
           'app.sonar.projectBaseDir': '{home}'
         },
         workspace,
-        home
+        home,
+        artifact
       )
     ).toThrow(/module app no base directory/)
   })
@@ -317,7 +393,8 @@ describe('resolveSettings', () => {
           'a.b.c.sonar.projectBaseDir': '{workspace}/checked'
         },
         workspace,
-        home
+        home,
+        artifact
       )
     ).toThrow(/module a\.b\.c no base directory/)
   })
@@ -331,7 +408,8 @@ describe('resolveSettings', () => {
         'sonar.java.source': '21'
       },
       workspace,
-      home
+      home,
+      artifact
     )
     expect([...resolved.properties.keys()]).toEqual(['sonar.java.source'])
     expect(texts(resolved.leftOut)).toHaveLength(2)
@@ -344,7 +422,8 @@ describe('resolveSettings', () => {
     const resolved = resolveSettings(
       { 'sonar.sources': '{workspace}/leak,{workspace}/alias' },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.properties.get('sonar.sources')).toBe(
       join(workspace, 'alias')
@@ -354,7 +433,7 @@ describe('resolveSettings', () => {
   })
 
   it('protects the whole module when it names no sources', () => {
-    expect(resolveSettings({}, workspace, home).sourceRoots).toEqual([
+    expect(resolveSettings({}, workspace, home, artifact).sourceRoots).toEqual([
       workspace
     ])
   })
@@ -365,7 +444,8 @@ describe('resolveSettings', () => {
     const resolved = resolveSettings(
       { 'sonar.sources': 'src,lib', 'sonar.tests': 'test' },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.properties.get('sonar.sources')).toBe(
       `${join(workspace, 'src')},${join(workspace, 'lib')}`
@@ -388,7 +468,8 @@ describe('resolveSettings', () => {
         'sonar.projectVersion': 'costs $5 {or more}'
       },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(Object.fromEntries(resolved.properties)).toEqual({
       'sonar.sources': join(workspace, 'src'),
@@ -402,7 +483,8 @@ describe('resolveSettings', () => {
     const resolved = resolveSettings(
       { 'sonar.modules': 'b,${env.SONAR_TOKEN}', 'b.sonar.sources': '/etc' },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.properties.has('b.sonar.sources')).toBe(false)
   })
@@ -411,7 +493,8 @@ describe('resolveSettings', () => {
     const resolved = resolveSettings(
       { 'sonar.modules': '${env.SONAR_TOKEN}' },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.properties.has('sonar.modules')).toBe(false)
   })
@@ -421,7 +504,8 @@ describe('resolveSettings', () => {
     const resolved = resolveSettings(
       { 'sonar.sources': '{workspace}/src,{workspace}/target/evil' },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.properties.get('sonar.sources')).toBe(
       join(workspace, 'src')
@@ -480,7 +564,8 @@ describe('resolveSettings and the scanner', () => {
         'sonar.tests': '{workspace}/x\u3000'
       },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.properties.get('sonar.sources')).toBe('')
     expect(resolved.properties.get('sonar.java.binaries')).toBe('')
@@ -498,13 +583,33 @@ describe('resolveSettings and the scanner', () => {
     const resolved = resolveSettings(
       { 'sonar.projectBuildDir': both, 'sonar.jacoco.reportPath': both },
       workspace,
-      home
+      home,
+      artifact
     )
     expect(resolved.properties.has('sonar.projectBuildDir')).toBe(false)
     expect(resolved.properties.has('sonar.jacoco.reportPath')).toBe(false)
     expect(() =>
-      resolveSettings({ 'sonar.projectBaseDir': both }, workspace, home)
+      resolveSettings(
+        { 'sonar.projectBaseDir': both },
+        workspace,
+        home,
+        artifact
+      )
     ).toThrow('no base directory in the checkout')
+  })
+
+  it('refuses a pattern the scanner would read as another', () => {
+    const key = 'sonar.python.xunit.reportPath'
+    for (const pattern of [' *.xml', '*.xml\u3000', '"*.xml"', '*.xml\r']) {
+      const resolved = resolveSettings(
+        { [key]: pattern },
+        workspace,
+        home,
+        artifact
+      )
+      expect(resolved.properties.get(key)).toBe('')
+      expect(texts(resolved.leftOut)).toHaveLength(1)
+    }
   })
 
   it('refuses such a base directory', () => {
@@ -514,7 +619,8 @@ describe('resolveSettings and the scanner', () => {
       resolveSettings(
         { 'sonar.projectBaseDir': '{workspace}/x ' },
         workspace,
-        home
+        home,
+        artifact
       )
     ).toThrow('no base directory in the checkout')
   })
@@ -565,7 +671,10 @@ describe('resolveSettings on any artifact', () => {
   )
   // How the scanner reads each kind of setting, written out here rather than taken from the code:
   // lists or single paths, and whether the private home may hold what they point to.
-  const kinds: Partial<Record<string, { list: boolean; home: boolean }>> = {
+  const kinds: Partial<
+    Record<string, { list: boolean; home: boolean; pattern?: boolean }>
+  > = {
+    'sonar.python.xunit.reportPath': { list: false, home: true, pattern: true },
     'sonar.java.binaries': { list: true, home: true },
     'sonar.coverageReportPaths': { list: true, home: true },
     'sonar.jacoco.reportPath': { list: false, home: true },
@@ -637,7 +746,12 @@ describe('resolveSettings on any artifact', () => {
     (settings) => {
       let resolved
       try {
-        resolved = resolveSettings(settings, workspace, home)
+        resolved = resolveSettings(
+          settings,
+          workspace,
+          home,
+          join(outside, 'none')
+        )
       } catch (error) {
         // Refusing the artifact is the other safe outcome.
         if ((error as Error).message.includes('no base directory')) return
@@ -646,6 +760,13 @@ describe('resolveSettings on any artifact', () => {
       for (const [key, value] of resolved.properties) {
         const kind = kinds[key.replace(/^m\./, '')]
         if (!kind) continue
+        // Python's analyzer matches a pattern against the paths inside the module's directory.
+        if (kind.pattern && /[*?]/.test(value)) {
+          expect(isAbsolute(value)).toBe(false)
+          expect(value.split('/')).not.toContain('..')
+          expect(new Set(readings(value))).toEqual(new Set([value]))
+          continue
+        }
         const paths = kind.list ? value.split(',') : [value]
         for (const path of paths.filter((path) => path !== '')) {
           expect(path).toBe(resolve(path))
@@ -661,6 +782,74 @@ describe('resolveSettings on any artifact', () => {
             }).toEqual({ read, inCheckout: true })
           }
         }
+      }
+    }
+  )
+})
+
+describe('resolveSettings on any pattern', () => {
+  withFreshDirectories(true)
+
+  const key = 'sonar.python.xunit.reportPath'
+  const segment = fc.constantFrom(
+    '..',
+    '.',
+    '',
+    'a',
+    'x',
+    '*',
+    '**',
+    '?',
+    '*.xml',
+    '{..,a}',
+    '{a,x}',
+    '\\',
+    'C:',
+    '~',
+    'etc'
+  )
+  const pattern = fc
+    .tuple(
+      fc.constantFrom('', '/', '\\'),
+      fc.array(segment, { minLength: 1, maxLength: 4 }),
+      fc.constantFrom('/', '\\')
+    )
+    .map(([start, segments, separator]) => start + segments.join(separator))
+    // Without these it is a plain path, which the other properties cover.
+    .filter((value) => /[*?]/.test(value))
+  const settings = fc.oneof(
+    pattern.map((value): Record<string, string> => ({ [key]: value })),
+    pattern.map((value): Record<string, string> => ({
+      'sonar.modules': 'm',
+      'm.sonar.projectBaseDir': '{workspace}/a',
+      [`m.${key}`]: value
+    }))
+  )
+
+  let shipped: string
+  beforeAll(() => {
+    shipped = join(artifact, 'workspace')
+    for (const path of ['a/x.xml', 'a/b/y.xml', 'x/z.xml', '{..,a}/w.xml'])
+      file(join(shipped, path))
+    // Next to the shipped files, and on the runner: what a pattern must never reach.
+    file(join(artifact, 'settings.json'))
+    file(join(outside, 'etc/secret.xml'))
+    mkdirSync(join(workspace, 'a'))
+  })
+
+  test.prop([settings], { numRuns: 1000 })(
+    'lists as reports only files the artifact ships for the module',
+    (settings) => {
+      const resolved = resolveSettings(settings, workspace, home, shipped)
+      // A value Sonar doesn't get as a pattern takes the plain path's checks, as other properties show.
+      const name = 'sonar.modules' in settings ? `m.${key}` : key
+      fc.pre(resolved.properties.get(name) === settings[name])
+      for (const report of resolved.reports) {
+        expect(isWithin(report, workspace)).toBe(true)
+        const path = relative(workspace, report)
+        expect(lstatSync(join(shipped, path)).isFile()).toBe(true)
+        if ('sonar.modules' in settings)
+          expect(path.startsWith(`a${sep}`)).toBe(true)
       }
     }
   )
@@ -817,7 +1006,8 @@ describe('what the analysis leaves out', () => {
         'sonar.coverage.jacoco.xmlReportPaths': '**/jacoco.xml'
       },
       workspace,
-      home
+      home,
+      artifact
     )
     file(join(workspace, 'libs/tool.jar'))
     file(join(artifact, 'libs/tool.jar'))

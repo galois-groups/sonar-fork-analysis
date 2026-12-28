@@ -29936,6 +29936,30 @@ var PLI_INCLUDE_PATH = /^sonar\.pli\.includeDdname\.[^.]+\.path$/;
 function isPathList(bareKey) {
 	return LIST_PATH_KEYS.has(bareKey) || PLI_INCLUDE_PATH.test(bareKey) || /paths$/i.test(bareKey);
 }
+function isReportPattern(bareKey, value) {
+	return bareKey === "sonar.python.xunit.reportPath" && WILDCARD.test(value) && !/^(?:[/\\]|[a-z]:)/i.test(value) && !value.split(/[/\\]/).includes("..");
+}
+var JAVA_DOT = String.raw`[^\n\r\u0085\u2028\u2029]`;
+function wildcardPattern(pattern) {
+	let regex = "^";
+	for (let i = /^[/\\]/.test(pattern) ? 1 : 0; i < pattern.length; i++) {
+		const char = pattern.charAt(i);
+		if ("()[]^$.{}+|".includes(char)) regex += `\\${char}`;
+		else if (char === "*" && pattern.charAt(i + 1) === "*") {
+			if (/[/\\]/.test(pattern.charAt(i + 2))) {
+				regex += `(?:${JAVA_DOT}*/|)`;
+				i += 2;
+			} else {
+				regex += `${JAVA_DOT}*`;
+				i += 1;
+			}
+		} else if (char === "*") regex += "[^/]*?";
+		else if (char === "?") regex += "[^/]";
+		else if (char === "\\") regex += "/";
+		else regex += char;
+	}
+	return new RegExp(`${regex}$`, "u");
+}
 var CHECKOUT_PATH_KEYS = /* @__PURE__ */ new Set([
 	"sonar.sources",
 	"sonar.tests",
@@ -109388,8 +109412,11 @@ var IMPLICIT_REPORTS = [
 	"target/site/jacoco-it/jacoco.xml",
 	"build/reports/jacoco/test/jacocoTestReport.xml"
 ];
-var RUBY_COVERAGE_KEY = "sonar.ruby.coverage.reportPaths";
-var RUBY_COVERAGE = "coverage/.resultset.json";
+var DEFAULT_REPORTS = [
+	["sonar.python.coverage.reportPaths", "coverage-reports/*coverage-*.xml"],
+	["sonar.python.xunit.reportPath", "xunit-reports/xunit-result-*.xml"],
+	["sonar.ruby.coverage.reportPaths", "coverage/.resultset.json"]
+];
 function simulationProperties(dumpFile) {
 	return [
 		...OFFLINE_PROXY,
@@ -109527,6 +109554,11 @@ function stagePaths(key, bareKey, value, base, roots, skipMissing, leftOut) {
 		located.push(where);
 		entries.push(isAbsolute(entry) ? token(...where) : entry);
 	}
+	const pattern = value.trim();
+	if (entries.length > 0 && isReportPattern(bareKey, pattern)) return {
+		entries: [pattern],
+		located
+	};
 	return {
 		entries,
 		located
@@ -109570,7 +109602,7 @@ function stopInheritance(out, keys, tree) {
 	}
 }
 function stageAnalysis(dumped, roots, staging, buildTool, pullRequest, extraFiles = [], links = []) {
-	const settings = withInheritedPaths(new Map([[RUBY_COVERAGE_KEY, RUBY_COVERAGE], ...dumped]));
+	const settings = withInheritedPaths(new Map([...DEFAULT_REPORTS, ...dumped]));
 	const tree = moduleTree(settings);
 	const shipped = /* @__PURE__ */ new Map();
 	const leftOut = [];
@@ -109634,6 +109666,9 @@ function entriesUnder(directory) {
 		}
 	}
 	return entries;
+}
+function filesWithin(directory) {
+	return entriesUnder(directory).filter((entry) => entry.isFile()).map((entry) => relative(directory, join(entry.parentPath, entry.name)).split(sep$2).join("/"));
 }
 function walk(directory) {
 	return entriesUnder(directory).map((entry) => join(entry.parentPath, entry.name));
@@ -109823,7 +109858,7 @@ function readManifest(text, name) {
 		pullRequest
 	};
 }
-function resolveSettings(settings, workspace, home) {
+function resolveSettings(settings, workspace, home, shipped) {
 	const leftOut = [];
 	const kept = allowedSettings(settings, leftOut);
 	const tree = moduleTree(kept);
@@ -109844,10 +109879,16 @@ function resolveSettings(settings, workspace, home) {
 			properties.set(key, value);
 			continue;
 		}
-		const paths = resolvePaths(key, bareKey, value, bases.get(prefix), places, leftOut);
+		const base = bases.get(prefix);
+		if (isPassedPattern(bareKey, value)) {
+			properties.set(key, value);
+			reports = reports.concat(shippedMatches(value, base, places, shipped));
+			continue;
+		}
+		const paths = resolvePaths(key, bareKey, value, base, places, leftOut);
 		if (!paths) continue;
 		properties.set(key, paths.join(","));
-		if (bareKey === "sonar.sources" || bareKey === "sonar.tests") {
+		if (isSourceList(bareKey)) {
 			withSources.add(prefix);
 			sourceRoots = sourceRoots.concat(paths.map((path) => realPath(path)));
 		}
@@ -109860,6 +109901,19 @@ function resolveSettings(settings, workspace, home) {
 		reports,
 		leftOut
 	};
+}
+function isPassedPattern(bareKey, value) {
+	return isReportPattern(bareKey, value) && !REREAD_PATH.test(value);
+}
+function isSourceList(bareKey) {
+	return bareKey === "sonar.sources" || bareKey === "sonar.tests";
+}
+function shippedMatches(pattern, base, places, shipped) {
+	const module = relative(places.workspace, base);
+	const directory = join(shipped, module);
+	if (!isWithin(directory, shipped) || !existsSync(directory)) return [];
+	const matcher = wildcardPattern(pattern);
+	return filesWithin(directory).filter((path) => matcher.test(path)).map((path) => join(places.realWorkspace, module, path));
 }
 function allowedSettings(settings, leftOut) {
 	const expandable = /* @__PURE__ */ new Map();
@@ -110333,12 +110387,13 @@ async function analyzeCommit(inputs, context, origin, workspace, found) {
 		choiceWarning = choice.warning;
 	}
 	const home = join(temp, "home");
-	const resolved = resolveSettings(manifest.settings, workspace, home);
+	const shipped = join(artifact, "workspace");
+	const resolved = resolveSettings(manifest.settings, workspace, home, shipped);
 	removeProjectSettings(workspace);
 	const leftOut = [
 		...removedLinks,
 		...resolved.leftOut,
-		...unpackWorkspace(join(artifact, "workspace"), workspace, resolved.sourceRoots, resolved.reports),
+		...unpackWorkspace(shipped, workspace, resolved.sourceRoots, resolved.reports),
 		...recreateLinks(workspace, manifest.links)
 	];
 	if (existsSync(join(artifact, "home"))) cpSync(join(artifact, "home"), home, { recursive: true });

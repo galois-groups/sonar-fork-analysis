@@ -97,7 +97,7 @@ describe('resolveSettings', () => {
     const reportsOf = (pattern: string): string[] =>
       resolveSettings({ [key]: pattern }, workspace, home, shipped).reports
     expect(reportsOf('{..,x}/*')).toEqual([join(workspace, '{..,x}/b.xml')])
-    expect(reportsOf(String.raw`\x\*`)).toEqual([join(workspace, 'x/a.xml')])
+    expect(reportsOf(String.raw`x\*`)).toEqual([join(workspace, 'x/a.xml')])
     expect(reportsOf('../*')).toEqual([])
   })
 

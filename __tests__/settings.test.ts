@@ -206,6 +206,9 @@ describe('isReportPattern', () => {
   it.each([
     'reports/a.xml',
     '/reports/*.xml',
+    String.raw`\reports\*.xml`,
+    'C:/reports/*.xml',
+    'c:*.xml',
     '../*.xml',
     'a/../../*.xml',
     String.raw`a\..\..\*.xml`
@@ -239,6 +242,8 @@ describe('wildcardPattern', () => {
 
   it.each([
     ['*.xml', 'a/b.xml'],
+    ['a*.xml', 'a/b.xml'],
+    ['a*.xml', 'b.xml'],
     ['a?.xml', 'a/.xml'],
     ['{a,b}/*.xml', 'a/c.xml'],
     ['.tox/*.xml', 'xtox/a.xml'],

@@ -1,5 +1,3 @@
-import { isAbsolute } from 'node:path'
-
 // Analysis settings that may travel from the build to the analysis. Everything else in a dump is
 // dropped: environment variables, JVM properties, and whatever the analysis must decide itself
 // (server, token, organization, project key, scanner, branch and pull request settings).
@@ -80,7 +78,8 @@ export function isReportPattern(bareKey: string, value: string): boolean {
   return (
     bareKey === 'sonar.python.xunit.reportPath' &&
     WILDCARD.test(value) &&
-    !isAbsolute(value) &&
+    // Absolute on any system, so the runner's own system doesn't change the answer.
+    !/^(?:[/\\]|[a-z]:)/i.test(value) &&
     !value.split(/[/\\]/).includes('..')
   )
 }
@@ -98,15 +97,15 @@ export function wildcardPattern(pattern: string): RegExp {
     if ('()[]^$.{}+|'.includes(char)) regex += `\\${char}`
     else if (char === '*' && pattern.charAt(i + 1) === '*') {
       if (/[/\\]/.test(pattern.charAt(i + 2))) {
-        regex += `(?:${JAVA_DOT}*\\/|)`
+        regex += `(?:${JAVA_DOT}*/|)`
         i += 2
       } else {
         regex += `${JAVA_DOT}*`
         i += 1
       }
-    } else if (char === '*') regex += String.raw`[^\/]*?`
-    else if (char === '?') regex += String.raw`[^\/]`
-    else if (char === '/' || char === '\\') regex += String.raw`\/`
+    } else if (char === '*') regex += '[^/]*?'
+    else if (char === '?') regex += '[^/]'
+    else if (char === '\\') regex += '/'
     else regex += char
   }
   // With u, as Java does, ? takes a whole character, not half of one outside the BMP.

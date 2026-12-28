@@ -29937,7 +29937,7 @@ function isPathList(bareKey) {
 	return LIST_PATH_KEYS.has(bareKey) || PLI_INCLUDE_PATH.test(bareKey) || /paths$/i.test(bareKey);
 }
 function isReportPattern(bareKey, value) {
-	return bareKey === "sonar.python.xunit.reportPath" && WILDCARD.test(value) && !isAbsolute(value) && !value.split(/[/\\]/).includes("..");
+	return bareKey === "sonar.python.xunit.reportPath" && WILDCARD.test(value) && !/^(?:[/\\]|[a-z]:)/i.test(value) && !value.split(/[/\\]/).includes("..");
 }
 var JAVA_DOT = String.raw`[^\n\r\u0085\u2028\u2029]`;
 function wildcardPattern(pattern) {
@@ -29947,15 +29947,15 @@ function wildcardPattern(pattern) {
 		if ("()[]^$.{}+|".includes(char)) regex += `\\${char}`;
 		else if (char === "*" && pattern.charAt(i + 1) === "*") {
 			if (/[/\\]/.test(pattern.charAt(i + 2))) {
-				regex += `(?:${JAVA_DOT}*\\/|)`;
+				regex += `(?:${JAVA_DOT}*/|)`;
 				i += 2;
 			} else {
 				regex += `${JAVA_DOT}*`;
 				i += 1;
 			}
-		} else if (char === "*") regex += String.raw`[^\/]*?`;
-		else if (char === "?") regex += String.raw`[^\/]`;
-		else if (char === "/" || char === "\\") regex += String.raw`\/`;
+		} else if (char === "*") regex += "[^/]*?";
+		else if (char === "?") regex += "[^/]";
+		else if (char === "\\") regex += "/";
 		else regex += char;
 	}
 	return new RegExp(`${regex}$`, "u");

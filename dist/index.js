@@ -29939,6 +29939,27 @@ function isPathList(bareKey) {
 function isReportPattern(bareKey, value) {
 	return bareKey === "sonar.python.xunit.reportPath" && WILDCARD.test(value) && !isAbsolute(value) && !value.split(/[/\\]/).includes("..");
 }
+var JAVA_DOT = String.raw`[^\n\r\u0085\u2028\u2029]`;
+function wildcardPattern(pattern) {
+	let regex = "^";
+	for (let i = /^[/\\]/.test(pattern) ? 1 : 0; i < pattern.length; i++) {
+		const char = pattern.charAt(i);
+		if ("()[]^$.{}+|".includes(char)) regex += `\\${char}`;
+		else if (char === "*" && pattern.charAt(i + 1) === "*") {
+			if (/[/\\]/.test(pattern.charAt(i + 2))) {
+				regex += `(?:${JAVA_DOT}*\\/|)`;
+				i += 2;
+			} else {
+				regex += `${JAVA_DOT}*`;
+				i += 1;
+			}
+		} else if (char === "*") regex += String.raw`[^\/]*?`;
+		else if (char === "?") regex += String.raw`[^\/]`;
+		else if (char === "/" || char === "\\") regex += String.raw`\/`;
+		else regex += char;
+	}
+	return new RegExp(`${regex}$`, "u");
+}
 var CHECKOUT_PATH_KEYS = /* @__PURE__ */ new Set([
 	"sonar.sources",
 	"sonar.tests",
@@ -109533,8 +109554,9 @@ function stagePaths(key, bareKey, value, base, roots, skipMissing, leftOut) {
 		located.push(where);
 		entries.push(isAbsolute(entry) ? token(...where) : entry);
 	}
-	if (entries.length > 0 && isReportPattern(bareKey, value)) return {
-		entries: [value.trim()],
+	const pattern = value.trim();
+	if (entries.length > 0 && isReportPattern(bareKey, pattern)) return {
+		entries: [pattern],
 		located
 	};
 	return {
@@ -109644,6 +109666,9 @@ function entriesUnder(directory) {
 		}
 	}
 	return entries;
+}
+function filesWithin(directory) {
+	return entriesUnder(directory).filter((entry) => entry.isFile()).map((entry) => relative(directory, join(entry.parentPath, entry.name)).split(sep$2).join("/"));
 }
 function walk(directory) {
 	return entriesUnder(directory).map((entry) => join(entry.parentPath, entry.name));
@@ -109884,9 +109909,11 @@ function isSourceList(bareKey) {
 	return bareKey === "sonar.sources" || bareKey === "sonar.tests";
 }
 function shippedMatches(pattern, base, places, shipped) {
-	if (shipped === void 0) return [];
 	const module = relative(places.workspace, base);
-	return globSync(pattern, { cwd: join(shipped, module) }).map((match) => join(places.realWorkspace, module, match));
+	const directory = join(shipped, module);
+	if (!isWithin(directory, shipped) || !existsSync(directory)) return [];
+	const matcher = wildcardPattern(pattern);
+	return filesWithin(directory).filter((path) => matcher.test(path)).map((path) => join(places.realWorkspace, module, path));
 }
 function allowedSettings(settings, leftOut) {
 	const expandable = /* @__PURE__ */ new Map();

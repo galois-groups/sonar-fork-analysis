@@ -54,6 +54,17 @@ function entriesUnder(directory: string): Dirent[] {
   return entries
 }
 
+// The files under a directory, as paths relative to it with forward slashes.
+export function filesWithin(directory: string): string[] {
+  return entriesUnder(directory)
+    .filter((entry) => entry.isFile())
+    .map((entry) =>
+      relative(directory, join(entry.parentPath, entry.name))
+        .split(sep)
+        .join('/')
+    )
+}
+
 function walk(directory: string): string[] {
   return entriesUnder(directory).map((entry) =>
     join(entry.parentPath, entry.name)

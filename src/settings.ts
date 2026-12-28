@@ -73,8 +73,9 @@ export function isPathList(bareKey: string): boolean {
 }
 
 // Python's analyzer reads this setting as one pattern, so no list of files can replace it. It matches the
-// pattern against the paths in the module's own directory, without following links to directories. An
-// absolute pattern or one with '..' matches nothing there.
+// pattern against the paths in the module's own directory, without following links to directories.
+// Without a match it reads the value as a plain path, which is how an absolute pattern or one with '..'
+// would reach outside the module.
 export function isReportPattern(bareKey: string, value: string): boolean {
   return (
     bareKey === 'sonar.python.xunit.reportPath' &&
@@ -82,6 +83,34 @@ export function isReportPattern(bareKey: string, value: string): boolean {
     !isAbsolute(value) &&
     !value.split(/[/\\]/).includes('..')
   )
+}
+
+// Java's '.' matches no line terminator. JavaScript's matches U+0085, which Java counts as one.
+const JAVA_DOT = String.raw`[^\n\r\u0085\u2028\u2029]`
+
+// Sonar's WildcardPattern (plugin API, engine 13.7), which Python's analyzer matches report paths with:
+// these characters are literal, * and ? stay within a directory, ** crosses them, '/' and '\' are both
+// separators and one leading one is skipped. Node's glob reads braces and '\' its own way.
+export function wildcardPattern(pattern: string): RegExp {
+  let regex = '^'
+  for (let i = /^[/\\]/.test(pattern) ? 1 : 0; i < pattern.length; i++) {
+    const char = pattern.charAt(i)
+    if ('()[]^$.{}+|'.includes(char)) regex += `\\${char}`
+    else if (char === '*' && pattern.charAt(i + 1) === '*') {
+      if (/[/\\]/.test(pattern.charAt(i + 2))) {
+        regex += `(?:${JAVA_DOT}*\\/|)`
+        i += 2
+      } else {
+        regex += `${JAVA_DOT}*`
+        i += 1
+      }
+    } else if (char === '*') regex += String.raw`[^\/]*?`
+    else if (char === '?') regex += String.raw`[^\/]`
+    else if (char === '/' || char === '\\') regex += String.raw`\/`
+    else regex += char
+  }
+  // With u, as Java does, ? takes a whole character, not half of one outside the BMP.
+  return new RegExp(`${regex}$`, 'u')
 }
 
 // Paths into the checked-out sources; never shipped, the analysis has its own checkout.

@@ -302,8 +302,9 @@ function stagePaths(
     // Relative entries stay relative: they resolve against the module the same way on both sides.
     entries.push(isAbsolute(entry) ? token(...where) : entry)
   }
-  if (entries.length > 0 && isReportPattern(bareKey, value))
-    return { entries: [value.trim()], located }
+  const pattern = value.trim()
+  if (entries.length > 0 && isReportPattern(bareKey, pattern))
+    return { entries: [pattern], located }
   return { entries, located }
 }
 

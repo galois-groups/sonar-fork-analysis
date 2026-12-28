@@ -153,6 +153,7 @@ const PLAIN_KEYS = new Set([
   'sonar.cpd.exclusions',
   'sonar.filesize.limit',
   'sonar.java.ignoreUnnamedModuleForSplitPackage',
+  'sonar.java.useJdkReleaseOption',
   // Emitted by the Gradle plugin for Android projects.
   'sonar.android.detected',
   'sonar.android.minsdkversion.min',

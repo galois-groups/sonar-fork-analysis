@@ -109691,20 +109691,18 @@ function entriesOf(directory) {
 		return [];
 	}
 }
-function reportFiles(pattern, base) {
+function* reportFiles(pattern, base) {
 	const path = pattern.replaceAll("\\", "/");
 	const start = path.slice(0, path.lastIndexOf("/", path.search(WILDCARD)) + 1);
 	const matcher = wildcardPattern(path.slice(start.length));
-	const found = [];
 	const pending = [""];
 	for (const directory of pending) for (const entry of entriesOf(resolve(base, start + directory))) {
 		const rel = directory + entry.name;
 		const file = resolve(base, start + rel);
 		if (entry.isDirectory()) {
 			if (!isGitDirectory(entry.name)) pending.push(`${rel}/`);
-		} else if (matcher.test(rel) && existsSync(file) && statSync(file).isFile()) found.push(posix(normalize(start + rel)));
+		} else if (matcher.test(rel) && existsSync(file) && statSync(file).isFile()) yield posix(normalize(start + rel));
 	}
-	return found;
 }
 function isPath(bareKey) {
 	return isShippedPath(bareKey) || isCheckoutPath(bareKey) || OUTPUT_PATH_KEYS.has(bareKey);
@@ -109720,7 +109718,7 @@ function mayMiss(key, dumped, tree) {
 }
 function stagePaths(key, bareKey, value, base, roots, skipMissing, leftOut) {
 	const isShipped = isShippedPath(bareKey);
-	const matches = (pattern) => isReport(bareKey) ? reportFiles(pattern, base) : globSync(pattern, { cwd: base }).map(posix);
+	const matches = (pattern) => isReport(bareKey) ? [...reportFiles(pattern, base)] : globSync(pattern, { cwd: base }).map(posix);
 	const expanded = pathEntries(bareKey, value).flatMap((entry) => isShipped && WILDCARD.test(entry) ? matches(entry).sort(byCodeUnit) : [entry]);
 	const entries = [];
 	const located = [];

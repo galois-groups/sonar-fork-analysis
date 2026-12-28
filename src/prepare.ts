@@ -249,11 +249,10 @@ function entriesOf(directory: string): Dirent[] {
 // The files a report pattern matches, found the way Sonar's analyzers do: from the directory before the
 // first wildcard, hidden files included, without following links to directories. Node's glob skips hidden
 // files. Git's directory stays out, since the analysis never takes files from it.
-function reportFiles(pattern: string, base: string): string[] {
+function* reportFiles(pattern: string, base: string): Generator<string> {
   const path = pattern.replaceAll('\\', '/')
   const start = path.slice(0, path.lastIndexOf('/', path.search(WILDCARD)) + 1)
   const matcher = wildcardPattern(path.slice(start.length))
-  const found: string[] = []
   const pending = ['']
   for (const directory of pending)
     for (const entry of entriesOf(resolve(base, start + directory))) {
@@ -266,9 +265,8 @@ function reportFiles(pattern: string, base: string): string[] {
         existsSync(file) &&
         statSync(file).isFile()
       )
-        found.push(posix(normalize(start + rel)))
+        yield posix(normalize(start + rel))
     }
-  return found
 }
 
 function isPath(bareKey: string): boolean {
@@ -318,7 +316,7 @@ function stagePaths(
   // its own. Like Node's, it matches directories and reads brackets as a set.
   const matches = (pattern: string): string[] =>
     isReport(bareKey)
-      ? reportFiles(pattern, base)
+      ? [...reportFiles(pattern, base)]
       : globSync(pattern, { cwd: base }).map(posix)
   const expanded = pathEntries(bareKey, value).flatMap((entry) =>
     isShipped && WILDCARD.test(entry)

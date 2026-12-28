@@ -691,19 +691,39 @@ describe('stageAnalysis', () => {
     ])
       file(join(workspace, path))
     expect(expanded(key, '**/*.xml')).toBe(
-      '.tox/py/a.xml,r/.b.xml,r/c.xml,{x}/[1]/e.xml'
+      '.tox/py/a.xml,r/.b.xml,r/c.xml,{workspace}/{x}/[1]/e.xml'
     )
     expect(expanded(key, '**.xml')).toBe(expanded(key, '**/*.xml'))
     expect(expanded(key, 'r/*.xml')).toBe('r/.b.xml,r/c.xml')
-    expect(expanded(key, './r/../r/c.*')).toBe('r/c.xml')
-    expect(expanded(key, String.raw`..\work\r\c.*`)).toBe('../work/r/c.xml')
-    expect(expanded(key, '{x}/[1]/*')).toBe('{x}/[1]/e.xml')
+    expect(expanded(key, '{x}/[1]/*')).toBe('{workspace}/{x}/[1]/e.xml')
     expect(expanded(key, '{r,x}/*')).toBeUndefined()
     expect(expanded(key, 'missing/*.xml')).toBeUndefined()
   })
 
+  it('looks in the module for a pattern with a leading slash', () => {
+    const key = 'sonar.javascript.lcov.reportPaths'
+    for (const path of ['no-such-root/a.info', 'b.info'])
+      file(join(workspace, path))
+    expect(expanded(key, '/no-such-root/*.info')).toBe('no-such-root/a.info')
+    expect(expanded(key, String.raw`\no-such-root\*.info`)).toBe(
+      'no-such-root/a.info'
+    )
+    expect(expanded(key, '/*.info')).toBe('b.info')
+    expect(expanded(key, '/**/*.info')).toBe('b.info,no-such-root/a.info')
+  })
+
+  it("starts at the pattern's fixed part, as JaCoCo does", () => {
+    const key = 'sonar.coverage.jacoco.xmlReportPaths'
+    file(join(workspace, 'r/c.xml'))
+    expect(expanded(key, './r/../r/c.*')).toBe('r/c.xml')
+    expect(expanded(key, String.raw`..\work\r\c.*`)).toBe('../work/r/c.xml')
+    expect(expanded(key, join(workspace, 'r/*.xml'))).toBe(
+      '{workspace}/r/c.xml'
+    )
+  })
+
   it('finds no reports through a link to a directory, unless the pattern names it', () => {
-    const key = 'sonar.python.coverage.reportPaths'
+    const key = 'sonar.coverage.jacoco.xmlReportPaths'
     file(join(workspace, 'real/a.xml'))
     symlinkSync(
       join(workspace, 'real'),
@@ -725,7 +745,7 @@ describe('stageAnalysis', () => {
   it("finds class directories as Java's glob does", () => {
     for (const path of ['a/classes/A.class', 'b/classes/B.class'])
       file(join(workspace, path))
-    expect(expanded('sonar.java.binaries', '[ab]/*')).toBe(
+    expect(expanded('sonar.java.binaries', '**/[ab]/classes')).toBe(
       'a/classes,b/classes'
     )
   })

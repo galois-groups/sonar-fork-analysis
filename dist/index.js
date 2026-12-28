@@ -109691,9 +109691,16 @@ function entriesOf(directory) {
 		return [];
 	}
 }
+function fixedPart(pattern) {
+	return pattern.slice(0, pattern.lastIndexOf("/", pattern.search(WILDCARD)) + 1);
+}
 function* reportFiles(pattern, base) {
-	const path = pattern.replaceAll("\\", "/");
-	const start = path.slice(0, path.lastIndexOf("/", path.search(WILDCARD)) + 1);
+	let path = pattern.replaceAll("\\", "/");
+	if (path.startsWith("/")) {
+		const root = fixedPart(path);
+		if (root === "/" || !existsSync(root)) path = path.slice(1);
+	}
+	const start = fixedPart(path);
 	const matcher = wildcardPattern(path.slice(start.length));
 	const pending = [""];
 	for (const directory of pending) for (const entry of entriesOf(resolve(base, start + directory))) {
@@ -109736,7 +109743,7 @@ function stagePaths(key, bareKey, value, base, roots, skipMissing, leftOut) {
 			continue;
 		}
 		located.push(where);
-		entries.push(isAbsolute(entry) ? token(...where) : entry);
+		entries.push(isAbsolute(entry) || entry.startsWith("{") ? token(...where) : entry);
 	}
 	const pattern = value.trim();
 	if (entries.length > 0 && isReportPattern(bareKey, pattern)) return {

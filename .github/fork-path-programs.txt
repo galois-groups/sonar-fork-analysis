@@ -9,6 +9,7 @@
 # that no program in the sandbox can start another one.
 /usr/bin/bwrap
 ${HOME}/**/externals/node24/bin/node
+/opt/runner-cache/externals/node24/bin/node
 /usr/bin/unshare
 
 # The scanner

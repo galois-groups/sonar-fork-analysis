@@ -23,6 +23,11 @@ const javaTrim = (text: string): string =>
   // eslint-disable-next-line no-control-regex -- control characters are what it trims
   text.replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '')
 
+const CLOUD = {
+  host: 'https://sonarcloud.io',
+  api: 'https://api.sonarcloud.io'
+}
+
 describe('the scanner CLI', () => {
   let probe: Probe
 
@@ -124,7 +129,7 @@ describe('the scanner CLI in simulation mode', () => {
     const server = (
       args: string[],
       extra: Record<string, string> = {}
-    ): Promise<string> =>
+    ): Promise<{ host: string; api: string }> =>
       scannerServer(
         scanner,
         [`-Dproject.settings=${settings}`, ...args],
@@ -132,17 +137,23 @@ describe('the scanner CLI in simulation mode', () => {
         join(dir, 'server.properties')
       )
 
-    expect(await server([])).toBe('https://sonarcloud.io')
-    expect(await server(['-Dsonar.region=US'])).toBe('https://sonarqube.us')
-    expect(await server(['-Dsonar.region='], { SONAR_REGION: 'us' })).toBe(
-      'https://sonarcloud.io'
+    expect(await server([])).toEqual(CLOUD)
+    expect(await server(['-Dsonar.region=US'])).toEqual({
+      host: 'https://sonarqube.us',
+      api: 'https://api.sonarqube.us'
+    })
+    expect(await server(['-Dsonar.region='], { SONAR_REGION: 'us' })).toEqual(
+      CLOUD
     )
     expect(
       await server([], {
         SONAR_SCANNER_JSON_PARAMS:
           '{"sonar.host.url":"https://sonar.example.com/"}'
       })
-    ).toBe('https://sonar.example.com')
+    ).toEqual({
+      host: 'https://sonar.example.com',
+      api: 'https://sonar.example.com/api/v2'
+    })
     await expect(server(['-Dsonar.region=xx'])).rejects.toThrow(
       'when asked which server it uses'
     )

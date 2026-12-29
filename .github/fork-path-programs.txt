@@ -5,6 +5,12 @@
 # One absolute path per line. * stands for any characters but /, ** for any characters, and ${NAME}
 # for an environment variable of the checking job, which runs on the same kind of runner.
 
+# The sandbox, and the runner's Node for the action's relay in it. unshare is the action's own check
+# that no program in the sandbox can start another one.
+/usr/bin/bwrap
+${HOME}/**/externals/node24/bin/node
+/usr/bin/unshare
+
 # The scanner
 ${RUNNER_TEMP}/sonar-scanner-*/scanner/sonar-scanner-*/bin/sonar-scanner
 /usr/bin/sh
@@ -14,17 +20,17 @@ ${RUNNER_TEMP}/sonar-scanner-*/scanner/sonar-scanner-*/jre/bin/java
 ${RUNNER_TEMP}/sonar-scanner-*/scanner/sonar-scanner-*/jre/lib/jspawnhelper
 
 # The engine, on the Java it downloads
-${HOME}/.sonar/cache/*/*/*/bin/java
-${HOME}/.sonar/cache/*/*/*/lib/jspawnhelper
+${RUNNER_TEMP}/sonar-fork-analysis-*/user/.sonar/cache/*/*/*/bin/java
+${RUNNER_TEMP}/sonar-fork-analysis-*/user/.sonar/cache/*/*/*/lib/jspawnhelper
 /usr/bin/uname
 /bin/sh
 /usr/bin/git
 # Refuses to run anywhere but the action's empty run directory: see the traps.
-${RUNNER_TEMP}/traps/dotnet
+/usr/local/bin/dotnet
 
 # The analyzers' helpers
 /usr/local/bin/node
-${HOME}/.sonar/js/node-runtime/linux-x64/node
+${RUNNER_TEMP}/sonar-fork-analysis-*/user/.sonar/js/node-runtime/linux-x64/node
 ${RUNNER_TEMP}/sonar-fork-analysis-*/scannerwork/.sonartmp/*/sonar-helm-for-iac-linux-amd64
 ${RUNNER_TEMP}/sonar-fork-analysis-*/scannerwork/.sonartmp/bridge-dre/bridge
 ${RUNNER_TEMP}/sonar-fork-analysis-*/scannerwork/.sonartmp/bridge-drescala/bridge

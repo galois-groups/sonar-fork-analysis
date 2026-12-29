@@ -28,12 +28,22 @@ vi.doMock('../src/scanner.js', async (importOriginal) => ({
   installScanner
 }))
 vi.doMock('@actions/artifact', () => artifact)
+export const sandboxReady = vi.fn<
+  typeof import('../src/sandbox.js').sandboxReady
+>(async (input) => input === 'true')
+vi.doMock('../src/sandbox.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/sandbox.js')>()),
+  sandboxReady
+}))
 // The server's languages, which the analysis asks for.
 export const serverLanguages = vi.fn(async () => ['java', 'ts', 'php', 'rust'])
 // The server the scanner names in simulation mode.
 export const scannerServer = vi.fn<
   typeof import('../src/languages.js').scannerServer
->(async () => 'https://sonarcloud.io')
+>(async () => ({
+  host: 'https://sonarcloud.io',
+  api: 'https://api.sonarcloud.io'
+}))
 vi.doMock('../src/languages.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/languages.js')>()),
   scannerServer,
@@ -86,7 +96,8 @@ beforeEach(() => {
     mode: 'auto',
     'working-directory': project,
     'project-key': 'key',
-    'sonar-token': TOKEN
+    'sonar-token': TOKEN,
+    sandbox: 'false'
   }
   core.getInput.mockImplementation((name) => inputs[name] ?? '')
   core.getMultilineInput.mockImplementation((name) =>

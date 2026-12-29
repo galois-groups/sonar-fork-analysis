@@ -61,6 +61,7 @@ jobs:
     # Without the token, e.g. on Dependabot's pull requests, Fixtures skips the analysis.
     env:
       HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
+      SPRUNG: /usr/local/share/sonar-fork-analysis-sprung
       # One name per CLI and fixture: Fixtures analyses each artifact with several CLIs in one run. Each
       # launches job checks only its own CLI's.
       LAUNCHES:
@@ -74,8 +75,12 @@ jobs:
         # The PATH entry is the directory created here, holding nothing but the stand-ins.
         run: | # zizmor: ignore[github-env]
           mkdir -p "$RUNNER_TEMP/traps"
+          # The sandbox shows /usr and lets nothing be written there. A pipe still works.
+          sudo mkfifo -m 622 "$SPRUNG"
+          sudo chown "$(id -u)" "$SPRUNG"
+          nohup cat <> "$SPRUNG" > "$RUNNER_TEMP/traps/sprung" 2> /dev/null &
           for tool in mvn gradle npm npx yarn pnpm cargo go python python3 pip pip3 pipx pysonar pytest poetry pdm hatch pipenv uv uvx sbt java javac wget curl docker podman kubectl helm terraform tofu ansible ansible-playbook ansible-lint cfn-lint aws az bicep shellcheck pwsh powershell groovy R Rscript psql sqlplus sqlcmd cobc mxmlc scala scalac sf ruby bundle gem rake; do
-            printf "#!/bin/sh\necho \"\$0 \$*\" >> \"%s\"\nexit 1\n" "$RUNNER_TEMP/traps/sprung" > "$RUNNER_TEMP/traps/$tool"
+            printf "#!/bin/sh\necho \"\$0 \$*\" >> \"%s\"\nexit 1\n" "$SPRUNG" > "$RUNNER_TEMP/traps/$tool"
             chmod +x "$RUNNER_TEMP/traps/$tool"
           done
           # The fixtures' wrappers stay as Maven and Gradle generate them. They start Java through JAVA_HOME.
@@ -86,8 +91,10 @@ jobs:
           # action gives the scanner; anywhere else, e.g. the checkout or the unpacked artifact, dotnet
           # would read the pull request's global.json.
           printf "#!/bin/sh\ncase \"\$PWD/\" in \"%s\"/sonar-fork-analysis-??????/run/) ;; *) echo \"dotnet \$* in \$PWD\" >> \"%s\";; esac\nexit 1\n" \
-            "$RUNNER_TEMP" "$RUNNER_TEMP/traps/sprung" > "$RUNNER_TEMP/traps/dotnet"
+            "$RUNNER_TEMP" "$SPRUNG" > "$RUNNER_TEMP/traps/dotnet"
           chmod +x "$RUNNER_TEMP/traps/dotnet"
+          # The first directory of the sandbox's PATH. install replaces links rather than their targets.
+          find "$RUNNER_TEMP/traps" -maxdepth 1 -type f -perm -u+x -exec sudo install -t /usr/local/bin {} +
           echo "$RUNNER_TEMP/traps" >> "$GITHUB_PATH"
 
       # Kernel audit records every program the runner starts while the analysis runs. The launches job
@@ -111,10 +118,11 @@ jobs:
         # This repository at the calling workflow's commit: main's in Fixtures Sonar.
         uses: $/
         env:
-          SONAR_FORK_ANALYSIS_TRAP: ${{ runner.temp }}/traps/sprung
+          SONAR_FORK_ANALYSIS_TRAP: ${{ env.SPRUNG }}
           JAVA_HOME: ${{ runner.temp }}/traps/jdk
         with:
           mode: ${{ inputs.mode }}
+          sandbox: true
           scanner-version: ${{ inputs.scanner-version }}
           project-key:
             galois-groups_sonar-fork-analysis_${{ matrix.fixture }}_split
@@ -158,7 +166,7 @@ jobs:
       - name: 'Check the traps'
         if: always()
         run: |
-          if [ -e "$RUNNER_TEMP/traps/sprung" ]; then
+          if [ -s "$RUNNER_TEMP/traps/sprung" ]; then
             echo '::error::The analysis ran build tools:'
             # The recorded lines come from the analysed code's reach; none may pass for a workflow command.
             resume="$(cat /proc/sys/kernel/random/uuid)"

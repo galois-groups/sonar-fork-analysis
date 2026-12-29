@@ -1,0 +1,496 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import {
+  createServer,
+  request as httpRequest,
+  type IncomingHttpHeaders,
+  type RequestListener,
+  type Server
+} from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { gunzipSync, gzipSync } from 'node:zlib'
+import type * as httpClient from '@actions/http-client'
+import * as core from '../__fixtures__/core.js'
+import { message, report, type Fields } from '../__fixtures__/report.js'
+import type { Target } from '../src/api-rules.js'
+import { readZip } from '../src/zip.js'
+
+vi.doMock('@actions/core', () => core)
+// Stands in for servers with HTTPS: the local one answers for them.
+const FILES = 'https://files.example.com'
+let local = ''
+let asked: string[] = []
+vi.doMock('@actions/http-client', async (importOriginal) => {
+  const { HttpClient } = await importOriginal<typeof httpClient>()
+  return {
+    HttpClient: class extends HttpClient {
+      override async request(
+        ...[verb, url, data, headers]: Parameters<
+          httpClient.HttpClient['request']
+        >
+      ): Promise<httpClient.HttpClientResponse> {
+        asked.push(url)
+        return super.request(verb, url.replace(FILES, local), data, headers)
+      }
+    }
+  }
+})
+const { Proxy, PROXY } = await import('../src/proxy.js')
+
+const TOKEN = 'the-real-token'
+const ANALYSIS = '0f7c1d1e-1111-4222-8333-444455556666'
+const TARGET: Target = {
+  projectKey: 'key',
+  organization: 'org',
+  revision: 'head',
+  pullRequest: '7'
+}
+const REPORT: Fields = [
+  [2, 'org'],
+  [3, 'key'],
+  [10, 3],
+  [14, '7'],
+  [19, ANALYSIS]
+]
+const SUBMIT =
+  '/web/api/ce/submit?organization=org&projectKey=key&characteristic=pullRequest%3D7'
+
+type Seen = {
+  method: string
+  url: string
+  headers: IncomingHttpHeaders
+  body: Buffer
+}
+type Answer = { status: number; headers: IncomingHttpHeaders; body: Buffer }
+
+// Windows has no such sockets, nor the sandbox.
+describe.skipIf(process.platform === 'win32')('Proxy', () => {
+  let directory: string
+  let sonar: Server
+  let host: string
+  let seen: Seen[]
+  let answers: Partial<Record<string, RequestListener>>
+  let proxy: InstanceType<typeof Proxy>
+
+  const json =
+    (body: unknown, status = 200): RequestListener =>
+    (_, response) => {
+      response
+        .writeHead(status, { 'content-type': 'application/json' })
+        .end(JSON.stringify(body))
+    }
+  const redirect =
+    (location: string, status = 302): RequestListener =>
+    (_, response) => {
+      response.writeHead(status, { location }).end()
+    }
+
+  function ask(
+    line: string,
+    body?: Buffer | string,
+    headers: Record<string, string> = {}
+  ): Promise<Answer> {
+    const [method, path] = line.split(' ')
+    return new Promise((resolve, reject) => {
+      const request = httpRequest(
+        { socketPath: join(directory, 'socket'), method, path, headers },
+        (response) => {
+          const chunks: Buffer[] = []
+          response.on('error', reject)
+          response.on('data', (chunk: Buffer) => chunks.push(chunk))
+          response.on('end', () => {
+            resolve({
+              status: response.statusCode ?? 0,
+              headers: response.headers,
+              body: Buffer.concat(chunks)
+            })
+          })
+        }
+      )
+      request.on('error', reject)
+      request.end(body)
+    })
+  }
+
+  async function start(target = TARGET, api = `${host}/cloud`): Promise<void> {
+    proxy = new Proxy({ host, api, cdn: `${host}/cdn` }, target, TOKEN)
+    await proxy.listen(join(directory, 'socket'))
+  }
+
+  const create = (change = {}): Promise<Answer> =>
+    ask(
+      'POST /api/analysis/analyses',
+      JSON.stringify({
+        organizationKey: 'org',
+        projectKey: 'key',
+        pullRequestKey: '7',
+        ...change
+      })
+    )
+
+  async function upload(
+    fields: Fields,
+    path = SUBMIT,
+    change?: (form: FormData) => void
+  ): Promise<Answer> {
+    const form = new FormData()
+    form.set('report', new File([new Uint8Array(report(fields))], 'r.zip'))
+    change?.(form)
+    const encoded = new Response(form)
+    return ask(`POST ${path}`, Buffer.from(await encoded.arrayBuffer()), {
+      'content-type': encoded.headers.get('content-type') ?? ''
+    })
+  }
+
+  beforeEach(async () => {
+    directory = mkdtempSync(join(tmpdir(), 'proxy-'))
+    seen = []
+    answers = {
+      '/cloud/analysis/analyses': json({
+        id: ANALYSIS,
+        organizationId: 'org-id',
+        projectId: 'project-id'
+      }),
+      '/api/ce/submit': (_, response) => {
+        response.end(message([[1, 'task-1']]))
+      }
+    }
+    sonar = createServer((request, response) => {
+      const chunks: Buffer[] = []
+      request.on('data', (chunk: Buffer) => chunks.push(chunk))
+      request.on('end', () => {
+        const url = request.url ?? ''
+        seen.push({
+          method: request.method ?? '',
+          url,
+          headers: request.headers,
+          body: Buffer.concat(chunks)
+        })
+        const answer = answers[url.split('?')[0] ?? '']
+        if (answer) answer(request, response)
+        else response.end('plain')
+      })
+    })
+    await new Promise<void>((resolve) => {
+      sonar.listen(0, '127.0.0.1', resolve)
+    })
+    host = `http://127.0.0.1:${String((sonar.address() as AddressInfo).port)}`
+    local = host
+    asked = []
+    await start()
+  })
+
+  afterEach(async () => {
+    await proxy.close()
+    sonar.closeAllConnections()
+    sonar.close()
+    rmSync(directory, { recursive: true, force: true })
+    vi.resetAllMocks()
+  })
+
+  it("adds the token in place of the scanner's credentials", async () => {
+    const answer = await ask('GET /web/api/server/version', undefined, {
+      authorization: 'Bearer placeholder',
+      cookie: 'a=b',
+      'x-other': 'kept'
+    })
+
+    expect(answer.status).toBe(200)
+    expect(answer.body.toString()).toBe('plain')
+    expect(seen).toHaveLength(1)
+    expect(seen[0]).toMatchObject({
+      method: 'GET',
+      url: '/api/server/version',
+      headers: { authorization: `Bearer ${TOKEN}`, 'x-other': 'kept' }
+    })
+    expect(seen[0]?.headers.cookie).toBeUndefined()
+    expect(seen[0]?.headers.host).toBe(host.replace('http://', ''))
+  })
+
+  it('sends no token to the plugin downloads', async () => {
+    await ask('GET /cdn/plugins/java/versions/abc.jar', undefined, {
+      authorization: 'Bearer placeholder'
+    })
+
+    expect(seen[0]?.url).toBe('/cdn/plugins/java/versions/abc.jar')
+    expect(seen[0]?.headers.authorization).toBeUndefined()
+  })
+
+  it("reaches SonarQube Server's newer API under its address", async () => {
+    await proxy.close()
+    await start({ ...TARGET, organization: '' }, `${host}/api/v2`)
+
+    await ask('GET /web/api/v2/analysis/version')
+
+    expect(seen[0]?.url).toBe('/api/v2/analysis/version')
+  })
+
+  it.each([
+    ['GET /web/api/users/search', 404],
+    ['GET /web/api/settings/values.protobuf?component=other', 403],
+    ['GET /other/api/server/version', 404],
+    ['GET http://127.0.0.1/web/api/server/version', 404],
+    ['POST /web/api/user_tokens/generate', 404],
+    ['GET /files/unknown', 404]
+  ])('refuses %s without asking Sonar', async (line, status) => {
+    const answer = await ask(line, line.startsWith('POST') ? 'x' : undefined)
+
+    expect(answer.status).toBe(status)
+    expect(answer.body.toString()).toContain('Refused')
+    expect(seen).toEqual([])
+    expect(core.info).toHaveBeenCalledWith(
+      expect.stringMatching(/^The proxy refused /)
+    )
+  })
+
+  it('keeps the log short and on one line each', async () => {
+    await ask(`GET /web/api/x?a%0Ab=1&a%0Ab=2&${'c'.repeat(900)}=1`)
+    expect(core.info.mock.lastCall?.[0]).toMatch(/names a b twice/)
+
+    for (let count = 0; count < 120; count++) await ask('GET /web/api/x')
+
+    expect(core.info).toHaveBeenCalledTimes(101)
+    expect(core.info.mock.lastCall?.[0]).toBe(
+      'The proxy logs no further requests.'
+    )
+  })
+
+  it("names the scanner's new reads in the log", async () => {
+    await ask('GET /api/analysis/new?projectKey=key&organization=org')
+
+    expect(seen).toHaveLength(1)
+    expect(core.info).toHaveBeenCalledWith(
+      'The proxy passed on a new request: GET analysis/new'
+    )
+  })
+
+  it('answers with an error when Sonar cannot be reached', async () => {
+    sonar.closeAllConnections()
+    await new Promise((resolve) => sonar.close(resolve))
+
+    expect((await ask('GET /web/api/server/version')).status).toBe(502)
+    expect(core.info).toHaveBeenCalledWith(
+      expect.stringMatching(/^The proxy could not pass on GET /)
+    )
+  })
+
+  describe('with a redirect', () => {
+    it('follows one to the same place at the same server', async () => {
+      let first = true
+      answers['/api/server/version'] = (request, response) => {
+        if (first) redirect('/api/server/version')(request, response)
+        else response.end('moved')
+        first = false
+      }
+
+      const answer = await ask('GET /web/api/server/version')
+
+      expect(answer.body.toString()).toBe('moved')
+      expect(seen[1]?.headers.authorization).toBe(`Bearer ${TOKEN}`)
+    })
+
+    it.each([
+      ['another address of the server', '/api/users/search'],
+      ['another server without HTTPS', 'http://localhost:1/x']
+    ])('follows none to %s', async (_, location) => {
+      answers['/api/server/version'] = redirect(location)
+
+      expect((await ask('GET /web/api/server/version')).status).toBe(502)
+      expect(seen).toHaveLength(1)
+    })
+
+    it('gives up after a few', async () => {
+      answers['/api/server/version'] = redirect('/api/server/version')
+
+      expect((await ask('GET /web/api/server/version')).status).toBe(502)
+      expect(seen).toHaveLength(6)
+    })
+  })
+
+  describe('with downloads from other servers', () => {
+    it('gives the scanner an address of its own for them', async () => {
+      answers['/cloud/analysis/engine'] = json({
+        filename: 'engine.jar',
+        downloadUrl: 'https://files.example.com/engine.jar'
+      })
+
+      const { body } = await ask('GET /api/analysis/engine', undefined, {
+        'accept-encoding': 'gzip'
+      })
+
+      expect(seen[0]?.headers['accept-encoding']).toBe('identity')
+      expect(JSON.parse(body.toString())).toEqual({
+        filename: 'engine.jar',
+        downloadUrl: expect.stringMatching(
+          new RegExp(`^${PROXY.files}/[0-9a-f-]{36}$`)
+        ) as string
+      })
+    })
+
+    const engine = async (downloadUrl: string): Promise<string> => {
+      answers['/cloud/analysis/engine'] = json({ downloadUrl })
+      const { body } = await ask('GET /api/analysis/engine')
+      const answer = JSON.parse(body.toString()) as { downloadUrl: string }
+      return answer.downloadUrl.replace(PROXY.files, '/files')
+    }
+
+    it('downloads them without the token, wherever they moved', async () => {
+      const path = await engine(`${FILES}/engine.jar?signature=a%2Fb`)
+      answers['/engine.jar'] = redirect(`${FILES}/moved.jar`)
+      answers['/moved.jar'] = (_, response) => {
+        response.writeHead(200, { 'content-length': '3' }).end('jar')
+      }
+
+      const answer = await ask(`GET ${path}`, undefined, {
+        authorization: 'Bearer placeholder'
+      })
+
+      expect(answer.status).toBe(200)
+      expect(answer.headers['content-length']).toBe('3')
+      expect(answer.body.toString()).toBe('jar')
+      expect(asked.slice(1)).toEqual([
+        `${FILES}/engine.jar?signature=a%2Fb`,
+        `${FILES}/moved.jar`
+      ])
+      for (const { headers } of seen.slice(1))
+        expect(headers.authorization).toBeUndefined()
+      expect((await ask(`POST ${path}`, 'x')).status).toBe(404)
+    })
+
+    it.each([
+      ['without HTTPS', 'http://localhost:1/x', 1],
+      ['in circles', `${FILES}/engine.jar`, 6]
+    ])('gives up on one that moves %s', async (_, location, requests) => {
+      const path = await engine(`${FILES}/engine.jar`)
+      answers['/engine.jar'] = redirect(location)
+
+      expect((await ask(`GET ${path}`)).status).toBe(502)
+      expect(asked).toHaveLength(1 + requests)
+    })
+
+    it('follows a redirect there without the token', async () => {
+      answers['/api/plugins/download'] = redirect(`${FILES}/java.jar`)
+      answers['/java.jar'] = (_, response) => response.end('jar')
+
+      const { body } = await ask('GET /web/api/plugins/download?plugin=java')
+
+      expect(body.toString()).toBe('jar')
+      expect(seen[0]?.headers.authorization).toBe(`Bearer ${TOKEN}`)
+      expect(seen[1]?.headers.authorization).toBeUndefined()
+    })
+
+    it('leaves an answer without any as it was', async () => {
+      answers['/cloud/analysis/engine'] = (_, response) => {
+        response
+          .writeHead(200, { 'content-type': 'application/json' })
+          .end('{ "url": "http://x/", "downloadUrl": 1 }')
+      }
+      expect((await ask('GET /api/analysis/engine')).body.toString()).toBe(
+        '{ "url": "http://x/", "downloadUrl": 1 }'
+      )
+
+      answers['/cloud/analysis/engine'] = (_, response) => {
+        response.writeHead(200, { 'content-type': 'application/json' }).end('{')
+      }
+      expect((await ask('GET /api/analysis/engine')).body.toString()).toBe('{')
+    })
+  })
+
+  it('creates one analysis only, but lets the scanner try again', async () => {
+    const works = answers['/cloud/analysis/analyses']!
+    answers['/cloud/analysis/analyses'] = json({}, 503)
+    expect((await create()).status).toBe(503)
+    answers['/cloud/analysis/analyses'] = works
+
+    expect((await create({ projectKey: 'other' })).status).toBe(403)
+    expect((await create()).status).toBe(200)
+    expect((await create()).status).toBe(403)
+    expect(seen).toHaveLength(2)
+  })
+
+  it("accepts the ids Sonar gave, and nobody else's", async () => {
+    const entitlements = 'GET /api/billing/entitlements?resourceId=org-id'
+    expect((await ask(entitlements)).status).toBe(403)
+
+    await create()
+
+    expect((await ask(entitlements)).status).toBe(200)
+    const packed = gzipSync(JSON.stringify({ projectUuid: 'project-id' }))
+    const sent = await ask('POST /api/decisions/v1/requests', packed, {
+      'content-encoding': 'gzip'
+    })
+    expect(sent.status).toBe(200)
+    expect(gunzipSync(seen.at(-1)!.body).toString()).toBe(
+      '{"projectUuid":"project-id"}'
+    )
+  })
+
+  it('sends a checked report once, and then answers about it', async () => {
+    await create()
+    const task = 'GET /web/api/ce/task?id=task-1'
+    const gate =
+      'GET /web/api/qualitygates/project_status?analysisId=AZabcdefghijklmnopqrst'
+    expect((await ask(task)).status).toBe(403)
+
+    expect((await upload(REPORT)).status).toBe(200)
+
+    const sent = seen.at(-1)!
+    expect(sent.url).toBe(SUBMIT.slice('/web'.length))
+    expect(sent.headers.authorization).toBe(`Bearer ${TOKEN}`)
+    const form = await new Response(new Uint8Array(sent.body), {
+      headers: { 'content-type': sent.headers['content-type'] ?? '' }
+    }).formData()
+    const zip = Buffer.from(await (form.get('report') as File).arrayBuffer())
+    expect(readZip(zip, 1000)).toEqual([
+      { name: 'metadata.pb', content: message(REPORT) }
+    ])
+
+    expect((await upload(REPORT)).status).toBe(403)
+    expect((await ask(gate)).status).toBe(403)
+    answers['/api/ce/task'] = json({
+      task: { analysisId: 'AZabcdefghijklmnopqrst' }
+    })
+    expect((await ask(task)).status).toBe(200)
+    expect((await ask(gate)).status).toBe(200)
+  })
+
+  it.each<[string, () => Promise<Answer>]>([
+    [
+      'for another project',
+      () => upload([...REPORT.filter(([n]) => n !== 3), [3, 'other']])
+    ],
+    [
+      'for another pull request',
+      () => upload(REPORT, SUBMIT.replace('%3D7', '%3D8'))
+    ],
+    [
+      'next to another part',
+      () =>
+        upload(REPORT, SUBMIT, (form) => {
+          form.append('report', new File(['x'], 'x'))
+        })
+    ],
+    [
+      'under another name',
+      () =>
+        upload(REPORT, SUBMIT, (form) => {
+          form.set('other', form.get('report')!)
+          form.delete('report')
+        })
+    ],
+    [
+      'as a text',
+      () =>
+        upload(REPORT, SUBMIT, (form) => {
+          form.set('report', 'x')
+        })
+    ],
+    ['that is no form', () => ask(`POST ${SUBMIT}`, 'x')]
+  ])('refuses a report %s', async (_, send) => {
+    await create()
+    expect((await send()).status).toBe(403)
+    expect(seen).toHaveLength(1)
+  })
+})

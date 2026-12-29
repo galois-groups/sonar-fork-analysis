@@ -26,6 +26,7 @@ import {
   installScanner,
   project,
   run,
+  sandboxReady,
   scannerServer,
   serverLanguages,
   summary
@@ -303,7 +304,7 @@ describe('run in analyze mode', () => {
     expect(existsSync(join(project, 'sonar-project.properties'))).toBe(false)
   })
 
-  it('links the summary to the analysis the scanner reported', async () => {
+  it('links the summary to the analysis, whatever the scanner reported', async () => {
     process.env.GITHUB_STEP_SUMMARY = join(project, 'summary.md')
     prepared({})
     exec.mockImplementation(async (_tool, args) => {
@@ -314,7 +315,7 @@ describe('run in analyze mode', () => {
       mkdirSync(work, { recursive: true })
       writeFileSync(
         join(work, 'report-task.txt'),
-        'serverUrl=https://sonarcloud.io\ndashboardUrl=https://sonarcloud.io/dashboard?id=key\n'
+        'serverUrl=https://sonarcloud.io\ndashboardUrl=https://sonarcloud.io/dashboard?id=other\n'
       )
       return 0
     })
@@ -322,9 +323,53 @@ describe('run in analyze mode', () => {
     await run()
 
     expect(core.setFailed).not.toHaveBeenCalled()
+    expect(core.info).toHaveBeenCalledWith(
+      'See the analysis: https://sonarcloud.io/dashboard?id=key'
+    )
     expect(summary()).toContain(
       '<a href="https&#58;&#47;&#47;sonarcloud&#46;io&#47;dashboard&#63;id&#61;key">See the analysis</a>'
     )
+  })
+
+  it.runIf(linux)('keeps the token out of the sandbox', async () => {
+    inputs.sandbox = 'true'
+    inputs['sonar-host-url'] = 'https://sonarcloud.io'
+    inputs['build-arguments'] = `-Dsonar.token=${TOKEN}\n-Dsonar.projectName=x`
+    process.env.GITHUB_STEP_SUMMARY = join(project, 'summary.md')
+    prepared({ 'sonar.sources': 'src' })
+    let settings = new Map<string, string>()
+    exec.mockImplementation(async (_tool, args) => {
+      const file = args!.find((arg) => arg.startsWith('-Dproject.settings='))!
+      settings = parseProperties(readFileSync(file.split('=')[1], 'utf8'))
+      return 0
+    })
+
+    await run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(exec).toHaveBeenCalledTimes(1)
+    const [tool, args, options] = exec.mock.calls[0]
+    expect(tool).toBe('/usr/bin/bwrap')
+    expect(options!.env).toEqual({})
+    expect(JSON.stringify(args)).not.toContain(TOKEN)
+    expect(args).toContain('/opt/sonar-scanner/bin/sonar-scanner')
+    expect(args).toContain('-Dsonar.projectName=x')
+    expect(args!.at(-1)).toMatch(/^-Dsonar\.scanner\.cdn\.host=http:\/\/127/)
+    // This one would make the scanner ignore the proxy's address.
+    expect(settings.has('sonar.host.url')).toBe(false)
+    expect(settings.get('sonar.projectKey')).toBe('key')
+    expect(summary()).toContain(' in a sandbox.')
+  })
+
+  it('reads nothing of the pull request before the sandbox works', async () => {
+    prepared({})
+    sandboxReady.mockRejectedValueOnce(new Error("The sandbox doesn't work"))
+
+    await run()
+
+    expect(core.setFailed).toHaveBeenCalledWith("The sandbox doesn't work")
+    expect(installScanner).not.toHaveBeenCalled()
+    expect(exec).not.toHaveBeenCalled()
   })
 
   it('analyses with the scanner CLI the workflow names', async () => {
@@ -462,7 +507,7 @@ describe('run in analyze mode', () => {
         args[0].replace('-Dproject.settings=', ''),
         'utf8'
       )
-      return 'https://sonarqube.us'
+      return { host: 'https://sonarqube.us', api: 'https://api.sonarqube.us' }
     })
 
     await run()

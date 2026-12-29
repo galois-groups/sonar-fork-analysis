@@ -302,6 +302,7 @@ describe('analyzeSummary', () => {
     repository: 'fork/repo',
     commit: 'abcdef0123456789',
     scannerVersion: '8.2.0.6438',
+    sandboxed: false,
     untested: [],
     turnedOn: [],
     leftOut: [],

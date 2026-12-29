@@ -1,6 +1,7 @@
 // One job summary per run, as Markdown for the run's summary page. Names, paths and messages may come
 // from a fork's build, its artifact or its pull request: they reach the summary only through escaped().
 import { appendFileSync } from 'node:fs'
+import type { Target } from './api-rules.js'
 import { redacted } from './secrets.js'
 import { warn, type LeftOut } from './warnings.js'
 
@@ -136,6 +137,13 @@ export function readReport(text: string): Report {
   return report
 }
 
+export function dashboard(host: string, target: Target): string {
+  const query = new URLSearchParams({ id: target.projectKey })
+  if (target.pullRequest) query.set('pullRequest', target.pullRequest)
+  else if (target.branch) query.set('branch', target.branch)
+  return `${host}/dashboard?${query.toString()}`
+}
+
 const TOOLS: Record<string, string> = {
   maven: 'the Maven build',
   gradle: 'the Gradle build',
@@ -192,6 +200,7 @@ export function analyzeSummary(facts: {
   turnedOn: string[]
   leftOut: LeftOut[]
   report?: Report | undefined
+  sandboxed: boolean
   warnings: number
 }): string {
   let what = ''
@@ -212,7 +221,7 @@ export function analyzeSummary(facts: {
     facts.leftOut.length > 0
       ? `\n\nLeft out of the analysis:\n\n${table(leftOutRows(facts.leftOut))}`
       : ''
-  return `## ✅ Sonar analysis${what}\n\nAnalysed commit ${code(facts.commit.slice(0, 7))}${onBranch} of ${code(facts.repository)} with the scanner CLI ${escaped(facts.scannerVersion)}.${link(facts.report)}\n\nTurned off: dependency analysis and build-system autoconfiguration.${untested}${on}${left}${warned(facts.warnings)}`
+  return `## ✅ Sonar analysis${what}\n\nAnalysed commit ${code(facts.commit.slice(0, 7))}${onBranch} of ${code(facts.repository)} with the scanner CLI ${escaped(facts.scannerVersion)}${facts.sandboxed ? ' in a sandbox' : ''}.${link(facts.report)}\n\nTurned off: dependency analysis and build-system autoconfiguration.${untested}${on}${left}${warned(facts.warnings)}`
 }
 
 // <pre> keeps the lines, and nothing in it links.

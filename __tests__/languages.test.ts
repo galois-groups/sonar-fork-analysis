@@ -57,7 +57,7 @@ describe('scannerServer', () => {
     exec.mockImplementation(async () => {
       writeFileSync(
         file,
-        'env.SONAR_TOKEN=secret\nsonar.host.url=https\\://sonarqube.us/\n'
+        'env.SONAR_TOKEN=secret\nsonar.host.url=https\\://sonarqube.us/\nsonar.scanner.apiBaseUrl=https\\://api.sonarqube.us/\n'
       )
       return 0
     })
@@ -65,9 +65,12 @@ describe('scannerServer', () => {
     // The analysis runs with the same arguments afterwards.
     const args = Object.freeze(['-Dsonar.region=us'])
 
-    expect(await scannerServer('/bin/sonar-scanner', args, options, file)).toBe(
-      'https://sonarqube.us'
-    )
+    expect(
+      await scannerServer('/bin/sonar-scanner', args, options, file)
+    ).toEqual({
+      host: 'https://sonarqube.us',
+      api: 'https://api.sonarqube.us'
+    })
     expect(exec).toHaveBeenCalledWith(
       '/bin/sonar-scanner',
       [

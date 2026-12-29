@@ -19,7 +19,9 @@ GitHub doesn't give secrets to workflows triggered by a fork, so the usual Sonar
 setup can't analyse their pull requests. This action splits the work in two. The
 build workflow builds the pull request without the Sonar token. A second
 workflow then analyses the result with the token. It never runs any of the pull
-request's code. This is the split
+request's code. As an extra layer, Sonar's scanner runs in a
+[sandbox](docs/how-it-works.md#the-sandbox) that doesn't hold the token. This is
+the split
 [Sonar's documentation describes for forks](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/ci-based-analysis/github-actions-for-sonarcloud#analyzing-fork-pull-requests),
 packaged as one action. It works with Maven, Gradle and any other project
 Sonar's scanner analyses, such as JavaScript, TypeScript or Python. Binaries,

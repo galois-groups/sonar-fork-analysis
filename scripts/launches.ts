@@ -90,15 +90,18 @@ export function parse(log: string): {
   parents: Map<number, number>
 } {
   const launches: Launch[] = []
-  const forks = new Map<number, number>()
-  const starts = new Map<number, number>()
+  const forks: { pid: number; child: number }[] = []
+  // What each record says of its own process, always with the kernel's process numbers.
+  const own = new Map<number, number>()
   for (const event of groupEvents(log).values()) {
     const calls = CALLS[event.fields.get('arch') ?? '']
     const call = Number(event.fields.get('syscall'))
     if (!calls || event.fields.get('success') !== 'yes') continue
     const pid = Number(event.fields.get('pid'))
+    const ppid = Number(event.fields.get('ppid'))
     if (calls.fork.includes(call)) {
-      forks.set(Number(event.fields.get('exit')), pid)
+      forks.push({ pid, child: Number(event.fields.get('exit')) })
+      if (!own.has(pid)) own.set(pid, ppid)
     } else if (calls.exec.includes(call)) {
       const cwd = event.cwd ?? '/'
       const name = event.items.get(0)
@@ -109,14 +112,41 @@ export function parse(log: string): {
       const argv = [...event.arguments.entries()]
         .sort(([a], [b]) => a - b)
         .map(([, chunks]) => chunks.join(''))
-      const ppid = Number(event.fields.get('ppid'))
       launches.push({ pid, ppid, program, cwd, argv })
-      starts.set(pid, ppid)
+      own.set(pid, ppid)
     }
   }
+  const inside = sandboxed(launches, forks, own)
   // A start reports the parent at that moment: for an orphan, the process that adopted it. The fork
-  // record holds the real parent, so it wins.
-  return { launches, parents: new Map([...starts, ...forks]) }
+  // record holds the real parent, so it wins. In the sandbox its number for the child is the sandbox's
+  // own, which could be that of another process outside. An orphan stays below the sandbox there.
+  const real = forks
+    .filter(({ pid }) => !inside.has(pid))
+    .map(({ pid, child }): [number, number] => [child, pid])
+  return { launches, parents: new Map([...own, ...real]) }
+}
+
+const isSandbox = (launch: Launch): boolean =>
+  posix.basename(launch.program) === 'bwrap'
+
+// The processes in a sandbox: what bwrap itself forks, and everything below.
+function sandboxed(
+  launches: Launch[],
+  forks: { pid: number; child: number }[],
+  own: Map<number, number>
+): Set<number> {
+  const hosts = new Set(launches.filter(isSandbox).map(({ pid }) => pid))
+  const inside = new Set(
+    forks.filter(({ pid }) => hosts.has(pid)).map(({ child }) => child)
+  )
+  let size: number
+  do {
+    size = inside.size
+    for (const [pid, parent] of own)
+      if (inside.has(parent) || (hosts.has(parent) && !hosts.has(pid)))
+        inside.add(pid)
+  } while (inside.size > size)
+  return inside
 }
 
 // Patterns are absolute paths where * stands for any characters but /, and ** for any characters.
@@ -148,7 +178,7 @@ export function allowlist(
     })
 }
 
-// The scanner and everything it starts. The scanner runs several programs in its own process. The
+// The scanner, the sandbox and everything they start. The scanner runs several programs in its own process. The
 // action starts it after its own git and unzip, which stay out. Only a scanner below the action's
 // process counts: the one running its dist/index.js.
 export function check(
@@ -177,9 +207,9 @@ export function check(
   const scanners = launches.filter(
     (launch) =>
       below(launch.pid, actions) &&
-      posix.basename(launch.program) === 'sonar-scanner'
+      (isSandbox(launch) || posix.basename(launch.program) === 'sonar-scanner')
   )
-  if (scanners.length === 0) {
+  if (scanners.every(isSandbox)) {
     throw new Error('The records hold no scanner started by the action.')
   }
   const roots = pids(scanners)

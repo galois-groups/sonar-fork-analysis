@@ -7,10 +7,20 @@ export default defineConfig(({ command }) => ({
     license: { fileName: 'licenses.md' },
     rolldownOptions: {
       // The action's main step and its post step. The post step runs even when the job is cancelled.
-      input: { index: 'src/index.ts', post: 'src/post.ts' },
+      // The relay runs in the sandbox, on its own.
+      input: {
+        index: 'src/index.ts',
+        post: 'src/post.ts',
+        relay: 'src/relay.ts'
+      },
       // debug's optional require would otherwise run any supports-color Node finds on the runner.
       resolve: { alias: { 'supports-color': false } },
-      output: { entryFileNames: '[name].js', chunkFileNames: 'shared.js' }
+      output: {
+        // No package.json tells Node in the sandbox that the relay is a module.
+        entryFileNames: ({ name }) =>
+          name === 'relay' ? '[name].mjs' : '[name].js',
+        chunkFileNames: 'shared.js'
+      }
     }
   },
   // Bundle everything. The runner never runs npm install for dist/. Tests keep Node's own loading.

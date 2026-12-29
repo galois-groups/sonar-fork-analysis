@@ -1,5 +1,5 @@
-import { A as setSecret, B as require_tunnel, C as error, D as isDebug, E as info, F as which, G as __requireESM, H as __esmMin, I as BearerCredentialHandler, K as __toCommonJS, L as HttpClient, M as exec, N as mkdirP, O as notice, P as rmRF, R as HttpCodes, S as debug, T as getMultilineInput, U as __exportAll, V as __commonJSMin, _ as warn, b as warningCount, c as jobEnvironment, d as realPath, f as forgetSecrets, g as resetWarnings, h as request$1, i as trackedReporter, j as warning, k as setFailed, l as toolEnvironment, m as secret, o as prepareCheckout, p as redacted, q as __toESM, r as runStatusTarget, s as verifyCheckout, t as noReporter, u as realLocation, v as warnLeftOut, w as getInput, x as retry$2, y as warnedLeftOut, z as require_undici } from "./shared2.js";
-import fs$1, { accessSync, appendFileSync, constants, copyFileSync, cpSync, existsSync, globSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { A as setSecret, B as require_undici, C as error, D as isDebug, E as info, F as rmRF, H as __commonJSMin, I as which, J as __toESM, K as __requireESM, L as BearerCredentialHandler, M as exec, N as getExecOutput, O as notice, P as mkdirP, R as HttpClient, S as debug, T as getMultilineInput, U as __esmMin, V as require_tunnel, W as __exportAll, _ as warn, b as warningCount, c as jobEnvironment, d as realPath, f as forgetSecrets, g as resetWarnings, h as request$1, i as trackedReporter, j as warning, k as setFailed, l as toolEnvironment, m as secret, o as prepareCheckout, p as redacted, q as __toCommonJS, r as runStatusTarget, s as verifyCheckout, t as noReporter, u as realLocation, v as warnLeftOut, w as getInput, x as retry$2, y as warnedLeftOut, z as HttpCodes } from "./shared2.js";
+import fs$1, { accessSync, appendFileSync, constants, copyFileSync, cpSync, existsSync, globSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import * as crypto$3 from "crypto";
 import { ok } from "assert";
 import os, { EOL as EOL$1, homedir, tmpdir } from "node:os";
@@ -20,13 +20,15 @@ import { EventEmitter } from "events";
 import buffer, { isUtf8 } from "node:buffer";
 import * as stream from "stream";
 import { Readable as Readable$1 } from "stream";
-import http from "node:http";
+import http, { createServer } from "node:http";
 import https from "node:https";
-import zlib$1 from "node:zlib";
+import zlib$1, { crc32, deflateRawSync, gunzipSync, gzipSync, inflateRawSync } from "node:zlib";
 import fs$2, { realpath } from "fs/promises";
 import * as fs from "fs";
 import { existsSync as existsSync$1, readFileSync as readFileSync$1 } from "fs";
 import { StringDecoder } from "node:string_decoder";
+import { pipeline } from "node:stream/promises";
+import { fileURLToPath } from "node:url";
 import { createRequire as __createRequire } from "node:module";
 function __require() {
 	const require = __createRequire(import.meta.url);
@@ -30318,13 +30320,19 @@ async function unpackScanner(bytes, version, suffix, platform) {
 var DEFAULTS$1 = {
 	mode: "auto",
 	"working-directory": ".",
-	"build-tool": "auto"
+	"build-tool": "auto",
+	sandbox: "auto"
 };
 function input(name) {
 	return getInput(name) || DEFAULTS$1[name] || "";
 }
 function lines(name) {
 	return getMultilineInput(name).filter((line) => line.length > 0);
+}
+function sandbox() {
+	const value = input("sandbox");
+	if (value !== "auto" && value !== "true" && value !== "false") throw new Error("sandbox must be auto, true or false");
+	return value;
 }
 function readInputs() {
 	return {
@@ -30338,7 +30346,8 @@ function readInputs() {
 		hostUrl: input("sonar-host-url"),
 		token: input("sonar-token"),
 		githubToken: input("github-token"),
-		scannerVersion: scannerVersion(input("scanner-version"))
+		scannerVersion: scannerVersion(input("scanner-version")),
+		sandbox: sandbox()
 	};
 }
 // src/mode.ts
@@ -35558,7 +35567,7 @@ function createEmptyPipeline$1() {
 * Helper to determine when an input is a generic JS object.
 * @returns true when input is an object type that is not null, Array, RegExp, or Date.
 */
-function isObject$1(input) {
+function isObject$2(input) {
 	return typeof input === "object" && input !== null && !Array.isArray(input) && !(input instanceof RegExp) && !(input instanceof Date);
 }
 // node_modules/@typespec/ts-http-runtime/dist/esm/util/error.js
@@ -35567,7 +35576,7 @@ function isObject$1(input) {
 * @param e - Something caught by a catch clause.
 */
 function isError$1(e) {
-	if (isObject$1(e)) {
+	if (isObject$2(e)) {
 		const hasName = typeof e.name === "string";
 		const hasMessage = typeof e.message === "string";
 		return hasName && hasMessage;
@@ -35646,13 +35655,13 @@ var Sanitizer = class {
 				name: value.name,
 				message: value.message
 			};
-			if (key === "headers" && isObject$1(value)) return this.sanitizeHeaders(value);
+			if (key === "headers" && isObject$2(value)) return this.sanitizeHeaders(value);
 			else if (key === "url" && typeof value === "string") return this.sanitizeUrl(value);
-			else if (key === "query" && isObject$1(value)) return this.sanitizeQuery(value);
+			else if (key === "query" && isObject$2(value)) return this.sanitizeQuery(value);
 			else if (key === "body") return;
 			else if (key === "response") return;
 			else if (key === "operationSpec") return;
-			else if (Array.isArray(value) || isObject$1(value)) {
+			else if (Array.isArray(value) || isObject$2(value)) {
 				if (seen.has(value)) return "[Circular]";
 				seen.add(value);
 			}
@@ -79846,7 +79855,7 @@ function setPassiveListener(event, passiveListener) {
 * @param {any} x The value to check.
 * @returns {boolean} `true` if the value is an object.
 */
-function isObject(x) {
+function isObject$1(x) {
 	return x !== null && typeof x === "object";
 }
 /**
@@ -79877,7 +79886,7 @@ function defineEventAttributeDescriptor(eventName) {
 			return null;
 		},
 		set(listener) {
-			if (typeof listener !== "function" && !isObject(listener)) listener = null;
+			if (typeof listener !== "function" && !isObject$1(listener)) listener = null;
 			const listeners = getListeners(this);
 			let prev = null;
 			let node = listeners.get(eventName);
@@ -80154,9 +80163,9 @@ var init_event_target_shim = __esmMin((() => {
 		*/
 		addEventListener(eventName, listener, options) {
 			if (listener == null) return;
-			if (typeof listener !== "function" && !isObject(listener)) throw new TypeError("'listener' should be a function or an object.");
+			if (typeof listener !== "function" && !isObject$1(listener)) throw new TypeError("'listener' should be a function or an object.");
 			const listeners = getListeners(this);
-			const optionsIsObj = isObject(options);
+			const optionsIsObj = isObject$1(options);
 			const listenerType = (optionsIsObj ? Boolean(options.capture) : Boolean(options)) ? CAPTURE : BUBBLE;
 			const newNode = {
 				listener,
@@ -80188,7 +80197,7 @@ var init_event_target_shim = __esmMin((() => {
 		removeEventListener(eventName, listener, options) {
 			if (listener == null) return;
 			const listeners = getListeners(this);
-			const listenerType = (isObject(options) ? Boolean(options.capture) : Boolean(options)) ? CAPTURE : BUBBLE;
+			const listenerType = (isObject$1(options) ? Boolean(options.capture) : Boolean(options)) ? CAPTURE : BUBBLE;
 			let prev = null;
 			let node = listeners.get(eventName);
 			while (node != null) {
@@ -109349,13 +109358,22 @@ async function scannerServer(scanner, args, options, dump) {
 			}
 		});
 		if (exitCode !== 0) throw new ToolFailure(`The Sonar scanner failed with exit code ${exitCode} when asked which server it uses`, errors.end());
-		let host = existsSync(dump) ? parseProperties(readFileSync(dump, "utf8")).get("sonar.host.url") : void 0;
+		const settings = existsSync(dump) ? parseProperties(readFileSync(dump, "utf8")) : void 0;
+		const host = settings?.get("sonar.host.url");
 		if (!host) throw new Error("The Sonar scanner didn't name its server in simulation mode, so the action can't tell which languages to turn off");
-		while (host.endsWith("/")) host = host.slice(0, -1);
-		return host;
+		const plain = withoutSlash(host);
+		return {
+			host: plain,
+			api: withoutSlash(settings?.get("sonar.scanner.apiBaseUrl") ?? `${plain}/api/v2`)
+		};
 	} finally {
 		rmSync(dump, { force: true });
 	}
+}
+function withoutSlash(address) {
+	let plain = address;
+	while (plain.endsWith("/")) plain = plain.slice(0, -1);
+	return plain;
 }
 var failure = (reason) => /* @__PURE__ */ new Error(`Could not get the server's languages: ${reason}`);
 async function serverLanguages(host, token) {
@@ -110037,6 +110055,1053 @@ function trustedProperties(target, analysed, workingDirectory, languages) {
 	} else if (analysed.branch) properties.set("sonar.branch.name", analysed.branch);
 	return properties;
 }
+// src/api-rules.ts
+function isBranch(value, target) {
+	if (value === target.branch) return true;
+	return target.branch === void 0 && value !== void 0 && value === target.defaultBranch;
+}
+var READS = {
+	web: [
+		"api/alm_integration/is_project_bound",
+		"api/alm_integration/show_pullrequest",
+		"api/analysis_cache/get",
+		"api/ce/task",
+		"api/features/list",
+		"api/languages/list",
+		"api/metrics/search",
+		"api/new_code_periods/show.protobuf",
+		"api/plugins/download",
+		"api/plugins/installed",
+		"api/project_branches/list",
+		"api/project_pull_requests/list",
+		"api/qualitygates/project_status",
+		"api/qualityprofiles/search.protobuf",
+		"api/rules/list.protobuf",
+		"api/rules/search.protobuf",
+		"api/server/version",
+		"api/settings/values.protobuf",
+		"batch/file",
+		"batch/index",
+		"batch/project.protobuf"
+	],
+	api: [
+		"analysis/active-rules",
+		"analysis/active_rules",
+		"analysis/engine",
+		"analysis/jres",
+		/^analysis\/jres\/[\w-]+$/,
+		"analysis/ncloc-by-language",
+		"analysis/sensor-cache/prepare-read",
+		"analysis/version",
+		"architecture/project-configurations",
+		"billing/entitlements",
+		"feature-flags-provisioning/feature-flags"
+	],
+	cdn: [/^plugins\/\w+\/versions\/\w+\.jar$/]
+};
+var SCANNER_ONLY = {
+	web: /^batch\//,
+	api: /^analysis\//
+};
+var WRITES = {
+	"POST api analysis/analyses": "create",
+	"POST api analysis/scanner-status": "json",
+	"POST api decisions/v1/requests": "json",
+	"POST web api/ce/submit": "report"
+};
+var PROJECT$1 = /* @__PURE__ */ new Set([
+	"projectKey",
+	"project",
+	"component"
+]);
+var ORGANIZATION$1 = /* @__PURE__ */ new Set([
+	"organization",
+	"organizationKey",
+	"enabledForOrganization"
+]);
+var PULL_REQUEST$1 = /* @__PURE__ */ new Set([
+	"pullRequest",
+	"pullRequestKey",
+	"pullrequestKey"
+]);
+var IDENTITY = /project(?!Name$|Version$)|component|organi[sz]ation|pull_?request|^(?:id|key|uuid)$|(?:Id|Key|Uuid|_id|_key|_uuid)$/i;
+function accepted(name, value, asked, target, known) {
+	if (PROJECT$1.has(name) || name === "key" && asked.path === "batch/project.protobuf") return value === target.projectKey || value.startsWith(`${target.projectKey}:`);
+	if (ORGANIZATION$1.has(name)) return value === target.organization;
+	if (PULL_REQUEST$1.has(name)) return value === target.pullRequest;
+	switch (name) {
+		case "projectId":
+		case "projectUuid": return value === known.projectId;
+		case "resourceId":
+		case "organizationUuid": return value === known.organizationId;
+		case "analysisId": return value === known.analysisId || /^[\w-]{20,}$/.test(value) && known.taskAnswer.includes(value);
+		case "id": return asked.path === "api/ce/task" && value === known.taskId;
+		default: return !IDENTITY.test(name);
+	}
+}
+var refuse = (status, why) => ({
+	refuse: status,
+	why
+});
+function matches(path, reads) {
+	return reads.some((read) => typeof read === "string" ? read === path : read.test(path));
+}
+function namesTarget(query, target) {
+	const names = [...query.keys()];
+	return names.some((name) => PROJECT$1.has(name)) && (target.organization === "" || names.some((name) => ORGANIZATION$1.has(name)));
+}
+function write(asked, known) {
+	if (asked.method === "PATCH" && asked.area === "api" && known.analysisId !== void 0 && asked.path === `analysis/analyses/${known.analysisId}`) return "update";
+	return WRITES[`${asked.method} ${asked.area} ${asked.path}`];
+}
+function judge(asked, target, known) {
+	if (!/^[\w.-]+(?:\/[\w.-]+)*$/.test(asked.path) || asked.path.includes("..")) return refuse(403, "its path is not a plain one");
+	const kind = write(asked, known);
+	const read = asked.method === "GET" || asked.method === "HEAD";
+	if (!kind && !read) return refuse(404, "it is a write this action does not know");
+	const seen = /* @__PURE__ */ new Set();
+	for (const [name, value] of asked.query) {
+		if (kind === "report" && name === "characteristic") continue;
+		if (seen.has(name)) return refuse(403, `it names ${name} twice`);
+		seen.add(name);
+		if (!accepted(name, value, asked, target, known)) return refuse(403, `its ${name} is not this analysis's`);
+	}
+	if (kind) return {
+		pass: "write",
+		kind
+	};
+	if (matches(asked.path, READS[asked.area])) return { pass: "known" };
+	if (SCANNER_ONLY[asked.area]?.test(asked.path) && !/write|upload/i.test(asked.path) && namesTarget(asked.query, target)) return { pass: "unknown" };
+	return refuse(404, "it is a read this action does not know");
+}
+var isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+function checkedJson(kind, text, path, target, known) {
+	let body;
+	try {
+		body = JSON.parse(text);
+	} catch {
+		return { why: "its body is not JSON" };
+	}
+	if (!isObject(body)) return { why: "its body is not an object" };
+	for (const [name, value] of Object.entries(body)) {
+		if (value === null) continue;
+		if (kind === "create" && name === "analysisId") return { why: "it chooses the id of the analysis" };
+		if (typeof value === "string") {
+			if (!accepted(name, value, { path }, target, known)) return { why: `its ${name} is not this analysis's` };
+		} else if (IDENTITY.test(name)) return { why: `its ${name} is not a text` };
+	}
+	if (kind === "create") {
+		const wanted = {
+			organizationKey: target.organization,
+			projectKey: target.projectKey,
+			pullRequestKey: target.pullRequest
+		};
+		for (const [name, value] of Object.entries(wanted)) if ((body[name] ?? void 0) !== value) return { why: `its ${name} is not this analysis's` };
+		if (target.pullRequest === void 0 && !isBranch(body.branchName ?? void 0, target)) return { why: "its branchName is not this analysis's" };
+	}
+	return { body: JSON.stringify(body) };
+}
+// src/protobuf.ts
+var VARINT = 0;
+var FIXED_64 = 1;
+var BYTES = 2;
+var FIXED_32 = 5;
+function readFields(message) {
+	const fields = [];
+	let at = 0;
+	const take = (length) => {
+		const bytes = message.subarray(at, at + length);
+		if (bytes.length !== length) throw new Error("The message is cut short");
+		at += length;
+		return bytes;
+	};
+	const varint = () => {
+		let value = 0n;
+		for (let shift = 0n; shift < 70n; shift += 7n) {
+			const byte = take(1).readUInt8();
+			value |= BigInt(byte & 127) << shift;
+			if (byte < 128) return value;
+		}
+		throw new Error("The message holds a number that never ends");
+	};
+	while (at < message.length) {
+		const tag = varint();
+		const number = Number(tag >> 3n);
+		switch (Number(tag & 7n)) {
+			case VARINT:
+				fields.push({
+					number,
+					value: varint()
+				});
+				break;
+			case FIXED_64:
+				fields.push({
+					number,
+					value: take(8)
+				});
+				break;
+			case BYTES:
+				fields.push({
+					number,
+					value: take(Number(varint()))
+				});
+				break;
+			case FIXED_32:
+				fields.push({
+					number,
+					value: take(4)
+				});
+				break;
+			default: throw new Error("The message holds a field of an unknown type");
+		}
+	}
+	return fields;
+}
+function single(fields, number) {
+	const [first, ...others] = fields.filter((field) => field.number === number);
+	if (others.length > 0) throw new Error(`The message holds field ${String(number)} twice`);
+	return first?.value;
+}
+function text(fields, number) {
+	const value = single(fields, number) ?? Buffer.alloc(0);
+	if (typeof value === "bigint") throw new Error(`Field ${String(number)} of the message is not a text`);
+	return value.toString("utf8");
+}
+// src/zip.ts
+var LOCAL = 67324752;
+var DESCRIPTOR = 0x8074b50;
+var CENTRAL = 33639248;
+var CENTRAL_64 = 0x6064b50;
+var LOCATOR_64 = 0x7064b50;
+var END = 0x6054b50;
+var ENCRYPTED = 1;
+var DESCRIPTOR_FOLLOWS = 8;
+var UTF8 = 2048;
+var STORED = 0;
+var DEFLATED = 8;
+var MAX_16 = 65535;
+var MAX_32 = 0xffffffff;
+var broken = (why) => /* @__PURE__ */ new Error(`The ZIP file ${why}`);
+function inflate(bytes, limit) {
+	const { buffer, engine } = inflateRawSync(bytes, {
+		info: true,
+		maxOutputLength: limit
+	});
+	return {
+		content: buffer,
+		length: engine.bytesWritten
+	};
+}
+function readZip(zip, limit) {
+	const entries = [];
+	let at = 0;
+	let left = limit;
+	while (at + 30 <= zip.length && zip.readUInt32LE(at) === LOCAL) {
+		const flags = zip.readUInt16LE(at + 6);
+		const method = zip.readUInt16LE(at + 8);
+		const compressed = zip.readUInt32LE(at + 18);
+		const nameEnd = at + 30 + zip.readUInt16LE(at + 26);
+		const start = nameEnd + zip.readUInt16LE(at + 28);
+		const described = (flags & DESCRIPTOR_FOLLOWS) !== 0;
+		const name = zip.toString("utf8", at + 30, nameEnd);
+		if (flags & ENCRYPTED) throw broken("is encrypted");
+		let content;
+		let end;
+		if (method === DEFLATED) {
+			const inflated = inflate(zip.subarray(start), left);
+			content = inflated.content;
+			end = start + inflated.length;
+		} else if (method === STORED && !described) {
+			end = start + compressed;
+			content = zip.subarray(start, end);
+			if (content.length !== compressed) throw broken("is cut short");
+		} else throw broken("has an entry packed in an unknown way");
+		let sum = at + 14;
+		if (described) {
+			sum = zip.readUInt32LE(end) === DESCRIPTOR ? end + 4 : end;
+			end = sum + 12;
+		} else if (end !== start + compressed) throw broken("has an entry of another size than it says");
+		if (zip.readUInt32LE(sum) !== crc32(content)) throw broken("has a damaged entry");
+		left -= content.length;
+		if (left < 0) throw broken("is too large");
+		entries.push({
+			name,
+			content
+		});
+		at = end;
+	}
+	const next = at + 4 <= zip.length ? zip.readUInt32LE(at) : void 0;
+	if (entries.length === 0 || next !== CENTRAL && next !== END) throw broken("holds something other than its entries");
+	return entries;
+}
+function header(signature, entry, offset) {
+	const central = offset !== void 0;
+	const out = Buffer.alloc(central ? 46 : 30);
+	let at = out.writeUInt32LE(signature, 0);
+	if (central) at = out.writeUInt16LE(45, at);
+	at = out.writeUInt16LE(20, at);
+	at = out.writeUInt16LE(UTF8, at);
+	at = out.writeUInt16LE(DEFLATED, at);
+	at = out.writeUInt16LE(0, at);
+	at = out.writeUInt16LE(33, at);
+	at = out.writeUInt32LE(entry.sum, at);
+	at = out.writeUInt32LE(entry.packed.length, at);
+	at = out.writeUInt32LE(entry.size, at);
+	out.writeUInt16LE(entry.name.length, at);
+	if (central) out.writeUInt32LE(offset, 42);
+	return out;
+}
+function writeZip(entries) {
+	const parts = [];
+	const list = [];
+	let offset = 0;
+	for (const { name, content } of entries) {
+		const entry = {
+			name: Buffer.from(name),
+			sum: crc32(content),
+			packed: deflateRawSync(content),
+			size: content.length
+		};
+		const local = header(LOCAL, entry);
+		parts.push(local, entry.name, entry.packed);
+		list.push(header(CENTRAL, entry, offset), entry.name);
+		offset += local.length + entry.name.length + entry.packed.length;
+		if (offset > MAX_32) throw broken("would be too large");
+	}
+	const directory = Buffer.concat(list);
+	const end = Buffer.alloc(22);
+	end.writeUInt32LE(END, 0);
+	const count = Math.min(entries.length, MAX_16);
+	end.writeUInt16LE(count, 8);
+	end.writeUInt16LE(count, 10);
+	end.writeUInt32LE(directory.length, 12);
+	end.writeUInt32LE(offset, 16);
+	if (entries.length >= MAX_16) list.push(end64(entries.length, directory.length, offset));
+	return Buffer.concat([
+		...parts,
+		...list,
+		end
+	]);
+}
+function end64(count, size, offset) {
+	const out = Buffer.alloc(76);
+	out.writeUInt32LE(CENTRAL_64, 0);
+	out.writeBigUInt64LE(44n, 4);
+	out.writeUInt16LE(45, 12);
+	out.writeUInt16LE(45, 14);
+	out.writeBigUInt64LE(BigInt(count), 24);
+	out.writeBigUInt64LE(BigInt(count), 32);
+	out.writeBigUInt64LE(BigInt(size), 40);
+	out.writeBigUInt64LE(BigInt(offset), 48);
+	out.writeUInt32LE(LOCATOR_64, 56);
+	out.writeBigUInt64LE(BigInt(offset + size), 64);
+	out.writeUInt32LE(1, 72);
+	return out;
+}
+// src/report-check.ts
+var METADATA = "metadata.pb";
+var ORGANIZATION = 2;
+var PROJECT = 3;
+var BRANCH_NAME = 9;
+var BRANCH_TYPE = 10;
+var REVISION = 13;
+var PULL_REQUEST = 14;
+var ANALYSIS = 19;
+var PULL_REQUEST_TYPE = {
+	cloud: 3n,
+	server: 2n
+};
+var MAX_UNPACKED = 2 ** 31;
+function requireEqual(what, value, wanted) {
+	if (value !== wanted) throw new Error(`The report's ${what} is ${JSON.stringify(value)}`);
+}
+function checkMetadata(fields, target, analysisId) {
+	const cloud = target.organization !== "";
+	requireEqual("project", text(fields, PROJECT), target.projectKey);
+	if (cloud) {
+		requireEqual("organization", text(fields, ORGANIZATION), target.organization);
+		if (analysisId === void 0) throw new Error("The report comes before its analysis");
+		requireEqual("analysis", text(fields, ANALYSIS), analysisId);
+	}
+	const revision = text(fields, REVISION);
+	if (revision !== "") requireEqual("commit", revision, target.revision);
+	requireEqual("pull request", text(fields, PULL_REQUEST), target.pullRequest ?? "");
+	const type = single(fields, BRANCH_TYPE) ?? 0n;
+	if (type === PULL_REQUEST_TYPE[cloud ? "cloud" : "server"] !== (target.pullRequest !== void 0)) throw new Error(`The report's branch type is ${String(type)}`);
+	const branch = text(fields, BRANCH_NAME);
+	if (!target.pullRequest && !isBranch(branch || void 0, target)) throw new Error(`The report's branch is ${JSON.stringify(branch)}`);
+}
+function checkNames(entries) {
+	const names = /* @__PURE__ */ new Set();
+	for (const { name } of entries) {
+		const path = name.endsWith("/") ? name.slice(0, -1) : name;
+		if (!plainSegments(path) || /\p{Cc}/u.test(path)) throw new Error(`The report holds a file named ${JSON.stringify(name)}`);
+		const key = path.toLowerCase();
+		if (names.has(key)) throw new Error(`The report holds ${JSON.stringify(name)} twice`);
+		names.add(key);
+	}
+}
+function checkedReport(zip, target, analysisId) {
+	const entries = readZip(zip, MAX_UNPACKED);
+	checkNames(entries);
+	const metadata = entries.find((entry) => entry.name === METADATA);
+	if (!metadata) throw new Error(`The report holds no ${METADATA}`);
+	checkMetadata(readFields(metadata.content), target, analysisId);
+	return writeZip(entries);
+}
+function checkCharacteristics(values, target) {
+	const given = /* @__PURE__ */ new Map();
+	for (const value of values) {
+		const at = value.indexOf("=");
+		const name = value.slice(0, Math.max(at, 0));
+		if (given.has(name)) throw new Error(`The upload names its ${name} twice`);
+		given.set(name, value.slice(at + 1));
+	}
+	const pullRequest = given.get("pullRequest");
+	const branch = given.get("branch");
+	if (pullRequest !== target.pullRequest) throw new Error(`The upload's pull request is ${JSON.stringify(pullRequest)}`);
+	if (target.pullRequest ? branch !== void 0 : !isBranch(branch, target)) throw new Error(`The upload's branch is ${JSON.stringify(branch)}`);
+	for (const name of [
+		"pullRequest",
+		"branch",
+		"branchType"
+	]) given.delete(name);
+	const [other] = given.keys();
+	if (other !== void 0) throw new Error(`The upload names a ${JSON.stringify(other)}`);
+}
+// src/proxy.ts
+var PROXY_PORT = 9e3;
+var ADDRESS = `http://127.0.0.1:${String(PROXY_PORT)}`;
+var PROXY = {
+	web: `${ADDRESS}/web`,
+	api: `${ADDRESS}/api`,
+	cdn: `${ADDRESS}/cdn`,
+	files: `${ADDRESS}/files`
+};
+var MAX_JSON = 67108864;
+var MAX_REPORT = 2 ** 31;
+var TIMEOUT = 6e5;
+var MAX_REDIRECTS = 5;
+var MAX_LOGGED = 100;
+var MAX_LINE = 500;
+var HOP = /* @__PURE__ */ new Set([
+	"connection",
+	"content-length",
+	"expect",
+	"host",
+	"http2-settings",
+	"keep-alive",
+	"te",
+	"trailer",
+	"transfer-encoding",
+	"upgrade"
+]);
+var CREDENTIALS = /* @__PURE__ */ new Set([
+	"authorization",
+	"cookie",
+	"proxy-authorization",
+	"set-cookie"
+]);
+var Refused = class extends Error {
+	status;
+	constructor(status, message) {
+		super(message);
+		this.status = status;
+	}
+};
+function plainHeaders(headers) {
+	return Object.fromEntries(Object.entries(headers).flatMap(([name, value]) => value === void 0 || HOP.has(name) || CREDENTIALS.has(name) ? [] : [[name, String(value)]]));
+}
+async function send(method, url, headers, body) {
+	return (await new HttpClient("sonar-fork-analysis", void 0, {
+		allowRedirects: false,
+		socketTimeout: TIMEOUT
+	}).request(method, url.href, body ? Readable.from([body]) : null, body ? {
+		...headers,
+		"content-length": String(body.length)
+	} : headers)).message;
+}
+async function read(stream, limit) {
+	const chunks = [];
+	let size = 0;
+	for await (const chunk of stream) {
+		size += chunk.length;
+		if (size > limit) throw new Refused(413, "its body is too large");
+		chunks.push(chunk);
+	}
+	return Buffer.concat(chunks);
+}
+var REDIRECTS = /* @__PURE__ */ new Set([
+	301,
+	302,
+	303,
+	307,
+	308
+]);
+var NAMES_FILES = /* @__PURE__ */ new Set([
+	"web api/plugins/installed",
+	"api analysis/engine",
+	"api analysis/jres",
+	"api analysis/sensor-cache/prepare-read"
+]);
+var Proxy$1 = class {
+	upstream;
+	target;
+	token;
+	server;
+	known = { taskAnswer: "" };
+	files = /* @__PURE__ */ new Map();
+	done = /* @__PURE__ */ new Set();
+	logged = 0;
+	constructor(upstream, target, token) {
+		this.upstream = upstream;
+		this.target = target;
+		this.token = token;
+		this.server = createServer((request, response) => {
+			this.answer(request, response);
+		});
+		this.server.requestTimeout = 0;
+	}
+	async listen(socket) {
+		await new Promise((resolve, reject) => {
+			this.server.once("error", reject);
+			this.server.listen(socket, resolve);
+		});
+	}
+	async close() {
+		this.server.closeAllConnections();
+		await new Promise((resolve) => {
+			this.server.close(() => {
+				resolve();
+			});
+		});
+	}
+	log(line) {
+		this.logged++;
+		if (this.logged <= MAX_LOGGED) info(line.replaceAll(/\p{Cc}/gu, " ").slice(0, MAX_LINE));
+		if (this.logged === MAX_LOGGED) info("The proxy logs no further requests.");
+	}
+	async answer(request, response) {
+		const method = request.method ?? "";
+		const path = (request.url ?? "").split("?")[0] ?? "";
+		try {
+			await this.handle(method, request, response);
+		} catch (error) {
+			const refused = error instanceof Refused;
+			const why = error instanceof Error ? error.message : String(error);
+			this.log(`The proxy ${refused ? "refused" : "could not pass on"} ${method} ${JSON.stringify(path)}: ${why}`);
+			request.resume();
+			if (response.headersSent) response.destroy();
+			else response.writeHead(refused ? error.status : 502, { "content-type": "application/json" }).end(JSON.stringify({ errors: [{ msg: `Refused: ${why}` }] }));
+		}
+	}
+	async handle(method, request, response) {
+		const [address = "", ...rest] = (request.url ?? "").split("?");
+		const search = rest.join("?");
+		const [root, area = "", ...segments] = address.split("/");
+		if (root !== "") throw new Refused(404, "it is no address of Sonar");
+		const path = segments.join("/");
+		if (area === "files") return this.file(method, path, request, response);
+		const place = this.place(area, path);
+		if (!place) throw new Refused(404, "it is no address of Sonar");
+		const query = new URLSearchParams(search);
+		const verdict = judge({
+			method,
+			area: place.area,
+			path: place.path,
+			query
+		}, this.target, this.known);
+		if ("refuse" in verdict) throw new Refused(verdict.refuse, verdict.why);
+		if (verdict.pass === "unknown") this.log(`The proxy passed on a new request: ${method} ${path}`);
+		const url = new URL(`${place.base}/${place.path}`);
+		url.search = query.toString();
+		if (verdict.pass === "write") return this.write(verdict.kind, place.path, url, request, response);
+		if (method === "GET" && place.path === "api/ce/task") return this.task(url, request, response);
+		const names = verdict.pass === "unknown" || NAMES_FILES.has(`${place.area} ${place.path}`);
+		await this.relay(place.area, names, method, url, request, response);
+	}
+	place(area, path) {
+		const { host, api, cdn } = this.upstream;
+		if (area === "web" && path.startsWith("api/v2/")) return {
+			area: "api",
+			path: path.slice(7),
+			base: api
+		};
+		if (area === "web") return {
+			area,
+			path,
+			base: host
+		};
+		if (area === "api") return {
+			area,
+			path,
+			base: api
+		};
+		if (area === "cdn" && cdn !== void 0) return {
+			area,
+			path,
+			base: cdn
+		};
+	}
+	async fetch(method, first, headers, body) {
+		let url = first;
+		let trusted = true;
+		for (let hops = 0; hops <= MAX_REDIRECTS; hops++) {
+			const answer = await send(method, url, trusted ? this.authorized(headers) : { accept: "*/*" }, body);
+			const location = answer.headers.location;
+			if (!REDIRECTS.has(answer.statusCode ?? 0) || location === void 0) return answer;
+			answer.resume();
+			const next = new URL(location, url);
+			trusted = trusted && next.hostname === url.hostname && next.pathname === url.pathname && next.search === url.search && (next.protocol === "https:" || next.origin === url.origin);
+			if (!trusted && (body !== void 0 || next.protocol !== "https:")) throw new Error("Sonar redirected it to another address");
+			url = next;
+		}
+		throw new Error("Sonar redirected it too many times");
+	}
+	authorized(headers) {
+		return {
+			...headers,
+			authorization: `Bearer ${this.token}`
+		};
+	}
+	async relay(area, namesFiles, method, url, request, response) {
+		const headers = plainHeaders(request.headers);
+		if (area === "cdn") return this.pass(await send(method, url, headers), response);
+		if (namesFiles) headers["accept-encoding"] = "identity";
+		const answer = await this.fetch(method, url, headers);
+		if (namesFiles && (answer.headers["content-type"] ?? "").includes("json")) this.reply(answer, this.withOwnFiles(await read(answer, MAX_JSON)), response);
+		else await this.pass(answer, response);
+	}
+	async task(url, request, response) {
+		const headers = plainHeaders(request.headers);
+		headers["accept-encoding"] = "identity";
+		const answer = await this.fetch("GET", url, headers);
+		const bytes = await read(answer, MAX_JSON);
+		this.known.taskAnswer = bytes.toString("latin1");
+		this.reply(answer, bytes, response);
+	}
+	withOwnFiles(json) {
+		const before = this.files.size;
+		let body;
+		try {
+			body = JSON.parse(json.toString("utf8"), (name, value) => {
+				const url = (name === "downloadUrl" || name === "url") && typeof value === "string" ? URL.parse(value) : null;
+				if (url?.protocol !== "https:") return value;
+				const id = randomUUID$2();
+				this.files.set(id, url);
+				return `${PROXY.files}/${id}`;
+			});
+		} catch {
+			return json;
+		}
+		return this.files.size > before ? Buffer.from(JSON.stringify(body)) : json;
+	}
+	async file(method, id, request, response) {
+		let url = this.files.get(id);
+		if (method !== "GET" || !url) throw new Refused(404, "it is no download that Sonar named");
+		for (let hops = 0; hops <= MAX_REDIRECTS; hops++) {
+			const answer = await send(method, url, plainHeaders(request.headers));
+			const location = answer.headers.location;
+			if (!REDIRECTS.has(answer.statusCode ?? 0) || location === void 0) return this.pass(answer, response);
+			answer.resume();
+			url = new URL(location, url);
+			if (url.protocol !== "https:") break;
+		}
+		throw new Error("the download redirected to an address it may not use");
+	}
+	async write(kind, path, url, request, response) {
+		const once = kind === "create" || kind === "report";
+		if (once && this.done.has(kind)) throw new Refused(403, "this analysis already sent one");
+		const headers = plainHeaders(request.headers);
+		const body = kind === "report" ? await this.report(url, request, headers) : await this.json(kind, path, request, headers);
+		if (once) this.done.add(kind);
+		headers["accept-encoding"] = "identity";
+		let sent = false;
+		try {
+			const answer = await this.fetch(request.method ?? "", url, headers, body);
+			const bytes = await read(answer, MAX_JSON);
+			sent = (answer.statusCode ?? 0) < 300;
+			if (sent) this.learn(kind, bytes);
+			this.reply(answer, bytes, response);
+		} finally {
+			if (!sent) this.done.delete(kind);
+		}
+	}
+	async json(kind, path, request, headers) {
+		const bytes = await read(request, MAX_JSON);
+		const packed = headers["content-encoding"] === "gzip";
+		const checked = checkedJson(kind, (packed ? gunzipSync(bytes, { maxOutputLength: MAX_JSON }) : bytes).toString("utf8"), path, this.target, this.known);
+		if ("why" in checked) throw new Refused(403, checked.why);
+		const body = Buffer.from(checked.body);
+		return packed ? gzipSync(body) : body;
+	}
+	async report(url, request, headers) {
+		const bytes = await read(request, MAX_REPORT);
+		try {
+			checkCharacteristics(url.searchParams.getAll("characteristic"), this.target);
+			const parts = [...await new Response(new Uint8Array(bytes), { headers: { "content-type": headers["content-type"] ?? "" } }).formData()];
+			const [name, zip] = parts[0] ?? [];
+			if (parts.length !== 1 || name !== "report" || !(zip instanceof File)) throw new Error("The upload is not a report");
+			const checked = checkedReport(Buffer.from(await zip.arrayBuffer()), this.target, this.known.analysisId);
+			const form = new FormData();
+			form.set("report", new File([new Uint8Array(checked)], "scanner-report.zip", { type: "application/zip" }));
+			const rebuilt = new Response(form);
+			headers["content-type"] = rebuilt.headers.get("content-type") ?? "";
+			return Buffer.from(await rebuilt.arrayBuffer());
+		} catch (error) {
+			throw new Refused(403, error.message);
+		}
+	}
+	learn(kind, answer) {
+		if (kind === "create") {
+			const body = JSON.parse(answer.toString("utf8"));
+			for (const [name, value] of [
+				["analysisId", body.id],
+				["organizationId", body.organizationId],
+				["projectId", body.projectId]
+			]) if (typeof value === "string") this.known[name] = value;
+		}
+		if (kind === "report") this.known.taskId = text(readFields(answer), 1);
+	}
+	reply(answer, bytes, response) {
+		response.writeHead(answer.statusCode ?? 502, {
+			...plainHeaders(answer.headers),
+			"content-length": String(bytes.length)
+		}).end(bytes);
+	}
+	async pass(answer, response) {
+		const length = answer.headers["content-length"];
+		response.writeHead(answer.statusCode ?? 502, {
+			...plainHeaders(answer.headers),
+			...length === void 0 ? {} : { "content-length": length }
+		});
+		await pipeline(answer, response);
+	}
+};
+// src/run-common.ts
+function warnWithoutSettings(tool, directory, buildArguments) {
+	if (tool.name === "scanner" && !existsSync(join(directory, "sonar-project.properties")) && !buildArguments.some((arg) => arg.startsWith("-Dsonar.sources="))) warn(`No sonar-project.properties in ${directory}, so the scanner analyses the whole directory: add one with sonar.sources or point working-directory at the project`);
+}
+async function executable(tool, version) {
+	if (tool.name === "python") info(`Running ${[tool.executable, ...tool.prefix].join(" ")}`);
+	return tool.name === "scanner" ? installScanner(version) : tool.executable;
+}
+function tempDirectory() {
+	return mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), "sonar-fork-analysis-"));
+}
+// src/sandbox.ts
+var BWRAP = "/usr/bin/bwrap";
+var UBUNTU_SOURCES = "/etc/apt/sources.list.d/ubuntu.sources";
+var UBUNTU_RULE = "/etc/apparmor.d/bwrap-userns-restrict";
+var APPARMOR_RULE = `abi <abi/4.0>,
+include <tunables/global>
+profile sonar_fork_analysis_bwrap ${BWRAP} flags=(unconfined) {
+  userns,
+}
+`;
+var APT = [
+	"timeout",
+	"180",
+	"apt-get",
+	"-o",
+	`Dir::Etc::sourcelist=${UBUNTU_SOURCES}`,
+	"-o",
+	"Dir::Etc::sourceparts=/dev/null",
+	"-o",
+	"APT::Get::List-Cleanup=0",
+	"-o",
+	"DPkg::Lock::Timeout=60"
+];
+var SOCKET_DIRECTORY = "/proxy";
+var SOCKET = "socket";
+function systemMounts() {
+	const mounts = [
+		"--ro-bind",
+		"/usr",
+		"/usr"
+	];
+	for (const path of [
+		"/bin",
+		"/sbin",
+		"/lib",
+		"/lib64"
+	]) {
+		const stats = lstatSync(path, { throwIfNoEntry: false });
+		if (stats?.isSymbolicLink()) mounts.push("--symlink", readlinkSync(path), path);
+		else if (stats) mounts.push("--ro-bind", path, path);
+	}
+	for (const path of ["/etc/alternatives", "/etc/localtime"]) mounts.push("--ro-bind-try", path, path);
+	return [
+		...mounts,
+		"--proc",
+		"/proc",
+		"--dev",
+		"/dev"
+	];
+}
+function confined({ temp, cwd, readOnly, environment, command }) {
+	const own = join(temp, "tmp");
+	mkdirSync(own, { recursive: true });
+	return [
+		"--unshare-all",
+		"--unshare-user",
+		"--disable-userns",
+		"--die-with-parent",
+		"--new-session",
+		"--clearenv",
+		...Object.entries({
+			...environment,
+			PATH: "/usr/local/bin:/usr/bin:/bin"
+		}).flatMap(([name, value]) => [
+			"--setenv",
+			name,
+			value
+		]),
+		...systemMounts(),
+		"--bind",
+		own,
+		"/tmp",
+		...Object.entries(readOnly).flatMap(([path, source]) => [
+			"--ro-bind",
+			source,
+			path
+		]),
+		"--bind",
+		temp,
+		temp,
+		"--chdir",
+		cwd,
+		...command
+	];
+}
+var RELAY = fileURLToPath(new URL("./relay.mjs", import.meta.url));
+function relay(args) {
+	const node = realpathSync(process.execPath);
+	return {
+		readOnly: {
+			[node]: node,
+			[RELAY]: RELAY
+		},
+		command: [
+			node,
+			RELAY,
+			String(PROXY_PORT),
+			...args
+		]
+	};
+}
+function scannerCommand(scan) {
+	const { readOnly, command } = relay([`${SOCKET_DIRECTORY}/${SOCKET}`, ...scan.command]);
+	return confined({
+		...scan,
+		readOnly: {
+			...scan.readOnly,
+			...readOnly,
+			[SOCKET_DIRECTORY]: scan.socketDirectory
+		},
+		command
+	});
+}
+function socketDirectory() {
+	const directory = mkdtempSync(join(tmpdir(), "sonar-proxy-"));
+	return {
+		directory,
+		socket: join(directory, SOCKET)
+	};
+}
+var SANDBOX = {
+	program: BWRAP,
+	env: {}
+};
+async function problem() {
+	if (!existsSync(BWRAP)) return `${BWRAP} doesn't exist`;
+	const temp = tempDirectory();
+	try {
+		const { exitCode, stdout, stderr } = await getExecOutput(SANDBOX.program, confined({
+			temp,
+			cwd: temp,
+			environment: {},
+			...relay([])
+		}), {
+			env: SANDBOX.env,
+			ignoreReturnCode: true,
+			silent: true
+		});
+		if (exitCode === 0) return void 0;
+		return `${stdout}\n${stderr}`.trim().split("\n").at(-1) || `it ended with ${String(exitCode)}`;
+	} catch (error) {
+		return error.message;
+	} finally {
+		rmSync(temp, {
+			recursive: true,
+			force: true
+		});
+	}
+}
+async function asRoot(command, input) {
+	try {
+		return await runProgram("sudo", ["-n", ...command], {
+			env: toolEnvironment(),
+			ignoreReturnCode: true,
+			...input === void 0 ? {} : { input: Buffer.from(input) }
+		}) === 0;
+	} catch {
+		return false;
+	}
+}
+async function install() {
+	if (!existsSync(UBUNTU_SOURCES)) return;
+	if (await asRoot([...APT, "update"])) await asRoot([
+		"env",
+		"DEBIAN_FRONTEND=noninteractive",
+		"NEEDRESTART_SUSPEND=1",
+		...APT,
+		"install",
+		"-y",
+		"--no-install-recommends",
+		"bubblewrap"
+	]);
+}
+async function setUp(first) {
+	if (process.env.RUNNER_ENVIRONMENT !== "github-hosted") return first;
+	let why = first;
+	if (!existsSync(BWRAP)) {
+		info("Installing Bubblewrap from Ubuntu");
+		await install();
+		why = await problem();
+	}
+	if (why !== void 0 && existsSync(BWRAP) && !existsSync(UBUNTU_RULE)) {
+		info("Allowing Bubblewrap to make a sandbox");
+		if (await asRoot(["apparmor_parser", "--replace"], APPARMOR_RULE)) why = await problem();
+	}
+	return why;
+}
+function tooOld(version) {
+	const [oldest = ""] = TESTED_VERSIONS;
+	return version.localeCompare(oldest, "en", { numeric: true }) < 0;
+}
+async function unavailable(scannerVersion) {
+	if (process.platform !== "linux") return "it needs Linux";
+	if (tooOld(scannerVersion)) return `the scanner CLI ${scannerVersion} is too old for it`;
+	const why = await problem();
+	return why === void 0 ? void 0 : setUp(why);
+}
+async function sandboxReady(input, scannerVersion) {
+	if (input === "false") return false;
+	const why = await unavailable(scannerVersion);
+	if (why === void 0) return true;
+	if (input === "true") throw new Error(`The sandbox doesn't work on this runner: ${why}`);
+	warn(`The scanner runs without the sandbox, which doesn't work on this runner: ${why}. Set sandbox to false to hide this warning.`);
+	return false;
+}
+// src/isolated-scan.ts
+var CONNECTION = /^sonar\.(?:host\.url|region|token|login|password|scanner\.(?:sonarcloudUrl|apiBaseUrl|cdn\.host|(?:proxy|truststore|keystore)\w*))$/;
+var PLACEHOLDER_TOKEN = "sonar-fork-analysis-sandbox";
+function sandboxProperties(properties) {
+	return new Map([...properties].filter(([name]) => !CONNECTION.test(name)));
+}
+var connects = (definition) => CONNECTION.test(definition.split("=")[0] ?? "");
+function withoutConnection(args) {
+	const kept = [];
+	for (let at = 0; at < args.length; at++) {
+		const arg = args[at];
+		if (arg === "-D" || arg === "--define") {
+			const definition = args[++at];
+			if (definition !== void 0 && !connects(definition)) kept.push(arg, definition);
+		} else if (!arg.startsWith("-D") || !connects(arg.slice(2))) kept.push(arg);
+	}
+	return kept;
+}
+function jsonWithoutConnection(text) {
+	try {
+		const parameters = JSON.parse(text);
+		return JSON.stringify(Object.fromEntries(Object.entries(parameters).filter(([name]) => !CONNECTION.test(name))));
+	} catch {
+		return text;
+	}
+}
+var RUN = /* @__PURE__ */ new Set([
+	"GITHUB_ACTION",
+	"GITHUB_API_URL",
+	"GITHUB_EVENT_NAME",
+	"GITHUB_EVENT_PATH",
+	"GITHUB_REF",
+	"GITHUB_REPOSITORY",
+	"GITHUB_SHA"
+]);
+var NOT_IN_SANDBOX = /* @__PURE__ */ new Set([
+	"SONAR_HOST_URL",
+	"SONAR_REGION",
+	"SONAR_TOKEN",
+	"SONAR_USER_HOME"
+]);
+function sandboxEnvironment(environment, home, token) {
+	const kept = {};
+	for (const [name, value] of Object.entries(environment)) {
+		if (NOT_IN_SANDBOX.has(name) || !(name.startsWith("SONAR_") || RUN.has(name) || name === "LC_ALL")) continue;
+		let clean = value;
+		if (name === "SONAR_SCANNER_JSON_PARAMS") clean = jsonWithoutConnection(value);
+		if (name === "SONAR_SCANNER_OPTS") clean = withoutConnection(value.split(/\s+/)).join(" ");
+		kept[name] = clean.replaceAll(token, PLACEHOLDER_TOKEN);
+	}
+	return {
+		...kept,
+		HOME: home,
+		SONAR_USER_HOME: `${home}/.sonar`,
+		SONAR_TOKEN: PLACEHOLDER_TOKEN
+	};
+}
+var isCloud = ({ host, api }) => api !== `${host}/api/v2`;
+function sandboxArguments(args, server, token) {
+	const addresses = isCloud(server) ? {
+		"sonar.scanner.sonarcloudUrl": PROXY.web,
+		"sonar.scanner.apiBaseUrl": PROXY.api,
+		"sonar.scanner.cdn.host": PROXY.cdn
+	} : { "sonar.host.url": PROXY.web };
+	return [...withoutConnection(args).map((arg) => arg.replaceAll(token, PLACEHOLDER_TOKEN)), ...Object.entries(addresses).map(([key, value]) => `-D${key}=${value}`)];
+}
+function analysisTarget(properties, buildArguments, server) {
+	const settings = new Map([...properties, ...definitions(buildArguments)]);
+	const setting = (name) => settings.get(name) ?? "";
+	return {
+		projectKey: setting("sonar.projectKey"),
+		organization: isCloud(server) ? setting("sonar.organization") : "",
+		revision: setting("sonar.scm.revision"),
+		pullRequest: setting("sonar.pullrequest.key") || void 0,
+		branch: setting("sonar.branch.name") || void 0,
+		defaultBranch: /^refs\/heads\/(.+)$/.exec(process.env.GITHUB_REF ?? "")?.[1]
+	};
+}
+async function isolatedScan(scanner, args, scan, listeners) {
+	const { host, api } = scan.server;
+	const proxy = new Proxy$1({
+		host,
+		api,
+		cdn: isCloud(scan.server) ? host.replace("https://", "https://scanner.") : void 0
+	}, scan.target, scan.token);
+	const { directory, socket } = socketDirectory();
+	try {
+		await proxy.listen(socket);
+		return await runProgram(SANDBOX.program, scannerCommand({
+			temp: scan.temp,
+			cwd: scan.cwd,
+			readOnly: scan.readOnly,
+			socketDirectory: directory,
+			environment: scan.environment,
+			command: [scanner, ...sandboxArguments(args, scan.server, scan.token)]
+		}), {
+			env: SANDBOX.env,
+			ignoreReturnCode: true,
+			listeners
+		});
+	} finally {
+		await proxy.close();
+		rmSync(directory, {
+			recursive: true,
+			force: true
+		});
+	}
+}
 // src/summary.ts
 var PLAIN = /^[A-Za-z0-9 ]$/u;
 var BIDI = /^\p{Bidi_Control}$/u;
@@ -110126,6 +111191,12 @@ function readReport(text) {
 	}
 	return report;
 }
+function dashboard(host, target) {
+	const query = new URLSearchParams({ id: target.projectKey });
+	if (target.pullRequest) query.set("pullRequest", target.pullRequest);
+	else if (target.branch) query.set("branch", target.branch);
+	return `${host}/dashboard?${query.toString()}`;
+}
 var TOOLS = {
 	maven: "the Maven build",
 	gradle: "the Gradle build",
@@ -110152,7 +111223,7 @@ function analyzeSummary(facts) {
 	const untested = facts.untested.length > 0 ? `\n\nLanguages this action isn't tested with stay off: ${list(facts.untested)}.` : "";
 	const on = facts.turnedOn.length > 0 ? `\n\nTurned on by build-arguments: ${list(facts.turnedOn)}.` : "";
 	const left = facts.leftOut.length > 0 ? `\n\nLeft out of the analysis:\n\n${table(leftOutRows(facts.leftOut))}` : "";
-	return `## ✅ Sonar analysis${what}\n\nAnalysed commit ${code(facts.commit.slice(0, 7))}${onBranch} of ${code(facts.repository)} with the scanner CLI ${escaped(facts.scannerVersion)}.${link(facts.report)}\n\nTurned off: dependency analysis and build-system autoconfiguration.${untested}${on}${left}${warned(facts.warnings)}`;
+	return `## ✅ Sonar analysis${what}\n\nAnalysed commit ${code(facts.commit.slice(0, 7))}${onBranch} of ${code(facts.repository)} with the scanner CLI ${escaped(facts.scannerVersion)}${facts.sandboxed ? " in a sandbox" : ""}.${link(facts.report)}\n\nTurned off: dependency analysis and build-system autoconfiguration.${untested}${on}${left}${warned(facts.warnings)}`;
 }
 var pre = (text) => `<pre>${escaped(text)}</pre>`;
 var MESSAGE = 2e3;
@@ -110273,17 +111344,6 @@ async function resolveOrigin(context) {
 	if (context.refName !== event.repository?.default_branch) origin.branch = context.refName;
 	return origin;
 }
-// src/run-common.ts
-function warnWithoutSettings(tool, directory, buildArguments) {
-	if (tool.name === "scanner" && !existsSync(join(directory, "sonar-project.properties")) && !buildArguments.some((arg) => arg.startsWith("-Dsonar.sources="))) warn(`No sonar-project.properties in ${directory}, so the scanner analyses the whole directory: add one with sonar.sources or point working-directory at the project`);
-}
-async function executable(tool, version) {
-	if (tool.name === "python") info(`Running ${[tool.executable, ...tool.prefix].join(" ")}`);
-	return tool.name === "scanner" ? installScanner(version) : tool.executable;
-}
-function tempDirectory() {
-	return mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), "sonar-fork-analysis-"));
-}
 // src/run-analyze.ts
 async function listArtifacts(origin, context) {
 	if (!process.env.ACTIONS_RUNTIME_TOKEN) {
@@ -110368,7 +111428,8 @@ async function analyzeRun(inputs, context, workspace, report) {
 	}
 	if (!inputs.token) throw new Error("No Sonar token available, set the sonar-token input.");
 	await report("pending", "Analysing");
-	const result = await analyzeCommit(inputs, context, origin, workspace, found);
+	const sandboxed = await sandboxReady(inputs.sandbox, inputs.scannerVersion);
+	const result = await analyzeCommit(inputs, context, origin, workspace, found, sandboxed);
 	if ("gone" in result) {
 		const why = reason`The build's pull request #${result.gone} is closed or has newer commits: nothing to analyse.`;
 		notice(why.text);
@@ -110378,7 +111439,7 @@ async function analyzeRun(inputs, context, workspace, report) {
 	}
 	await report("success", "Analysed");
 }
-async function analyzeCommit(inputs, context, origin, workspace, found) {
+async function analyzeCommit(inputs, context, origin, workspace, found, sandboxed) {
 	const name = artifactName(inputs.projectKey);
 	const serverUrl = process.env.GITHUB_SERVER_URL ?? "https://github.com";
 	const adopted = await prepareCheckout(workspace, {
@@ -110441,26 +111502,51 @@ async function analyzeCommit(inputs, context, origin, workspace, found) {
 		writeFileSync(settingsFile, formatProperties(properties));
 	};
 	settings([]);
-	const languages = await serverLanguages(await withoutCommands(() => scannerServer(scanner, args, {
+	const server = await withoutCommands(() => scannerServer(scanner, args, {
 		cwd,
 		env: { ...env }
-	}, join(temp, "server.properties"))), inputs.token);
+	}, join(temp, "server.properties")));
+	const languages = await serverLanguages(server.host, inputs.token);
 	settings(languages);
 	const { off, turnedOn } = logUntestedLanguages(untestedLanguages(languages), inputs.buildArguments);
 	info(`Analysing ${name}`);
-	env.SONAR_TOKEN = inputs.token;
 	const errors = new ErrorLines("scanner");
-	const exitCode = await withoutCommands(() => runProgram(scanner, args, {
-		cwd,
-		env,
-		ignoreReturnCode: true,
-		listeners: {
-			stdout: errors.stdout,
-			stderr: errors.stderr
-		}
-	}));
+	const listeners = {
+		stdout: errors.stdout,
+		stderr: errors.stderr
+	};
+	const target = analysisTarget(properties, inputs.buildArguments, server);
+	const exitCode = await withoutCommands(() => {
+		if (!sandboxed) return runProgram(scanner, args, {
+			cwd,
+			env: {
+				...env,
+				SONAR_TOKEN: inputs.token
+			},
+			ignoreReturnCode: true,
+			listeners
+		});
+		const unpacked = dirname(dirname(scanner));
+		writeFileSync(settingsFile, formatProperties(sandboxProperties(properties)));
+		const user = join(temp, "user");
+		mkdirSync(user);
+		return isolatedScan(scanner, args, {
+			server,
+			target,
+			token: inputs.token,
+			temp,
+			cwd,
+			readOnly: {
+				[unpacked]: unpacked,
+				[workspace]: workspace,
+				[realPath(workspace)]: workspace
+			},
+			environment: sandboxEnvironment(env, user, inputs.token)
+		}, listeners);
+	});
 	if (exitCode !== 0) throw new ToolFailure(`The Sonar scanner failed with exit code ${exitCode}`, errors.end());
-	const reportTask = join(temp, "scannerwork", "report-task.txt");
+	const page = dashboard(server.host, target);
+	info(`See the analysis: ${page}`);
 	writeSummary(() => analyzeSummary({
 		pullRequest: pullRequest?.key,
 		branch: pullRequest?.branch ?? origin.branch,
@@ -110470,7 +111556,11 @@ async function analyzeCommit(inputs, context, origin, workspace, found) {
 		untested: off,
 		turnedOn,
 		leftOut,
-		report: existsSync(reportTask) ? readReport(readFileSync(reportTask, "utf8")) : void 0,
+		report: {
+			serverUrl: server.host,
+			dashboardUrl: page
+		},
+		sandboxed,
 		warnings: warningCount()
 	}));
 	return { analysed: true };

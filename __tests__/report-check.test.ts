@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest'
+import { message, report, type Fields } from '../__fixtures__/report.js'
+import type { Target } from '../src/api-rules.js'
+import { readFields, single, text } from '../src/protobuf.js'
+import { checkCharacteristics, checkedReport } from '../src/report-check.js'
+import { readZip, writeZip } from '../src/zip.js'
+
+const ID = '0f7c1d1e-1111-4222-8333-444455556666'
+const PULL: Target = {
+  projectKey: 'key',
+  organization: 'org',
+  revision: 'head',
+  pullRequest: '7'
+}
+const MAIN: Target = {
+  projectKey: 'key',
+  organization: 'org',
+  revision: 'head',
+  defaultBranch: 'main'
+}
+const BRANCH: Target = { ...MAIN, branch: 'release' }
+const ON_SERVER: Target = { ...PULL, organization: '' }
+
+const pull: Fields = [
+  [1, 5],
+  [2, 'org'],
+  [3, 'key'],
+  [9, 'any'],
+  [10, 3],
+  [13, 'head'],
+  [14, '7'],
+  [19, ID]
+]
+const main: Fields = [
+  [2, 'org'],
+  [3, 'key'],
+  [10, 1],
+  [19, ID]
+]
+const onServer: Fields = [
+  [3, 'key'],
+  [10, 2],
+  [14, '7']
+]
+
+const but = (
+  fields: Fields,
+  number: number,
+  value: string | number
+): Fields => [...fields.filter(([other]) => other !== number), [number, value]]
+
+describe('checkedReport', () => {
+  it.each<[string, Fields, Target]>([
+    ["a pull request's", pull, PULL],
+    ["the default branch's", main, MAIN],
+    ["the default branch's, with its name", but(main, 9, 'main'), MAIN],
+    ["a branch's", but(main, 9, 'release'), BRANCH],
+    ["a short-lived branch's", but(but(main, 9, 'release'), 10, 2), BRANCH],
+    ["SonarQube Server's", onServer, ON_SERVER]
+  ])('passes %s report on with all its files', (_, fields, target) => {
+    const others = [
+      { name: 'issues-1.pb', content: Buffer.from('issues') },
+      { name: 'folder/', content: Buffer.alloc(0) }
+    ]
+    const zip = checkedReport(report(fields, others), target, ID)
+    expect(readZip(zip, 1000)).toEqual([
+      { name: 'metadata.pb', content: message(fields) },
+      ...others
+    ])
+  })
+
+  it.each<[string, Fields, Target]>([
+    ['project', but(pull, 3, 'other'), PULL],
+    ['organization', but(pull, 2, 'other'), PULL],
+    ['analysis', but(pull, 19, 'other'), PULL],
+    ['commit', but(pull, 13, 'other'), PULL],
+    ['pull request', but(pull, 14, '8'), PULL],
+    ['pull request', but(main, 14, '8'), MAIN],
+    ['branch type', but(pull, 10, 1), PULL],
+    ['branch type', but(main, 10, 3), MAIN],
+    ['branch type', but(onServer, 10, 1), ON_SERVER],
+    ['branch', but(main, 9, 'other'), MAIN],
+    ['branch', main, BRANCH],
+    ['branch', but(main, 9, 'main'), BRANCH]
+  ])('refuses a report of another %s', (what, fields, target) => {
+    expect(() => checkedReport(report(fields), target, ID)).toThrow(
+      new RegExp(`^The report's ${what} is `)
+    )
+  })
+
+  it('refuses a field given twice or as a number', () => {
+    expect(() =>
+      checkedReport(report([...pull, [3, 'other']]), PULL, ID)
+    ).toThrow('field 3 twice')
+    expect(() => checkedReport(report(but(pull, 3, 1)), PULL, ID)).toThrow(
+      'Field 3 of the message is not a text'
+    )
+  })
+
+  it('needs the analysis Sonar created, on SonarQube Cloud', () => {
+    expect(() => checkedReport(report(pull), PULL, undefined)).toThrow(
+      'before its analysis'
+    )
+    expect(() =>
+      checkedReport(report(onServer), ON_SERVER, undefined)
+    ).not.toThrow()
+  })
+
+  it.each([
+    '../x',
+    '/x',
+    'a//b',
+    'a\\..\\b',
+    'C:x',
+    'a\nb',
+    'a\0',
+    'METADATA.PB'
+  ])('refuses a file named %j', (name) => {
+    expect(() =>
+      checkedReport(
+        report(pull, [{ name, content: Buffer.alloc(0) }]),
+        PULL,
+        ID
+      )
+    ).toThrow('The report holds ')
+  })
+
+  it('refuses a report without metadata', () => {
+    const zip = writeZip([{ name: 'x/metadata.pb', content: message(pull) }])
+    expect(() => checkedReport(zip, PULL, ID)).toThrow('holds no metadata.pb')
+  })
+})
+
+describe('checkCharacteristics', () => {
+  it.each<[string[], Target]>([
+    [['pullRequest=7'], PULL],
+    [[], MAIN],
+    [['branch=main', 'branchType=LONG'], MAIN],
+    [['branch=release', 'branchType=SHORT'], BRANCH]
+  ])('accepts %j', (values, target) => {
+    expect(() => {
+      checkCharacteristics(values, target)
+    }).not.toThrow()
+  })
+
+  it.each<[string[], Target, string]>([
+    [[], PULL, 'pull request is undefined'],
+    [['pullRequest=8'], PULL, 'pull request is "8"'],
+    [['pullRequest=7', 'pullRequest=8'], PULL, 'its pullRequest twice'],
+    [['pullRequest=7', 'branch=main'], PULL, 'branch is "main"'],
+    [['pullRequest=8'], MAIN, 'pull request is "8"'],
+    [['branch=other'], MAIN, 'branch is "other"'],
+    [[], BRANCH, 'branch is undefined'],
+    [['branch=main'], BRANCH, 'branch is "main"'],
+    [['other=x'], MAIN, 'names a "other"'],
+    [['other'], MAIN, 'names a ""']
+  ])('refuses %j', (values, target, why) => {
+    expect(() => {
+      checkCharacteristics(values, target)
+    }).toThrow(why)
+  })
+})
+
+describe('readFields', () => {
+  it('reads every kind of field', () => {
+    const bytes = Buffer.from([
+      0x08, 0x96, 0x01, 0x11, 1, 2, 3, 4, 5, 6, 7, 8, 0x1d, 1, 2, 3, 4, 0x22, 1,
+      0x61
+    ])
+    const fields = readFields(bytes)
+    expect(fields).toEqual([
+      { number: 1, value: 150n },
+      { number: 2, value: Buffer.from([1, 2, 3, 4, 5, 6, 7, 8]) },
+      { number: 3, value: Buffer.from([1, 2, 3, 4]) },
+      { number: 4, value: Buffer.from('a') }
+    ])
+    expect(text(fields, 4)).toBe('a')
+    expect(text(fields, 9)).toBe('')
+    expect(single(fields, 1)).toBe(150n)
+  })
+
+  it.each([
+    ['a cut text', [0x22, 5, 0x61], 'cut short'],
+    ['a cut number', [0x08, 0x80], 'cut short'],
+    [
+      'an endless number',
+      [0x08, ...Array<number>(11).fill(0x80)],
+      'never ends'
+    ],
+    ['a group', [0x0b], 'unknown type']
+  ])('refuses %s', (_, bytes, why) => {
+    expect(() => readFields(Buffer.from(bytes))).toThrow(why)
+  })
+})

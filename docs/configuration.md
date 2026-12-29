@@ -19,6 +19,7 @@ and limitations.
 | `build-arguments`    | No                    |                    | Extra build flags. In the Sonar workflow they're passed to the scanner instead, for example `-Dsonar.projectName=App`. The scanner doesn't run in the checkout there, so use absolute paths.            |
 | `github-token`       | No                    | `github.token`     | Used to download the build's artifact, look up the pull request, check it out and post the status.                                                                                                      |
 | `scanner-version`    | No                    | newest tested      | The version of Sonar's scanner CLI, such as `8.1.0.6389`. See [the scanner CLI](#the-scanner-cli).                                                                                                      |
+| `sandbox`            | No                    | `auto`             | Whether the Sonar workflow runs the scanner in a sandbox: `auto`, `true` or `false`. See [the sandbox](#the-sandbox).                                                                                   |
 
 `build-goals` and `build-arguments` take one entry per line, so write several as
 a YAML block:
@@ -100,6 +101,46 @@ keyserver.ubuntu.com. Sonar's own copy holds only the subkey that signs its
 newest releases. To check an older version, the runner must reach one of the two
 key servers. Versions before 8.0.1 fail the check because SonarSource revoked
 the key that signed them as compromised.
+
+## The sandbox
+
+The Sonar workflow runs the scanner in a sandbox. The scanner has no Sonar token
+and no network there. A proxy in the action passes its requests on to Sonar and
+adds the token. See [how it works](how-it-works.md#the-sandbox).
+
+The `sandbox` input takes three values:
+
+- `auto` uses the sandbox if the runner supports it. Otherwise the scanner runs
+  without it and the action warns.
+- `true` always uses the sandbox. The analysis fails if the runner doesn't
+  support it.
+- `false` never uses it.
+
+The sandbox needs Linux and
+[Bubblewrap](https://github.com/containers/bubblewrap) in `/usr/bin/bwrap`. On
+GitHub's Ubuntu runners, the action sets up what's missing:
+
+- If Bubblewrap isn't installed, the action installs it from Ubuntu's own
+  packages.
+- If Ubuntu doesn't let Bubblewrap create a sandbox, the action adds an AppArmor
+  rule for it. AppArmor is Ubuntu's system for limiting what programs can do.
+
+Both steps need `sudo`. The action uses it for nothing else, and never for the
+scanner. The setup can add up to half a minute to the job.
+
+The action changes nothing on a self-hosted runner. Install Bubblewrap there
+yourself. In a container, the sandbox often doesn't work, because containers
+usually can't create one of their own.
+
+The scanner can read only these parts of the runner:
+
+- `/usr`, which holds the system's programs;
+- the workspace, but it can't change it;
+- the action's own temporary files for this analysis.
+
+So in `build-arguments`, don't name files anywhere else. The scanner keeps no
+cache between jobs either. It downloads Sonar's engine and analyzers every time.
+If your setup can't work that way, set `sandbox: false`.
 
 ## Commit statuses and required checks
 
@@ -373,7 +414,9 @@ is inside your network, list it in `no_proxy`, which names the hosts to reach
 directly. Sonar's scanner has
 [proxy settings of its own](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/analysis-parameters/parameters-not-settable-in-ui),
 such as `-Dsonar.scanner.proxyHost` and `-Dsonar.scanner.proxyPort`. In the
-Sonar workflow, pass them in `build-arguments`.
+Sonar workflow, they only matter with `sandbox: false`. Pass them in
+`build-arguments` then. In [the sandbox](#the-sandbox), the action sends the
+scanner's requests like its own.
 
 ## Supported runners
 

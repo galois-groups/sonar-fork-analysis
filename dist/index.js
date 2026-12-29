@@ -110163,6 +110163,15 @@ function write(asked, known) {
 	if (asked.method === "PATCH" && asked.area === "api" && known.analysisId !== void 0 && asked.path === `analysis/analyses/${known.analysisId}`) return "update";
 	return WRITES[`${asked.method} ${asked.area} ${asked.path}`];
 }
+function queryProblem(asked, kind, target, known) {
+	const seen = /* @__PURE__ */ new Set();
+	for (const [name, value] of asked.query) {
+		if (kind === "report" && name === "characteristic") continue;
+		if (seen.has(name)) return `it names ${name} twice`;
+		seen.add(name);
+		if (!accepted(name, value, asked, target, known)) return `its ${name} is not this analysis's`;
+	}
+}
 function judge(asked, target, known) {
 	if (!/^[\w.-]+(?:\/[\w.-]+)*$/.test(asked.path) || asked.path.includes("..")) return refuse(403, "its path is not a plain one");
 	const answer = ANSWERS[`${asked.method} ${asked.area} ${asked.path}`];
@@ -110170,13 +110179,8 @@ function judge(asked, target, known) {
 	const kind = write(asked, known);
 	const read = asked.method === "GET" || asked.method === "HEAD";
 	if (!kind && !read) return refuse(404, "it is a write this action does not know");
-	const seen = /* @__PURE__ */ new Set();
-	for (const [name, value] of asked.query) {
-		if (kind === "report" && name === "characteristic") continue;
-		if (seen.has(name)) return refuse(403, `it names ${name} twice`);
-		seen.add(name);
-		if (!accepted(name, value, asked, target, known)) return refuse(403, `its ${name} is not this analysis's`);
-	}
+	const why = queryProblem(asked, kind, target, known);
+	if (why !== void 0) return refuse(403, why);
 	if (kind) return {
 		pass: "write",
 		kind

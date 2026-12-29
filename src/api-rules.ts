@@ -202,6 +202,25 @@ function write(asked: Asked, known: Known): Write | undefined {
   return WRITES[`${asked.method} ${asked.area} ${asked.path}`]
 }
 
+// Why the query may not be sent, if so.
+function queryProblem(
+  asked: Asked,
+  kind: Write | undefined,
+  target: Target,
+  known: Known
+): string | undefined {
+  const seen = new Set<string>()
+  for (const [name, value] of asked.query) {
+    // Checked with the report, which is the only request to repeat a name.
+    if (kind === 'report' && name === 'characteristic') continue
+    if (seen.has(name)) return `it names ${name} twice`
+    seen.add(name)
+    if (!accepted(name, value, asked, target, known))
+      return `its ${name} is not this analysis's`
+  }
+  return undefined
+}
+
 export function judge(asked: Asked, target: Target, known: Known): Verdict {
   // Neither Sonar's own scanner nor its engine writes a path in another way than it is.
   if (!/^[\w.-]+(?:\/[\w.-]+)*$/.test(asked.path) || asked.path.includes('..'))
@@ -213,15 +232,8 @@ export function judge(asked: Asked, target: Target, known: Known): Verdict {
   if (!kind && !read)
     return refuse(404, 'it is a write this action does not know')
 
-  const seen = new Set<string>()
-  for (const [name, value] of asked.query) {
-    // Checked with the report, which is the only request to repeat a name.
-    if (kind === 'report' && name === 'characteristic') continue
-    if (seen.has(name)) return refuse(403, `it names ${name} twice`)
-    seen.add(name)
-    if (!accepted(name, value, asked, target, known))
-      return refuse(403, `its ${name} is not this analysis's`)
-  }
+  const why = queryProblem(asked, kind, target, known)
+  if (why !== undefined) return refuse(403, why)
 
   if (kind) return { pass: 'write', kind }
   if (matches(asked.path, READS[asked.area])) return { pass: 'known' }

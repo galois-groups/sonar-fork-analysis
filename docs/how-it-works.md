@@ -386,7 +386,8 @@ the issue, but the fork path must not analyse the file.
 The action's own tests are checked too. Stryker changes the action's code one
 small piece at a time and runs the tests after each change. A change can drop a
 check or flip a condition. If no test fails, that code could break unnoticed. A
-pull request fails when it adds or changes code like that.
+check lists such code when a pull request adds or changes it. Whether it needs a
+test is up to the maintainer.
 
 Older SonarQube Server versions and commercial editions aren't tested. Neither
 are plugins that an admin adds to a SonarQube Server. A plugin with a language

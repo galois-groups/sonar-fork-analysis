@@ -56,6 +56,6 @@ for (const mutant of found)
 console.log(`::${resume}::`)
 for (const mutant of found)
   console.log(
-    `::error file=${property(mutant.file)},line=${mutant.line}::No test fails when ${mutant.mutator} changes this line. Add a test, or a Stryker disable comment saying why none can.${alsoAt(mutant)}`
+    `::error file=${property(mutant.file)},line=${mutant.line}::No test fails when ${mutant.mutator} changes this line. Add a test if the change would matter.${alsoAt(mutant)}`
   )
 process.exit(1)

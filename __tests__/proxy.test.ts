@@ -216,7 +216,7 @@ describe.skipIf(process.platform === 'win32')('Proxy', () => {
           body: Buffer.concat(chunks)
         })
         const answer = answers.get(url.split('?')[0] ?? '')
-        if (answer) answer(request, response)
+        if (typeof answer === 'function') answer(request, response)
         else response.end('plain')
       })
     })
@@ -259,7 +259,8 @@ describe.skipIf(process.platform === 'win32')('Proxy', () => {
 
   it('names itself where the scanner does not', async () => {
     await ask('GET /web/api/server/version')
-    expect(seen[0]?.headers['user-agent']).toBe('sonar-fork-analysis')
+    // On GitHub Actions, the library adds an id of the run.
+    expect(seen[0]?.headers['user-agent']).toMatch(/^sonar-fork-analysis\b/)
   })
 
   it('answers itself what Sonar needs not know', async () => {

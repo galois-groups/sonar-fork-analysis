@@ -32,12 +32,11 @@ export default {
     'fixtures/**/vendor'
   ],
   reporters: ['progress-append-only', 'clear-text', 'html'],
-  // Only the score per file: the comparison step lists the new survivors.
+  // Only the score per file: the comparison job lists the new survivors.
   clearTextReporter: { reportMutants: false, reportTests: false },
   // Static mutants change code that runs when a module loads, such as the allowed setting patterns.
   // Each one reruns every test, which makes them most of a full run's time. They're kept on purpose.
   warnings: { slow: false },
-  // A floor for when there are no results from main to compare with. Otherwise the comparison
-  // catches each new survivor, so the floor stays a little below the score.
+  // The required check fails below this score. The comparison with main isn't required.
   thresholds: { break: 90 }
 }

@@ -263,6 +263,11 @@ describe.skipIf(process.platform === 'win32')('Proxy', () => {
     expect(seen[0]?.headers['user-agent']).toMatch(/^sonar-fork-analysis\b/)
   })
 
+  it('passes on a query with a second question mark', async () => {
+    await ask('GET /web/api/server/version?a=b?c')
+    expect(seen[0]?.url).toBe('/api/server/version?a=b%3Fc')
+  })
+
   it('answers itself what Sonar needs not know', async () => {
     const answer = await ask(
       'GET /api/a3s-frontend-context/collection-config?organizationKey=org'
@@ -288,7 +293,22 @@ describe.skipIf(process.platform === 'win32')('Proxy', () => {
       response.writeHead(200, { 'content-length': '9' })
       response.write('a', () => response.destroy())
     })
-    await expect(ask('GET /web/api/server/version')).rejects.toThrow('aborted')
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    try {
+      await expect(ask('GET /web/api/server/version')).rejects.toThrow(
+        'aborted'
+      )
+      await vi.waitFor(() => {
+        expect(core.info).toHaveBeenCalledWith(
+          expect.stringMatching(/^The proxy could not pass on GET /)
+        )
+      })
+      await new Promise((resolve) => setImmediate(resolve))
+    } finally {
+      process.off('unhandledRejection', unhandled)
+    }
+    expect(unhandled).not.toHaveBeenCalled()
   })
 
   it('says when it cannot listen', async () => {
@@ -483,7 +503,7 @@ describe.skipIf(process.platform === 'win32')('Proxy', () => {
       expect(JSON.parse(body.toString())).toEqual({
         filename: 'engine.jar',
         downloadUrl: expect.stringMatching(
-          new RegExp(`^${PROXY.files}/[0-9a-f-]{36}$`)
+          /^http:\/\/127\.0\.0\.1:9000\/files\/[0-9a-f-]{36}$/
         ) as string
       })
     })
@@ -639,6 +659,23 @@ describe.skipIf(process.platform === 'win32')('Proxy', () => {
       expect(seen[1]?.headers['accept-encoding']).toBe('identity')
     }
   )
+
+  it('lets the scanner try again when Sonar gave no answer', async () => {
+    const works = answers.get('/cloud/analysis/analyses')!
+    answers.set('/cloud/analysis/analyses', (_, response) => {
+      response.destroy()
+    })
+    expect((await create()).status).toBe(502)
+    answers.set('/cloud/analysis/analyses', works)
+
+    expect((await create()).status).toBe(200)
+  })
+
+  it('leaves an upload address alone in the answer to a new analysis', async () => {
+    const answer = { id: ANALYSIS, uploadUrl: `${FILES}/upload` }
+    answers.set('/cloud/analysis/analyses', json(answer))
+    expect((await create()).body.toString()).toBe(JSON.stringify(answer))
+  })
 
   it('creates one analysis only, even with two requests at once', async () => {
     const slow = httpRequest({

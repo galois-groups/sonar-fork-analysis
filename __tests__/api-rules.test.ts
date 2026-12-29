@@ -78,7 +78,9 @@ describe('judge', () => {
     'GET api architecture/project-configurations?projectId=project-id',
     'GET cdn plugins/java/versions/0123abc.jar',
     'GET cdn plugins/javascript/versions/0123abc-resources/linux-x64/version.txt',
-    'HEAD web api/server/version'
+    'HEAD web api/server/version',
+    // Only the end of a name says that it names an id or a key.
+    'GET web api/server/version?width=1&keyword=x'
   ])('passes %s', (line) => {
     expect(ask(line)).toEqual({ pass: 'known' })
   })
@@ -336,7 +338,9 @@ describe('checkedJson', () => {
     expect(
       check({ analysisId: 'analysis-1', durationMs: 5 }, 'json')
     ).toHaveProperty('body')
-    expect(check({ projectUuid: 'other' }, 'json')).toHaveProperty('why')
+    expect(check({ projectUuid: 'other' }, 'json')).toEqual({
+      why: "its projectUuid is not this analysis's"
+    })
     expect(check({ analysisId: 'other' }, 'json')).toHaveProperty('why')
   })
 

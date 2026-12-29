@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync
@@ -338,9 +339,12 @@ describe('run in analyze mode', () => {
     process.env.GITHUB_STEP_SUMMARY = join(project, 'summary.md')
     prepared({ 'sonar.sources': 'src' })
     let settings = new Map<string, string>()
+    let home = ''
     exec.mockImplementation(async (_tool, args) => {
       const file = args!.find((arg) => arg.startsWith('-Dproject.settings='))!
       settings = parseProperties(readFileSync(file.split('=')[1], 'utf8'))
+      home = args![args!.indexOf('HOME') + 1]!
+      expect(existsSync(home)).toBe(true)
       return 0
     })
 
@@ -353,12 +357,26 @@ describe('run in analyze mode', () => {
     expect(options!.env).toEqual({})
     expect(JSON.stringify(args)).not.toContain(TOKEN)
     expect(args).toContain('/opt/sonar-scanner/bin/sonar-scanner')
+    for (const path of ['/opt/sonar-scanner', realpathSync(project)])
+      expect(args!.join(' ')).toContain(`--ro-bind ${path} ${path}`)
     expect(args).toContain('-Dsonar.projectName=x')
     expect(args!.at(-1)).toMatch(/^-Dsonar\.scanner\.cdn\.host=http:\/\/127/)
     // This one would make the scanner ignore the proxy's address.
     expect(settings.has('sonar.host.url')).toBe(false)
     expect(settings.get('sonar.projectKey')).toBe('key')
     expect(summary()).toContain(' in a sandbox.')
+  })
+
+  it('takes no other word for the sandbox', async () => {
+    inputs.sandbox = 'yes'
+    prepared({})
+
+    await run()
+
+    expect(core.setFailed).toHaveBeenCalledWith(
+      'sandbox must be auto, true or false'
+    )
+    expect(exec).not.toHaveBeenCalled()
   })
 
   it('reads nothing of the pull request before the sandbox works', async () => {

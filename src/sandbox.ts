@@ -181,7 +181,7 @@ async function problem(): Promise<string | undefined> {
   } catch (error) {
     return (error as Error).message
   } finally {
-    rmSync(temp, { recursive: true, force: true })
+    rmSync(temp, { recursive: true })
   }
 }
 
@@ -234,7 +234,7 @@ async function setUp(first: string): Promise<string | undefined> {
 }
 
 function tooOld(version: string): boolean {
-  const [oldest = ''] = TESTED_VERSIONS
+  const oldest = TESTED_VERSIONS[0] as string
   return version.localeCompare(oldest, 'en', { numeric: true }) < 0
 }
 

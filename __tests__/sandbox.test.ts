@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { existsSync, realpathSync } from 'node:fs'
 import type * as fs from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import * as core from '../__fixtures__/core.js'
 import { exec, getExecOutput } from '../__fixtures__/exec.js'
 
@@ -7,6 +9,8 @@ const BWRAP = '/usr/bin/bwrap'
 const SOURCES = '/etc/apt/sources.list.d/ubuntu.sources'
 const RULE = '/etc/apparmor.d/bwrap-userns-restrict'
 let present: Set<string>
+// What stands at the system's paths, instead of this machine's: a link's target, or a directory.
+let system: Record<string, string | undefined> | undefined
 
 vi.doMock('@actions/core', () => core)
 vi.doMock('@actions/exec', () => ({ getExecOutput }))
@@ -18,14 +22,40 @@ vi.doMock('node:fs', async (importOriginal) => {
     existsSync: (path: string) =>
       [BWRAP, SOURCES, RULE].includes(path)
         ? present.has(path)
-        : real.existsSync(path)
+        : real.existsSync(path),
+    lstatSync: ((path: string, options?: fs.StatSyncOptions) => {
+      if (!system) return real.lstatSync(path, options)
+      if (path in system)
+        return Object.assign(real.lstatSync('/usr'), {
+          isSymbolicLink: () => system?.[path] !== undefined
+        })
+      if (options?.throwIfNoEntry === false) return undefined
+      throw new Error('ENOENT')
+    }) as typeof fs.lstatSync,
+    readlinkSync: ((path: string) =>
+      system ? system[path] : real.readlinkSync(path)) as typeof fs.readlinkSync
   }
 })
 const { confined, sandboxReady, SANDBOX, scannerCommand, socketDirectory } =
   await import('../src/sandbox.js')
+const { TESTED_VERSIONS } = await import('../src/scanner.js')
 
 const VERSION = '99.0.0.1'
 const saved = { ...process.env }
+
+const APT = [
+  'timeout',
+  '180',
+  'apt-get',
+  '-o',
+  `Dir::Etc::sourcelist=${SOURCES}`,
+  '-o',
+  'Dir::Etc::sourceparts=/dev/null',
+  '-o',
+  'APT::Get::List-Cleanup=0',
+  '-o',
+  'DPkg::Lock::Timeout=60'
+]
 
 // Whether the sandbox works at each try.
 const works = (...results: boolean[]): void => {
@@ -33,7 +63,7 @@ const works = (...results: boolean[]): void => {
     getExecOutput.mockResolvedValueOnce({
       exitCode: result ? 0 : 1,
       stdout: '',
-      stderr: result ? '' : 'first line\nbwrap: not permitted\n'
+      stderr: result ? '' : 'first line\nsecond line\nbwrap: not permitted\n'
     })
 }
 const rootCommands = (): string[] =>
@@ -66,15 +96,18 @@ describe.runIf(process.platform === 'linux')('sandboxReady', () => {
     works(true)
     expect(await sandboxReady('auto', VERSION)).toBe(true)
     expect(exec).not.toHaveBeenCalled()
-    const [tool, , options] = getExecOutput.mock.calls[0]
+    const [tool, args, options] = getExecOutput.mock.calls[0]
     expect(tool).toBe(BWRAP)
+    expect(args!.at(-1)).toBe('9000')
     // Programs in the sandbox can read this environment.
-    expect(options!.env).toEqual({})
+    expect(options).toEqual({ env: {}, ignoreReturnCode: true, silent: true })
+    const temp = args![args!.indexOf('--chdir') + 1]
+    expect(temp).not.toBe('')
+    expect(existsSync(temp)).toBe(false)
   })
 
   it("installs Bubblewrap from Ubuntu's own packages", async () => {
     present.delete(BWRAP)
-    present.add(RULE)
     exec.mockImplementation(async (_, args) => {
       if (args!.includes('install')) present.add(BWRAP)
       return 0
@@ -83,13 +116,23 @@ describe.runIf(process.platform === 'linux')('sandboxReady', () => {
 
     expect(await sandboxReady('auto', VERSION)).toBe(true)
     expect(rootCommands()).toEqual(['update', 'install'])
-    for (const [, args] of exec.mock.calls)
-      expect(args).toEqual(
-        expect.arrayContaining([
-          `Dir::Etc::sourcelist=${SOURCES}`,
-          'Dir::Etc::sourceparts=/dev/null'
-        ])
-      )
+    expect(exec.mock.calls.map(([, args]) => args)).toEqual([
+      ['-n', ...APT, 'update'],
+      [
+        '-n',
+        'env',
+        'DEBIAN_FRONTEND=noninteractive',
+        'NEEDRESTART_SUSPEND=1',
+        ...APT,
+        'install',
+        '-y',
+        '--no-install-recommends',
+        'bubblewrap'
+      ]
+    ])
+    expect(core.info.mock.calls).toEqual([
+      ['Installing Bubblewrap from Ubuntu']
+    ])
   })
 
   it('allows Bubblewrap to work where Ubuntu has no rule for it', async () => {
@@ -97,7 +140,13 @@ describe.runIf(process.platform === 'linux')('sandboxReady', () => {
 
     expect(await sandboxReady('true', VERSION)).toBe(true)
     expect(rootCommands()).toEqual(['apparmor_parser'])
-    expect(exec.mock.calls[0][2]!.input!.toString()).toContain(
+    expect(core.info.mock.calls).toEqual([
+      ['Allowing Bubblewrap to make a sandbox']
+    ])
+    const [, args, options] = exec.mock.calls[0]
+    expect(args).toEqual(['-n', 'apparmor_parser', '--replace'])
+    expect(options!.ignoreReturnCode).toBe(true)
+    expect(options!.input!.toString()).toContain(
       'profile sonar_fork_analysis_bwrap /usr/bin/bwrap flags=(unconfined)'
     )
   })
@@ -155,6 +204,32 @@ describe.runIf(process.platform === 'linux')('sandboxReady', () => {
     )
   })
 
+  it('says how it ended when it says nothing else', async () => {
+    present.add(RULE)
+    getExecOutput.mockResolvedValueOnce({ exitCode: 3, stdout: '', stderr: '' })
+    await expect(sandboxReady('true', VERSION)).rejects.toThrow(
+      'it ended with 3'
+    )
+  })
+
+  it.each([TESTED_VERSIONS[0], '10.0.0.1'])(
+    'works with the scanner CLI %s',
+    async (version) => {
+      works(true)
+      expect(await sandboxReady('true', version)).toBe(true)
+    }
+  )
+
+  it('needs Linux', async () => {
+    const platform = vi
+      .spyOn(process, 'platform', 'get')
+      .mockReturnValue('darwin')
+    await expect(sandboxReady('true', VERSION)).rejects.toThrow(
+      'it needs Linux'
+    )
+    platform.mockRestore()
+  })
+
   it('takes a program that cannot start for one that does not work', async () => {
     present.add(RULE)
     getExecOutput.mockRejectedValueOnce(new Error('EACCES'))
@@ -170,6 +245,10 @@ describe.runIf(process.platform === 'linux')('sandboxReady', () => {
 })
 
 describe.runIf(process.platform === 'linux')('confined', () => {
+  afterEach(() => {
+    system = undefined
+  })
+
   const { directory: temp } = socketDirectory()
   const values = (args: string[], option: string): string[][] =>
     args.flatMap((arg, at) =>
@@ -210,6 +289,48 @@ describe.runIf(process.platform === 'linux')('confined', () => {
     ])
   })
 
+  it.each<[string, Record<string, string | undefined>, string[]]>([
+    [
+      'links',
+      {
+        '/bin': 'usr/bin',
+        '/sbin': 'usr/sbin',
+        '/lib': 'usr/lib',
+        '/lib64': 'usr/lib64'
+      },
+      [
+        ...['--symlink', 'usr/bin', '/bin'],
+        ...['--symlink', 'usr/sbin', '/sbin'],
+        ...['--symlink', 'usr/lib', '/lib'],
+        ...['--symlink', 'usr/lib64', '/lib64']
+      ]
+    ],
+    [
+      'directories, or not there',
+      { '/bin': undefined, '/lib': undefined },
+      [...['--ro-bind', '/bin', '/bin'], ...['--ro-bind', '/lib', '/lib']]
+    ]
+  ])('shows the system where its paths are %s', (_, paths, mounts) => {
+    system = paths
+    const args = confined({
+      temp,
+      cwd: temp,
+      readOnly: {},
+      environment: {},
+      command: []
+    })
+    expect(
+      args.slice(args.indexOf('/usr') - 1, args.indexOf('--bind'))
+    ).toEqual([
+      ...['--ro-bind', '/usr', '/usr'],
+      ...mounts,
+      ...['--ro-bind-try', '/etc/alternatives', '/etc/alternatives'],
+      ...['--ro-bind-try', '/etc/localtime', '/etc/localtime'],
+      ...['--proc', '/proc'],
+      ...['--dev', '/dev']
+    ])
+  })
+
   it('starts the scanner through the relay', () => {
     const args = scannerCommand({
       temp,
@@ -220,8 +341,17 @@ describe.runIf(process.platform === 'linux')('confined', () => {
       command: ['scanner', '-Da=b']
     })
 
-    expect(values(args, '--ro-bind')).toContainEqual(['/outside', '/proxy'])
-    expect(args.slice(-4)).toEqual([
+    const node = realpathSync(process.execPath)
+    const relay = fileURLToPath(new URL('../src/relay.mjs', import.meta.url))
+    for (const mount of [
+      ['/outside', '/proxy'],
+      [node, node],
+      [relay, relay]
+    ])
+      expect(values(args, '--ro-bind')).toContainEqual(mount)
+    expect(args.slice(-6)).toEqual([
+      node,
+      relay,
       '9000',
       '/proxy/socket',
       'scanner',

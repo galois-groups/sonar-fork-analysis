@@ -17,6 +17,10 @@ on:
           The scanner CLI to analyse with; empty for the action's default.
         type: string
         default: ''
+      runner:
+        description: The runner to analyse on.
+        type: string
+        default: ubuntu-latest
     secrets:
       SONAR_TOKEN:
         required: false
@@ -29,7 +33,7 @@ defaults:
 jobs:
   analyze:
     name: 'Analyse ${{ matrix.fixture }}'
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     cache-mode: none
     timeout-minutes: 15
     permissions:

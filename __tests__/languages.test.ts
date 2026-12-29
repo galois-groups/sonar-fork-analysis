@@ -83,6 +83,21 @@ describe('scannerServer', () => {
     expect(existsSync(file)).toBe(false)
   })
 
+  it('knows where a scanner without the newer API would find it', async () => {
+    const file = dump()
+    exec.mockImplementation(async () => {
+      writeFileSync(file, 'sonar.host.url=https\\://sonar.example.com/\n')
+      return 0
+    })
+
+    expect(
+      await scannerServer('/bin/sonar-scanner', [], options, file)
+    ).toEqual({
+      host: 'https://sonar.example.com',
+      api: 'https://sonar.example.com/api/v2'
+    })
+  })
+
   it("stops with the scanner's errors when it fails", async () => {
     const file = dump()
     exec.mockImplementation(async (_tool, _args, execOptions) => {

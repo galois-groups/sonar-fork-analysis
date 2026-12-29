@@ -10,6 +10,7 @@ import type { LeftOut } from '../src/warnings.js'
 vi.doMock('@actions/core', () => core)
 const {
   analyzeSummary,
+  dashboard,
   directSummary,
   escaped,
   failedSummary,
@@ -25,6 +26,21 @@ const SONARCLOUD = {
   serverUrl: 'https://sonarcloud.io',
   dashboardUrl: 'https://sonarcloud.io/dashboard?id=key&pullRequest=12'
 }
+
+describe('dashboard', () => {
+  const target = { projectKey: 'a:b', organization: '', revision: 'head' }
+  const page = (what: object): string =>
+    dashboard('https://sonarcloud.io', { ...target, ...what })
+
+  it('names the project and what was analysed', () => {
+    const project = 'https://sonarcloud.io/dashboard?id=a%3Ab'
+    expect(page({})).toBe(project)
+    expect(page({ branch: 'fix/a' })).toBe(`${project}&branch=fix%2Fa`)
+    expect(page({ pullRequest: '7', branch: 'b' })).toBe(
+      `${project}&pullRequest=7`
+    )
+  })
+})
 
 describe('escaped', () => {
   it('keeps letters, digits and spaces, and turns everything else into character references', () => {

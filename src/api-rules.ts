@@ -15,11 +15,7 @@ export type Target = {
 
 export function isBranch(value: string | undefined, target: Target): boolean {
   if (value === target.branch) return true
-  return (
-    target.branch === undefined &&
-    value !== undefined &&
-    value === target.defaultBranch
-  )
+  return target.branch === undefined && value === target.defaultBranch
 }
 
 // What Sonar answered in this run. Later requests may name these ids, and no others.
@@ -29,7 +25,7 @@ export type Known = {
   projectId?: string
   taskId?: string
   // Sonar's last answer about the submitted report. It names the analysis the report became.
-  taskAnswer: string
+  taskAnswer?: string
 }
 
 // web is the server itself, api the address of its newer API, cdn SonarQube Cloud's plugin downloads.
@@ -45,9 +41,12 @@ export type Asked = {
 export type Verdict =
   | { pass: 'known' | 'unknown' }
   | { pass: 'write'; kind: Write }
+  // What the proxy answers itself.
+  | { answer: object }
   | { refuse: 403 | 404; why: string }
 
-export type Write = 'create' | 'update' | 'json' | 'report'
+// upload asks for an address to send a file to.
+export type Write = 'create' | 'update' | 'json' | 'upload' | 'report'
 
 // Every read the engines of SonarQube Cloud and SonarQube make, older servers' included.
 const READS: Record<Area, (string | RegExp)[]> = {
@@ -87,7 +86,8 @@ const READS: Record<Area, (string | RegExp)[]> = {
     'billing/entitlements',
     'feature-flags-provisioning/feature-flags'
   ],
-  cdn: [/^plugins\/\w+\/versions\/\w+\.jar$/]
+  // Anyone can read these. The JavaScript analyzer gets its Node.js there.
+  cdn: [/^plugins\//]
 }
 
 // Only the scanner uses these, so a new read there is most likely one that a new engine needs.
@@ -99,8 +99,19 @@ const SCANNER_ONLY: Partial<Record<Area, RegExp>> = {
 const WRITES: Record<string, Write> = {
   'POST api analysis/analyses': 'create',
   'POST api analysis/scanner-status': 'json',
+  'POST api architecture/analysis': 'json',
+  'POST api architecture/scanner-data': 'upload',
   'POST api decisions/v1/requests': 'json',
   'POST web api/ce/submit': 'report'
+}
+
+// Whether Sonar wants more data about the project for tools of its own. A pull request from a fork has
+// nothing to add there.
+const NOT_COLLECTED = { enabled: false }
+const ANSWERS: Record<string, object> = {
+  'GET api a3s-frontend-context/collection-config': NOT_COLLECTED,
+  // SonarQube Server's name for it.
+  'GET api a3s/collection-config': NOT_COLLECTED
 }
 
 const PROJECT = new Set(['projectKey', 'project', 'component'])
@@ -117,8 +128,11 @@ const PULL_REQUEST = new Set([
 
 // Any other name that could stand for something of someone else's. A new one is refused until this
 // file knows what it names.
-const IDENTITY =
-  /project(?!Name$|Version$)|component|organi[sz]ation|pull_?request|^(?:id|key|uuid)$|(?:Id|Key|Uuid|_id|_key|_uuid)$/i
+const NAMES_SOMETHING =
+  /project(?!Name$|Version$)|component|organi[sz]ation|pull_?request/i
+const NAMES_AN_ID = /(?:id|key)s?$/i
+const isIdentity = (name: string): boolean =>
+  NAMES_SOMETHING.test(name) || NAMES_AN_ID.test(name)
 
 function accepted(
   name: string,
@@ -148,12 +162,13 @@ function accepted(
       return (
         value === known.analysisId ||
         // Long enough to be an id, not just some letters of the answer.
-        (/^[\w-]{20,}$/.test(value) && known.taskAnswer.includes(value))
+        (/^[\w-]{20,}$/.test(value) &&
+          known.taskAnswer?.includes(value) === true)
       )
     case 'id':
       return asked.path === 'api/ce/task' && value === known.taskId
     default:
-      return !IDENTITY.test(name)
+      return !isIdentity(name)
   }
 }
 
@@ -191,6 +206,8 @@ export function judge(asked: Asked, target: Target, known: Known): Verdict {
   // Neither Sonar's own scanner nor its engine writes a path in another way than it is.
   if (!/^[\w.-]+(?:\/[\w.-]+)*$/.test(asked.path) || asked.path.includes('..'))
     return refuse(403, 'its path is not a plain one')
+  const answer = ANSWERS[`${asked.method} ${asked.area} ${asked.path}`]
+  if (answer) return { answer }
   const kind = write(asked, known)
   const read = asked.method === 'GET' || asked.method === 'HEAD'
   if (!kind && !read)
@@ -218,8 +235,45 @@ export function judge(asked: Asked, target: Target, known: Known): Verdict {
   return refuse(404, 'it is a read this action does not know')
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+const isObject = (value: unknown): value is Body =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+
+type Body = Record<string, unknown>
+
+// Why a field may not be sent, if so.
+function fieldProblem(
+  [name, value]: [string, unknown],
+  path: string,
+  target: Target,
+  known: Known
+): string | undefined {
+  if (value === null) return undefined
+  if (typeof value !== 'string')
+    return isIdentity(name) ? `its ${name} is not a text` : undefined
+  return accepted(name, value, { path }, target, known)
+    ? undefined
+    : `its ${name} is not this analysis's`
+}
+
+// Why Sonar may not create an analysis from this body, if so.
+function createProblem(body: Body, target: Target): string | undefined {
+  // An analysis gets its id from Sonar: an earlier one's would change that analysis.
+  if ((body.analysisId ?? undefined) !== undefined)
+    return 'it chooses the id of the analysis'
+  const wanted = {
+    organizationKey: target.organization,
+    projectKey: target.projectKey,
+    pullRequestKey: target.pullRequest
+  }
+  for (const [name, value] of Object.entries(wanted))
+    if ((body[name] ?? undefined) !== value)
+      return `its ${name} is not this analysis's`
+  // Where a pull request's analysis goes depends on its key alone. Sonar gives the scanner its branch.
+  const branch = (body.branchName ?? undefined) as string | undefined
+  return target.pullRequest !== undefined || isBranch(branch, target)
+    ? undefined
+    : "its branchName is not this analysis's"
+}
 
 // The body to send in place of the scanner's, or a reason to refuse it. Writing it again from what was
 // checked leaves no second reading of it, such as a name given twice.
@@ -237,31 +291,8 @@ export function checkedJson(
     return { why: 'its body is not JSON' }
   }
   if (!isObject(body)) return { why: 'its body is not an object' }
-  for (const [name, value] of Object.entries(body)) {
-    if (value === null) continue
-    // An analysis gets its id from Sonar: an earlier one's would change that analysis.
-    if (kind === 'create' && name === 'analysisId')
-      return { why: 'it chooses the id of the analysis' }
-    if (typeof value === 'string') {
-      if (!accepted(name, value, { path }, target, known))
-        return { why: `its ${name} is not this analysis's` }
-    } else if (IDENTITY.test(name)) return { why: `its ${name} is not a text` }
-  }
-  if (kind === 'create') {
-    const wanted = {
-      organizationKey: target.organization,
-      projectKey: target.projectKey,
-      pullRequestKey: target.pullRequest
-    }
-    for (const [name, value] of Object.entries(wanted))
-      if ((body[name] ?? undefined) !== value)
-        return { why: `its ${name} is not this analysis's` }
-    // Where a pull request's analysis goes depends on its key alone. Sonar gives the scanner its branch.
-    if (
-      target.pullRequest === undefined &&
-      !isBranch((body.branchName ?? undefined) as string | undefined, target)
-    )
-      return { why: "its branchName is not this analysis's" }
-  }
-  return { body: JSON.stringify(body) }
+  let why = kind === 'create' ? createProblem(body, target) : undefined
+  for (const field of Object.entries(body))
+    why ??= fieldProblem(field, path, target, known)
+  return why === undefined ? { body: JSON.stringify(body) } : { why }
 }

@@ -125,6 +125,15 @@ describe('checkedReport', () => {
     ).toThrow('The report holds ')
   })
 
+  it('takes names for the same only where a file system could', () => {
+    const others = ['ab/', 'ac/', 'ß', 'ss'].map((name) => ({
+      name,
+      content: Buffer.alloc(0)
+    }))
+    const zip = checkedReport(report(pull, others), PULL, ID)
+    expect(readZip(zip, 1000)).toHaveLength(5)
+  })
+
   it('refuses a report without metadata', () => {
     const zip = writeZip([{ name: 'x/metadata.pb', content: message(pull) }])
     expect(() => checkedReport(zip, PULL, ID)).toThrow('holds no metadata.pb')
@@ -184,7 +193,7 @@ describe('readFields', () => {
     ['a cut number', [0x08, 0x80], 'cut short'],
     [
       'an endless number',
-      [0x08, ...Array<number>(11).fill(0x80)],
+      [0x08, ...Array<number>(10).fill(0x80), 0],
       'never ends'
     ],
     ['a group', [0x0b], 'unknown type']

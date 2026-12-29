@@ -16,7 +16,6 @@ const STORED = 0
 const DEFLATED = 8
 
 const MAX_16 = 0xffff
-const MAX_32 = 0xffffffff
 
 const broken = (why: string): Error => new Error(`The ZIP file ${why}`)
 
@@ -32,49 +31,71 @@ function inflate(
   return { content: buffer, length: engine.bytesWritten }
 }
 
+const signatureAt = (zip: Buffer, at: number): number | undefined =>
+  at + 4 <= zip.length ? zip.readUInt32LE(at) : undefined
+
+function unpack(
+  zip: Buffer,
+  start: number,
+  packing: { method: number; described: boolean; compressed: number },
+  limit: number
+): { content: Buffer; end: number } {
+  const { method, described, compressed } = packing
+  if (method === DEFLATED) {
+    const { content, length } = inflate(zip.subarray(start), limit)
+    return { content, end: start + length }
+  }
+  if (method !== STORED || described)
+    throw broken('has an entry packed in an unknown way')
+  const end = start + compressed
+  const content = zip.subarray(start, end)
+  if (content.length !== compressed) throw broken('is cut short')
+  if (compressed > limit) throw broken('is too large')
+  return { content, end }
+}
+
+function readEntry(
+  zip: Buffer,
+  at: number,
+  limit: number
+): { entry: ZipEntry; end: number } {
+  const flags = zip.readUInt16LE(at + 6)
+  if (flags & ENCRYPTED) throw broken('is encrypted')
+  const described = (flags & DESCRIPTOR_FOLLOWS) !== 0
+  const compressed = zip.readUInt32LE(at + 18)
+  const nameEnd = at + 30 + zip.readUInt16LE(at + 26)
+  const start = nameEnd + zip.readUInt16LE(at + 28)
+  const { content, end } = unpack(
+    zip,
+    start,
+    { method: zip.readUInt16LE(at + 8), described, compressed },
+    limit
+  )
+  if (!described && end !== start + compressed)
+    throw broken('has an entry of another size than it says')
+  // The signature before a descriptor is optional.
+  const descriptor = signatureAt(zip, end) === DESCRIPTOR ? end + 4 : end
+  if (zip.readUInt32LE(described ? descriptor : at + 14) !== crc32(content))
+    throw broken('has a damaged entry')
+  return {
+    entry: { name: zip.toString('utf8', at + 30, nameEnd), content },
+    end: described ? descriptor + 12 : end
+  }
+}
+
 // Reads the entries one after the other, the way Sonar's server does. The list at the end of the file
 // can leave out an entry that the server would still unpack, so nothing here relies on it.
 export function readZip(zip: Buffer, limit: number): ZipEntry[] {
   const entries: ZipEntry[] = []
   let at = 0
   let left = limit
-  while (at + 30 <= zip.length && zip.readUInt32LE(at) === LOCAL) {
-    const flags = zip.readUInt16LE(at + 6)
-    const method = zip.readUInt16LE(at + 8)
-    const compressed = zip.readUInt32LE(at + 18)
-    const nameEnd = at + 30 + zip.readUInt16LE(at + 26)
-    const start = nameEnd + zip.readUInt16LE(at + 28)
-    const described = (flags & DESCRIPTOR_FOLLOWS) !== 0
-    const name = zip.toString('utf8', at + 30, nameEnd)
-    if (flags & ENCRYPTED) throw broken('is encrypted')
-
-    let content: Buffer
-    let end: number
-    if (method === DEFLATED) {
-      const inflated = inflate(zip.subarray(start), left)
-      content = inflated.content
-      end = start + inflated.length
-    } else if (method === STORED && !described) {
-      end = start + compressed
-      content = zip.subarray(start, end)
-      if (content.length !== compressed) throw broken('is cut short')
-    } else throw broken('has an entry packed in an unknown way')
-
-    let sum = at + 14
-    if (described) {
-      // The signature before a descriptor is optional.
-      sum = zip.readUInt32LE(end) === DESCRIPTOR ? end + 4 : end
-      end = sum + 12
-    } else if (end !== start + compressed)
-      throw broken('has an entry of another size than it says')
-    if (zip.readUInt32LE(sum) !== crc32(content))
-      throw broken('has a damaged entry')
-    left -= content.length
-    if (left < 0) throw broken('is too large')
-    entries.push({ name, content })
+  while (signatureAt(zip, at) === LOCAL) {
+    const { entry, end } = readEntry(zip, at, left)
+    entries.push(entry)
+    left -= entry.content.length
     at = end
   }
-  const next = at + 4 <= zip.length ? zip.readUInt32LE(at) : undefined
+  const next = signatureAt(zip, at)
   if (entries.length === 0 || (next !== CENTRAL && next !== END))
     throw broken('holds something other than its entries')
   return entries
@@ -118,7 +139,6 @@ export function writeZip(entries: ZipEntry[]): Buffer {
     parts.push(local, entry.name, entry.packed)
     list.push(header(CENTRAL, entry, offset), entry.name)
     offset += local.length + entry.name.length + entry.packed.length
-    if (offset > MAX_32) throw broken('would be too large')
   }
   const directory = Buffer.concat(list)
   const end = Buffer.alloc(22)

@@ -258,10 +258,15 @@ jobs:
             '8.3.1.16491',
             '8.4.0.16527'
           ]
+        include:
+          # Without Bubblewrap, which the action has to install there.
+          - version: '8.4.0.16527'
+            runner: ubuntu-24.04
     uses: $/.github/workflows/fork-path.yml
     with:
       mode: analyze
       scanner-version: ${{ matrix.version }}
+      runner: ${{ matrix.runner || 'ubuntu-latest' }}
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 

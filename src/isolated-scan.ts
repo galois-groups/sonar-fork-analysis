@@ -22,7 +22,7 @@ export function sandboxProperties(
 }
 
 const connects = (definition: string): boolean =>
-  CONNECTION.test(definition.split('=')[0] ?? '')
+  CONNECTION.test(definition.split('=')[0] as string)
 
 function withoutConnection(args: string[]): string[] {
   const kept: string[] = []
@@ -62,12 +62,7 @@ const RUN = new Set([
   'GITHUB_REPOSITORY',
   'GITHUB_SHA'
 ])
-const NOT_IN_SANDBOX = new Set([
-  'SONAR_HOST_URL',
-  'SONAR_REGION',
-  'SONAR_TOKEN',
-  'SONAR_USER_HOME'
-])
+const NOT_IN_SANDBOX = new Set(['SONAR_HOST_URL', 'SONAR_REGION'])
 
 // Only what the scanner may need, not whatever else the job's environment holds.
 export function sandboxEnvironment(
@@ -121,6 +116,8 @@ export function sandboxArguments(
   ]
 }
 
+const HEADS = 'refs/heads/'
+
 // What the scanner will analyse. build-arguments win over the settings file.
 export function analysisTarget(
   properties: Map<string, string>,
@@ -129,13 +126,14 @@ export function analysisTarget(
 ): Target {
   const settings = new Map([...properties, ...definitions(buildArguments)])
   const setting = (name: string): string => settings.get(name) ?? ''
+  const ref = process.env.GITHUB_REF
   return {
     projectKey: setting('sonar.projectKey'),
     organization: isCloud(server) ? setting('sonar.organization') : '',
     revision: setting('sonar.scm.revision'),
     pullRequest: setting('sonar.pullrequest.key') || undefined,
     branch: setting('sonar.branch.name') || undefined,
-    defaultBranch: /^refs\/heads\/(.+)$/.exec(process.env.GITHUB_REF ?? '')?.[1]
+    defaultBranch: ref?.startsWith(HEADS) ? ref.slice(HEADS.length) : undefined
   }
 }
 
@@ -183,6 +181,6 @@ export async function isolatedScan(
     )
   } finally {
     await proxy.close()
-    rmSync(directory, { recursive: true, force: true })
+    rmSync(directory, { recursive: true })
   }
 }

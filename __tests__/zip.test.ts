@@ -82,6 +82,20 @@ describe('readZip and writeZip', () => {
     ])
   })
 
+  it('reads an entry with extra fields, up to the end of the file', () => {
+    const zip = stored('a', 'one')
+    zip.writeUInt16LE(4, 28)
+    const extra = Buffer.concat([
+      zip.subarray(0, 31),
+      Buffer.from('more'),
+      zip.subarray(31),
+      END.subarray(0, 4)
+    ])
+    expect(readZip(extra, LIMIT)).toEqual([
+      { name: 'a', content: Buffer.from('one') }
+    ])
+  })
+
   it('reads an entry the list at the end leaves out', () => {
     const hidden = described('hidden', 'x')
     const names = readZip(
@@ -144,6 +158,9 @@ describe('readZip and writeZip', () => {
       { name: 'b', content }
     ])
     expect(readZip(one, 1000)).toHaveLength(1)
+    expect(readZip(one, 600)).toHaveLength(1)
+    const plain = Buffer.concat([stored('a', 'x'.repeat(600)), END])
+    expect(readZip(plain, 600)).toHaveLength(1)
     expect(() => readZip(two, 1000)).toThrow()
     expect(() =>
       readZip(
@@ -157,40 +174,82 @@ describe('readZip and writeZip', () => {
     ).toThrow('too large')
   })
 
+  // From this number on, the plain format can't count them.
+  const MANY = 0xffff
+  // Each entry takes 37 bytes, and 51 in the list.
+  const numbered = (count: number): Buffer =>
+    writeZip(
+      Array.from({ length: count }, (_, index) => ({
+        name: String(index).padStart(5, '0'),
+        content: Buffer.alloc(0)
+      }))
+    )
+  const many = numbered(MANY)
+
+  it('counts the entries as the format wants, whatever their number', () => {
+    const number = (value: number, bytes: number): Buffer => {
+      const out = Buffer.alloc(bytes)
+      out.writeUIntLE(value, 0, Math.min(bytes, 6))
+      return out
+    }
+    const end = (count: number): Buffer =>
+      Buffer.concat([
+        Buffer.from('PK\x05\x06'),
+        number(0, 4),
+        number(count, 2),
+        number(count, 2),
+        number(count * 51, 4),
+        number(count * 37, 4),
+        number(0, 2)
+      ])
+
+    expect(numbered(3).subarray(3 * (37 + 51))).toEqual(end(3))
+    expect(many.subarray(MANY * (37 + 51))).toEqual(
+      Buffer.concat([
+        Buffer.from('PK\x06\x06'),
+        number(44, 8),
+        number(45, 2),
+        number(45, 2),
+        number(0, 8),
+        number(MANY, 8),
+        number(MANY, 8),
+        number(MANY * 51, 8),
+        number(MANY * 37, 8),
+        Buffer.from('PK\x06\x07'),
+        number(0, 4),
+        number(MANY * (37 + 51), 8),
+        number(1, 4),
+        end(MANY)
+      ])
+    )
+  })
+
   // Python checks the list at the end, which readZip ignores.
   it.runIf(process.platform === 'linux')(
-    'writes files other programs read, with more entries than the plain format counts',
+    'writes files other programs read',
     () => {
       const directory = mkdtempSync(join(tmpdir(), 'zip-'))
-      const list = (count: number): string => {
-        const path = join(directory, `${String(count)}.zip`)
-        writeFileSync(
-          path,
-          writeZip(
-            Array.from({ length: count }, (_, index) => ({
-              name: `é${String(index)}`,
-              content: Buffer.from(String(index))
-            }))
-          )
-        )
+      const list = (zip: Buffer): string => {
+        const path = join(directory, 'file.zip')
+        writeFileSync(path, zip)
         return execFileSync(
           'python3',
           [
             '-I',
             '-c',
-            'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); print(z.testzip(), len(z.namelist()), z.namelist()[-1], z.read(z.namelist()[-1]))',
+            'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); n = z.namelist(); print(z.testzip(), len(n), n[-1], z.read(n[-1]))',
             path
           ],
           { encoding: 'utf8', timeout: 60_000 }
         ).trim()
       }
       try {
-        expect(list(3)).toBe("None 3 é2 b'2'")
-        expect(list(65_535)).toBe("None 65535 é65534 b'65534'")
+        const small = writeZip([{ name: 'é', content: Buffer.from('one') }])
+        expect(list(small)).toBe("None 1 é b'one'")
+        expect(list(many)).toBe("None 65535 65534 b''")
       } finally {
         rmSync(directory, { recursive: true, force: true })
       }
-    },
-    60_000
+    }
   )
 })

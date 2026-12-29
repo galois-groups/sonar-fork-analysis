@@ -110058,7 +110058,7 @@ function trustedProperties(target, analysed, workingDirectory, languages) {
 // src/api-rules.ts
 function isBranch(value, target) {
 	if (value === target.branch) return true;
-	return target.branch === void 0 && value !== void 0 && value === target.defaultBranch;
+	return target.branch === void 0 && value === target.defaultBranch;
 }
 var READS = {
 	web: [
@@ -110097,7 +110097,7 @@ var READS = {
 		"billing/entitlements",
 		"feature-flags-provisioning/feature-flags"
 	],
-	cdn: [/^plugins\/\w+\/versions\/\w+\.jar$/]
+	cdn: [/^plugins\//]
 };
 var SCANNER_ONLY = {
 	web: /^batch\//,
@@ -110106,8 +110106,15 @@ var SCANNER_ONLY = {
 var WRITES = {
 	"POST api analysis/analyses": "create",
 	"POST api analysis/scanner-status": "json",
+	"POST api architecture/analysis": "json",
+	"POST api architecture/scanner-data": "upload",
 	"POST api decisions/v1/requests": "json",
 	"POST web api/ce/submit": "report"
+};
+var NOT_COLLECTED = { enabled: false };
+var ANSWERS = {
+	"GET api a3s-frontend-context/collection-config": NOT_COLLECTED,
+	"GET api a3s/collection-config": NOT_COLLECTED
 };
 var PROJECT$1 = /* @__PURE__ */ new Set([
 	"projectKey",
@@ -110124,7 +110131,9 @@ var PULL_REQUEST$1 = /* @__PURE__ */ new Set([
 	"pullRequestKey",
 	"pullrequestKey"
 ]);
-var IDENTITY = /project(?!Name$|Version$)|component|organi[sz]ation|pull_?request|^(?:id|key|uuid)$|(?:Id|Key|Uuid|_id|_key|_uuid)$/i;
+var NAMES_SOMETHING = /project(?!Name$|Version$)|component|organi[sz]ation|pull_?request/i;
+var NAMES_AN_ID = /(?:id|key)s?$/i;
+var isIdentity = (name) => NAMES_SOMETHING.test(name) || NAMES_AN_ID.test(name);
 function accepted(name, value, asked, target, known) {
 	if (PROJECT$1.has(name) || name === "key" && asked.path === "batch/project.protobuf") return value === target.projectKey || value.startsWith(`${target.projectKey}:`);
 	if (ORGANIZATION$1.has(name)) return value === target.organization;
@@ -110134,9 +110143,9 @@ function accepted(name, value, asked, target, known) {
 		case "projectUuid": return value === known.projectId;
 		case "resourceId":
 		case "organizationUuid": return value === known.organizationId;
-		case "analysisId": return value === known.analysisId || /^[\w-]{20,}$/.test(value) && known.taskAnswer.includes(value);
+		case "analysisId": return value === known.analysisId || /^[\w-]{20,}$/.test(value) && known.taskAnswer?.includes(value) === true;
 		case "id": return asked.path === "api/ce/task" && value === known.taskId;
-		default: return !IDENTITY.test(name);
+		default: return !isIdentity(name);
 	}
 }
 var refuse = (status, why) => ({
@@ -110156,6 +110165,8 @@ function write(asked, known) {
 }
 function judge(asked, target, known) {
 	if (!/^[\w.-]+(?:\/[\w.-]+)*$/.test(asked.path) || asked.path.includes("..")) return refuse(403, "its path is not a plain one");
+	const answer = ANSWERS[`${asked.method} ${asked.area} ${asked.path}`];
+	if (answer) return { answer };
 	const kind = write(asked, known);
 	const read = asked.method === "GET" || asked.method === "HEAD";
 	if (!kind && !read) return refuse(404, "it is a write this action does not know");
@@ -110175,6 +110186,22 @@ function judge(asked, target, known) {
 	return refuse(404, "it is a read this action does not know");
 }
 var isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+function fieldProblem([name, value], path, target, known) {
+	if (value === null) return void 0;
+	if (typeof value !== "string") return isIdentity(name) ? `its ${name} is not a text` : void 0;
+	return accepted(name, value, { path }, target, known) ? void 0 : `its ${name} is not this analysis's`;
+}
+function createProblem(body, target) {
+	if ((body.analysisId ?? void 0) !== void 0) return "it chooses the id of the analysis";
+	const wanted = {
+		organizationKey: target.organization,
+		projectKey: target.projectKey,
+		pullRequestKey: target.pullRequest
+	};
+	for (const [name, value] of Object.entries(wanted)) if ((body[name] ?? void 0) !== value) return `its ${name} is not this analysis's`;
+	const branch = body.branchName ?? void 0;
+	return target.pullRequest !== void 0 || isBranch(branch, target) ? void 0 : "its branchName is not this analysis's";
+}
 function checkedJson(kind, text, path, target, known) {
 	let body;
 	try {
@@ -110183,23 +110210,9 @@ function checkedJson(kind, text, path, target, known) {
 		return { why: "its body is not JSON" };
 	}
 	if (!isObject(body)) return { why: "its body is not an object" };
-	for (const [name, value] of Object.entries(body)) {
-		if (value === null) continue;
-		if (kind === "create" && name === "analysisId") return { why: "it chooses the id of the analysis" };
-		if (typeof value === "string") {
-			if (!accepted(name, value, { path }, target, known)) return { why: `its ${name} is not this analysis's` };
-		} else if (IDENTITY.test(name)) return { why: `its ${name} is not a text` };
-	}
-	if (kind === "create") {
-		const wanted = {
-			organizationKey: target.organization,
-			projectKey: target.projectKey,
-			pullRequestKey: target.pullRequest
-		};
-		for (const [name, value] of Object.entries(wanted)) if ((body[name] ?? void 0) !== value) return { why: `its ${name} is not this analysis's` };
-		if (target.pullRequest === void 0 && !isBranch(body.branchName ?? void 0, target)) return { why: "its branchName is not this analysis's" };
-	}
-	return { body: JSON.stringify(body) };
+	let why = kind === "create" ? createProblem(body, target) : void 0;
+	for (const field of Object.entries(body)) why ??= fieldProblem(field, path, target, known);
+	return why === void 0 ? { body: JSON.stringify(body) } : { why };
 }
 // src/protobuf.ts
 var VARINT = 0;
@@ -110280,7 +110293,6 @@ var UTF8 = 2048;
 var STORED = 0;
 var DEFLATED = 8;
 var MAX_16 = 65535;
-var MAX_32 = 0xffffffff;
 var broken = (why) => /* @__PURE__ */ new Error(`The ZIP file ${why}`);
 function inflate(bytes, limit) {
 	const { buffer, engine } = inflateRawSync(bytes, {
@@ -110292,45 +110304,60 @@ function inflate(bytes, limit) {
 		length: engine.bytesWritten
 	};
 }
+var signatureAt = (zip, at) => at + 4 <= zip.length ? zip.readUInt32LE(at) : void 0;
+function unpack(zip, start, packing, limit) {
+	const { method, described, compressed } = packing;
+	if (method === DEFLATED) {
+		const { content, length } = inflate(zip.subarray(start), limit);
+		return {
+			content,
+			end: start + length
+		};
+	}
+	if (method !== STORED || described) throw broken("has an entry packed in an unknown way");
+	const end = start + compressed;
+	const content = zip.subarray(start, end);
+	if (content.length !== compressed) throw broken("is cut short");
+	if (compressed > limit) throw broken("is too large");
+	return {
+		content,
+		end
+	};
+}
+function readEntry(zip, at, limit) {
+	const flags = zip.readUInt16LE(at + 6);
+	if (flags & ENCRYPTED) throw broken("is encrypted");
+	const described = (flags & DESCRIPTOR_FOLLOWS) !== 0;
+	const compressed = zip.readUInt32LE(at + 18);
+	const nameEnd = at + 30 + zip.readUInt16LE(at + 26);
+	const start = nameEnd + zip.readUInt16LE(at + 28);
+	const { content, end } = unpack(zip, start, {
+		method: zip.readUInt16LE(at + 8),
+		described,
+		compressed
+	}, limit);
+	if (!described && end !== start + compressed) throw broken("has an entry of another size than it says");
+	const descriptor = signatureAt(zip, end) === DESCRIPTOR ? end + 4 : end;
+	if (zip.readUInt32LE(described ? descriptor : at + 14) !== crc32(content)) throw broken("has a damaged entry");
+	return {
+		entry: {
+			name: zip.toString("utf8", at + 30, nameEnd),
+			content
+		},
+		end: described ? descriptor + 12 : end
+	};
+}
 function readZip(zip, limit) {
 	const entries = [];
 	let at = 0;
 	let left = limit;
-	while (at + 30 <= zip.length && zip.readUInt32LE(at) === LOCAL) {
-		const flags = zip.readUInt16LE(at + 6);
-		const method = zip.readUInt16LE(at + 8);
-		const compressed = zip.readUInt32LE(at + 18);
-		const nameEnd = at + 30 + zip.readUInt16LE(at + 26);
-		const start = nameEnd + zip.readUInt16LE(at + 28);
-		const described = (flags & DESCRIPTOR_FOLLOWS) !== 0;
-		const name = zip.toString("utf8", at + 30, nameEnd);
-		if (flags & ENCRYPTED) throw broken("is encrypted");
-		let content;
-		let end;
-		if (method === DEFLATED) {
-			const inflated = inflate(zip.subarray(start), left);
-			content = inflated.content;
-			end = start + inflated.length;
-		} else if (method === STORED && !described) {
-			end = start + compressed;
-			content = zip.subarray(start, end);
-			if (content.length !== compressed) throw broken("is cut short");
-		} else throw broken("has an entry packed in an unknown way");
-		let sum = at + 14;
-		if (described) {
-			sum = zip.readUInt32LE(end) === DESCRIPTOR ? end + 4 : end;
-			end = sum + 12;
-		} else if (end !== start + compressed) throw broken("has an entry of another size than it says");
-		if (zip.readUInt32LE(sum) !== crc32(content)) throw broken("has a damaged entry");
-		left -= content.length;
-		if (left < 0) throw broken("is too large");
-		entries.push({
-			name,
-			content
-		});
+	while (signatureAt(zip, at) === LOCAL) {
+		const { entry, end } = readEntry(zip, at, left);
+		entries.push(entry);
+		left -= entry.content.length;
 		at = end;
 	}
-	const next = at + 4 <= zip.length ? zip.readUInt32LE(at) : void 0;
+	const next = signatureAt(zip, at);
 	if (entries.length === 0 || next !== CENTRAL && next !== END) throw broken("holds something other than its entries");
 	return entries;
 }
@@ -110366,7 +110393,6 @@ function writeZip(entries) {
 		parts.push(local, entry.name, entry.packed);
 		list.push(header(CENTRAL, entry, offset), entry.name);
 		offset += local.length + entry.name.length + entry.packed.length;
-		if (offset > MAX_32) throw broken("would be too large");
 	}
 	const directory = Buffer.concat(list);
 	const end = Buffer.alloc(22);
@@ -110531,12 +110557,28 @@ async function read(stream, limit) {
 	}
 	return Buffer.concat(chunks);
 }
+var FILE_NAMES = {
+	GET: /* @__PURE__ */ new Set(["downloadUrl", "url"]),
+	PUT: /* @__PURE__ */ new Set(["uploadUrl"])
+};
 var REDIRECTS = /* @__PURE__ */ new Set([
 	301,
 	302,
 	303,
 	307,
 	308
+]);
+function movedTo(answer, from) {
+	const location = answer.headers.location;
+	if (!REDIRECTS.has(statusOf(answer)) || location === void 0) return void 0;
+	answer.resume();
+	return new URL(location, from);
+}
+var statusOf = (answer) => answer.statusCode;
+var ONCE = /* @__PURE__ */ new Set([
+	"create",
+	"upload",
+	"report"
 ]);
 var NAMES_FILES = /* @__PURE__ */ new Set([
 	"web api/plugins/installed",
@@ -110549,7 +110591,7 @@ var Proxy$1 = class {
 	target;
 	token;
 	server;
-	known = { taskAnswer: "" };
+	known = {};
 	files = /* @__PURE__ */ new Map();
 	done = /* @__PURE__ */ new Set();
 	logged = 0;
@@ -110582,24 +110624,20 @@ var Proxy$1 = class {
 		if (this.logged === MAX_LOGGED) info("The proxy logs no further requests.");
 	}
 	async answer(request, response) {
-		const method = request.method ?? "";
-		const path = (request.url ?? "").split("?")[0] ?? "";
+		const { method, url } = request;
+		const [path, ...query] = url.split("?");
 		try {
-			await this.handle(method, request, response);
+			await this.handle(method, path, query.join("?"), request, response);
 		} catch (error) {
 			const refused = error instanceof Refused;
 			const why = error instanceof Error ? error.message : String(error);
 			this.log(`The proxy ${refused ? "refused" : "could not pass on"} ${method} ${JSON.stringify(path)}: ${why}`);
-			request.resume();
 			if (response.headersSent) response.destroy();
 			else response.writeHead(refused ? error.status : 502, { "content-type": "application/json" }).end(JSON.stringify({ errors: [{ msg: `Refused: ${why}` }] }));
 		}
 	}
-	async handle(method, request, response) {
-		const [address = "", ...rest] = (request.url ?? "").split("?");
-		const search = rest.join("?");
-		const [root, area = "", ...segments] = address.split("/");
-		if (root !== "") throw new Refused(404, "it is no address of Sonar");
+	async handle(method, address, search, request, response) {
+		const [, area, ...segments] = address.split("/");
 		const path = segments.join("/");
 		if (area === "files") return this.file(method, path, request, response);
 		const place = this.place(area, path);
@@ -110612,11 +110650,15 @@ var Proxy$1 = class {
 			query
 		}, this.target, this.known);
 		if ("refuse" in verdict) throw new Refused(verdict.refuse, verdict.why);
+		if ("answer" in verdict) {
+			response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(verdict.answer));
+			return;
+		}
 		if (verdict.pass === "unknown") this.log(`The proxy passed on a new request: ${method} ${path}`);
 		const url = new URL(`${place.base}/${place.path}`);
 		url.search = query.toString();
-		if (verdict.pass === "write") return this.write(verdict.kind, place.path, url, request, response);
-		if (method === "GET" && place.path === "api/ce/task") return this.task(url, request, response);
+		if (verdict.pass === "write") return this.write(verdict.kind, method, place.path, url, request, response);
+		if (place.path === "api/ce/task") return this.task(method, url, request, response);
 		const names = verdict.pass === "unknown" || NAMES_FILES.has(`${place.area} ${place.path}`);
 		await this.relay(place.area, names, method, url, request, response);
 	}
@@ -110648,10 +110690,8 @@ var Proxy$1 = class {
 		let trusted = true;
 		for (let hops = 0; hops <= MAX_REDIRECTS; hops++) {
 			const answer = await send(method, url, trusted ? this.authorized(headers) : { accept: "*/*" }, body);
-			const location = answer.headers.location;
-			if (!REDIRECTS.has(answer.statusCode ?? 0) || location === void 0) return answer;
-			answer.resume();
-			const next = new URL(location, url);
+			const next = movedTo(answer, url);
+			if (!next) return answer;
 			trusted = trusted && next.hostname === url.hostname && next.pathname === url.pathname && next.search === url.search && (next.protocol === "https:" || next.origin === url.origin);
 			if (!trusted && (body !== void 0 || next.protocol !== "https:")) throw new Error("Sonar redirected it to another address");
 			url = next;
@@ -110669,60 +110709,68 @@ var Proxy$1 = class {
 		if (area === "cdn") return this.pass(await send(method, url, headers), response);
 		if (namesFiles) headers["accept-encoding"] = "identity";
 		const answer = await this.fetch(method, url, headers);
-		if (namesFiles && (answer.headers["content-type"] ?? "").includes("json")) this.reply(answer, this.withOwnFiles(await read(answer, MAX_JSON)), response);
+		if (namesFiles && answer.headers["content-type"]?.includes("json")) this.reply(answer, this.withOwnFiles(await read(answer, MAX_JSON), "GET"), response);
 		else await this.pass(answer, response);
 	}
-	async task(url, request, response) {
+	async task(method, url, request, response) {
 		const headers = plainHeaders(request.headers);
 		headers["accept-encoding"] = "identity";
-		const answer = await this.fetch("GET", url, headers);
+		const answer = await this.fetch(method, url, headers);
 		const bytes = await read(answer, MAX_JSON);
 		this.known.taskAnswer = bytes.toString("latin1");
 		this.reply(answer, bytes, response);
 	}
-	withOwnFiles(json) {
+	withOwnFiles(json, method) {
 		const before = this.files.size;
-		let body;
 		try {
-			body = JSON.parse(json.toString("utf8"), (name, value) => {
-				const url = (name === "downloadUrl" || name === "url") && typeof value === "string" ? URL.parse(value) : null;
+			const body = JSON.parse(json.toString("utf8"), (name, value) => {
+				if (!FILE_NAMES[method].has(name)) return value;
+				const url = URL.parse(String(value));
 				if (url?.protocol !== "https:") return value;
 				const id = randomUUID$2();
-				this.files.set(id, url);
+				this.files.set(id, {
+					url,
+					method
+				});
 				return `${PROXY.files}/${id}`;
 			});
+			return this.files.size > before ? Buffer.from(JSON.stringify(body)) : json;
 		} catch {
 			return json;
 		}
-		return this.files.size > before ? Buffer.from(JSON.stringify(body)) : json;
 	}
 	async file(method, id, request, response) {
-		let url = this.files.get(id);
-		if (method !== "GET" || !url) throw new Refused(404, "it is no download that Sonar named");
+		const file = this.files.get(id);
+		if (file?.method !== method) throw new Refused(404, "it is no file that Sonar named");
+		const headers = plainHeaders(request.headers);
+		if (method === "PUT") {
+			this.files.delete(id);
+			const body = await read(request, MAX_REPORT);
+			return this.pass(await send(method, file.url, headers, body), response);
+		}
+		let { url } = file;
 		for (let hops = 0; hops <= MAX_REDIRECTS; hops++) {
-			const answer = await send(method, url, plainHeaders(request.headers));
-			const location = answer.headers.location;
-			if (!REDIRECTS.has(answer.statusCode ?? 0) || location === void 0) return this.pass(answer, response);
-			answer.resume();
-			url = new URL(location, url);
-			if (url.protocol !== "https:") break;
+			const answer = await send(method, url, headers);
+			const next = movedTo(answer, url);
+			if (!next) return this.pass(answer, response);
+			if (next.protocol !== "https:") break;
+			url = next;
 		}
 		throw new Error("the download redirected to an address it may not use");
 	}
-	async write(kind, path, url, request, response) {
-		const once = kind === "create" || kind === "report";
-		if (once && this.done.has(kind)) throw new Refused(403, "this analysis already sent one");
+	async write(kind, method, path, url, request, response) {
 		const headers = plainHeaders(request.headers);
 		const body = kind === "report" ? await this.report(url, request, headers) : await this.json(kind, path, request, headers);
-		if (once) this.done.add(kind);
+		if (this.done.has(kind)) throw new Refused(403, "this analysis already sent one");
+		if (ONCE.has(kind)) this.done.add(kind);
 		headers["accept-encoding"] = "identity";
 		let sent = false;
 		try {
-			const answer = await this.fetch(request.method ?? "", url, headers, body);
+			const answer = await this.fetch(method, url, headers, body);
 			const bytes = await read(answer, MAX_JSON);
-			sent = (answer.statusCode ?? 0) < 300;
+			sent = statusOf(answer) < 300;
 			if (sent) this.learn(kind, bytes);
-			this.reply(answer, bytes, response);
+			this.reply(answer, kind === "upload" ? this.withOwnFiles(bytes, "PUT") : bytes, response);
 		} finally {
 			if (!sent) this.done.delete(kind);
 		}
@@ -110739,14 +110787,14 @@ var Proxy$1 = class {
 		const bytes = await read(request, MAX_REPORT);
 		try {
 			checkCharacteristics(url.searchParams.getAll("characteristic"), this.target);
-			const parts = [...await new Response(new Uint8Array(bytes), { headers: { "content-type": headers["content-type"] ?? "" } }).formData()];
-			const [name, zip] = parts[0] ?? [];
-			if (parts.length !== 1 || name !== "report" || !(zip instanceof File)) throw new Error("The upload is not a report");
+			const sent = await new Response(new Uint8Array(bytes), { headers }).formData();
+			const zip = sent.get("report");
+			if ([...sent.keys()].length !== 1 || !(zip instanceof File)) throw new Error("The upload is not a report");
 			const checked = checkedReport(Buffer.from(await zip.arrayBuffer()), this.target, this.known.analysisId);
 			const form = new FormData();
 			form.set("report", new File([new Uint8Array(checked)], "scanner-report.zip", { type: "application/zip" }));
 			const rebuilt = new Response(form);
-			headers["content-type"] = rebuilt.headers.get("content-type") ?? "";
+			headers["content-type"] = rebuilt.headers.get("content-type");
 			return Buffer.from(await rebuilt.arrayBuffer());
 		} catch (error) {
 			throw new Refused(403, error.message);
@@ -110764,14 +110812,14 @@ var Proxy$1 = class {
 		if (kind === "report") this.known.taskId = text(readFields(answer), 1);
 	}
 	reply(answer, bytes, response) {
-		response.writeHead(answer.statusCode ?? 502, {
+		response.writeHead(statusOf(answer), {
 			...plainHeaders(answer.headers),
 			"content-length": String(bytes.length)
 		}).end(bytes);
 	}
 	async pass(answer, response) {
 		const length = answer.headers["content-length"];
-		response.writeHead(answer.statusCode ?? 502, {
+		response.writeHead(statusOf(answer), {
 			...plainHeaders(answer.headers),
 			...length === void 0 ? {} : { "content-length": length }
 		});
@@ -110932,10 +110980,7 @@ async function problem() {
 	} catch (error) {
 		return error.message;
 	} finally {
-		rmSync(temp, {
-			recursive: true,
-			force: true
-		});
+		rmSync(temp, { recursive: true });
 	}
 }
 async function asRoot(command, input) {
@@ -110977,7 +111022,7 @@ async function setUp(first) {
 	return why;
 }
 function tooOld(version) {
-	const [oldest = ""] = TESTED_VERSIONS;
+	const oldest = TESTED_VERSIONS[0];
 	return version.localeCompare(oldest, "en", { numeric: true }) < 0;
 }
 async function unavailable(scannerVersion) {
@@ -111000,7 +111045,7 @@ var PLACEHOLDER_TOKEN = "sonar-fork-analysis-sandbox";
 function sandboxProperties(properties) {
 	return new Map([...properties].filter(([name]) => !CONNECTION.test(name)));
 }
-var connects = (definition) => CONNECTION.test(definition.split("=")[0] ?? "");
+var connects = (definition) => CONNECTION.test(definition.split("=")[0]);
 function withoutConnection(args) {
 	const kept = [];
 	for (let at = 0; at < args.length; at++) {
@@ -111029,12 +111074,7 @@ var RUN = /* @__PURE__ */ new Set([
 	"GITHUB_REPOSITORY",
 	"GITHUB_SHA"
 ]);
-var NOT_IN_SANDBOX = /* @__PURE__ */ new Set([
-	"SONAR_HOST_URL",
-	"SONAR_REGION",
-	"SONAR_TOKEN",
-	"SONAR_USER_HOME"
-]);
+var NOT_IN_SANDBOX = /* @__PURE__ */ new Set(["SONAR_HOST_URL", "SONAR_REGION"]);
 function sandboxEnvironment(environment, home, token) {
 	const kept = {};
 	for (const [name, value] of Object.entries(environment)) {
@@ -111060,16 +111100,18 @@ function sandboxArguments(args, server, token) {
 	} : { "sonar.host.url": PROXY.web };
 	return [...withoutConnection(args).map((arg) => arg.replaceAll(token, PLACEHOLDER_TOKEN)), ...Object.entries(addresses).map(([key, value]) => `-D${key}=${value}`)];
 }
+var HEADS = "refs/heads/";
 function analysisTarget(properties, buildArguments, server) {
 	const settings = new Map([...properties, ...definitions(buildArguments)]);
 	const setting = (name) => settings.get(name) ?? "";
+	const ref = process.env.GITHUB_REF;
 	return {
 		projectKey: setting("sonar.projectKey"),
 		organization: isCloud(server) ? setting("sonar.organization") : "",
 		revision: setting("sonar.scm.revision"),
 		pullRequest: setting("sonar.pullrequest.key") || void 0,
 		branch: setting("sonar.branch.name") || void 0,
-		defaultBranch: /^refs\/heads\/(.+)$/.exec(process.env.GITHUB_REF ?? "")?.[1]
+		defaultBranch: ref?.startsWith(HEADS) ? ref.slice(11) : void 0
 	};
 }
 async function isolatedScan(scanner, args, scan, listeners) {
@@ -111096,10 +111138,7 @@ async function isolatedScan(scanner, args, scan, listeners) {
 		});
 	} finally {
 		await proxy.close();
-		rmSync(directory, {
-			recursive: true,
-			force: true
-		});
+		rmSync(directory, { recursive: true });
 	}
 }
 // src/summary.ts

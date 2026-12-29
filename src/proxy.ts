@@ -81,7 +81,9 @@ class Refused extends Error {
   }
 }
 
-function plainHeaders(headers: IncomingHttpHeaders): Record<string, string> {
+export function plainHeaders(
+  headers: IncomingHttpHeaders
+): Record<string, string> {
   return Object.fromEntries(
     Object.entries(headers).flatMap(([name, value]) =>
       value === undefined || HOP.has(name) || CREDENTIALS.has(name)
@@ -111,7 +113,7 @@ async function send(
   return answer.message
 }
 
-async function read(stream: IncomingMessage, limit: number): Promise<Buffer> {
+export async function read(stream: Readable, limit: number): Promise<Buffer> {
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of stream as AsyncIterable<Buffer>) {
@@ -122,7 +124,30 @@ async function read(stream: IncomingMessage, limit: number): Promise<Buffer> {
   return Buffer.concat(chunks)
 }
 
+// The names of the addresses in Sonar's answers, by how the scanner uses them.
+const FILE_NAMES = {
+  GET: new Set(['downloadUrl', 'url']),
+  PUT: new Set(['uploadUrl'])
+}
+type FileMethod = keyof typeof FILE_NAMES
+
 const REDIRECTS = new Set([301, 302, 303, 307, 308])
+
+function movedTo(answer: IncomingMessage, from: URL): URL | undefined {
+  const location = answer.headers.location
+  if (!REDIRECTS.has(statusOf(answer)) || location === undefined)
+    return undefined
+  // Frees the connection.
+  answer.resume()
+  return new URL(location, from)
+}
+
+// Only a request, which has the same type, has none.
+const statusOf = (answer: IncomingMessage): number =>
+  answer.statusCode as number
+
+// What the scanner may send for one analysis.
+const ONCE = new Set<Write>(['create', 'upload', 'report'])
 
 // Their answers can name downloads on other servers, which the sandbox can't reach.
 const NAMES_FILES = new Set([
@@ -134,9 +159,10 @@ const NAMES_FILES = new Set([
 
 export class Proxy {
   private readonly server: Server
-  private readonly known: Known = { taskAnswer: '' }
-  // Addresses Sonar gave for downloads, by the random name the scanner gets instead.
-  private readonly files = new Map<string, URL>()
+  private readonly known: Known = {}
+  // Addresses Sonar gave for files, by the random name the scanner gets instead. It may read a
+  // download as often as it likes, and send one file to an upload.
+  private readonly files = new Map<string, { url: URL; method: FileMethod }>()
   private readonly done = new Set<Write>()
   private logged = 0
 
@@ -180,19 +206,18 @@ export class Proxy {
     request: IncomingMessage,
     response: ServerResponse
   ): Promise<void> {
-    const method = request.method ?? ''
-    // Without the query: values can be long, and the reason names the one that matters.
-    const path = (request.url ?? '').split('?')[0] ?? ''
+    // Only an answer, which has the same type, has neither.
+    const { method, url } = request as { method: string; url: string }
+    const [path, ...query] = url.split('?') as [string, ...string[]]
     try {
-      await this.handle(method, request, response)
+      await this.handle(method, path, query.join('?'), request, response)
     } catch (error) {
       const refused = error instanceof Refused
       const why = error instanceof Error ? error.message : String(error)
+      // Without the query: values can be long, and the reason names the one that matters.
       this.log(
         `The proxy ${refused ? 'refused' : 'could not pass on'} ${method} ${JSON.stringify(path)}: ${why}`
       )
-      // The scanner reads the answer only after it has sent everything.
-      request.resume()
       if (response.headersSent) response.destroy()
       else
         response
@@ -205,14 +230,12 @@ export class Proxy {
 
   private async handle(
     method: string,
+    address: string,
+    search: string,
     request: IncomingMessage,
     response: ServerResponse
   ): Promise<void> {
-    const [address = '', ...rest] = (request.url ?? '').split('?')
-    const search = rest.join('?')
-    const [root, area = '', ...segments] = address.split('/')
-    // Such as a full address, which an HTTP proxy would follow.
-    if (root !== '') throw new Refused(404, 'it is no address of Sonar')
+    const [, area, ...segments] = address.split('/')
     const path = segments.join('/')
     if (area === 'files') return this.file(method, path, request, response)
     const place = this.place(area, path)
@@ -225,15 +248,28 @@ export class Proxy {
       this.known
     )
     if ('refuse' in verdict) throw new Refused(verdict.refuse, verdict.why)
+    if ('answer' in verdict) {
+      response
+        .writeHead(200, { 'content-type': 'application/json' })
+        .end(JSON.stringify(verdict.answer))
+      return
+    }
     if (verdict.pass === 'unknown')
       this.log(`The proxy passed on a new request: ${method} ${path}`)
 
     const url = new URL(`${place.base}/${place.path}`)
     url.search = query.toString()
     if (verdict.pass === 'write')
-      return this.write(verdict.kind, place.path, url, request, response)
-    if (method === 'GET' && place.path === 'api/ce/task')
-      return this.task(url, request, response)
+      return this.write(
+        verdict.kind,
+        method,
+        place.path,
+        url,
+        request,
+        response
+      )
+    if (place.path === 'api/ce/task')
+      return this.task(method, url, request, response)
     const names =
       verdict.pass === 'unknown' ||
       NAMES_FILES.has(`${place.area} ${place.path}`)
@@ -241,7 +277,7 @@ export class Proxy {
   }
 
   private place(
-    area: string,
+    area: string | undefined,
     path: string
   ): { area: Area; path: string; base: string } | undefined {
     const { host, api, cdn } = this.upstream
@@ -271,11 +307,8 @@ export class Proxy {
         trusted ? this.authorized(headers) : { accept: '*/*' },
         body
       )
-      const location = answer.headers.location
-      if (!REDIRECTS.has(answer.statusCode ?? 0) || location === undefined)
-        return answer
-      answer.resume()
-      const next = new URL(location, url)
+      const next = movedTo(answer, url)
+      if (!next) return answer
       // The same request at the same server, such as from HTTP to HTTPS.
       trusted =
         trusted &&
@@ -307,95 +340,107 @@ export class Proxy {
       return this.pass(await send(method, url, headers), response)
     if (namesFiles) headers['accept-encoding'] = 'identity'
     const answer = await this.fetch(method, url, headers)
-    if (namesFiles && (answer.headers['content-type'] ?? '').includes('json'))
+    if (namesFiles && answer.headers['content-type']?.includes('json'))
       this.reply(
         answer,
-        this.withOwnFiles(await read(answer, MAX_JSON)),
+        this.withOwnFiles(await read(answer, MAX_JSON), 'GET'),
         response
       )
     else await this.pass(answer, response)
   }
 
   private async task(
+    method: string,
     url: URL,
     request: IncomingMessage,
     response: ServerResponse
   ): Promise<void> {
     const headers = plainHeaders(request.headers)
     headers['accept-encoding'] = 'identity'
-    const answer = await this.fetch('GET', url, headers)
+    const answer = await this.fetch(method, url, headers)
     const bytes = await read(answer, MAX_JSON)
     this.known.taskAnswer = bytes.toString('latin1')
     this.reply(answer, bytes, response)
   }
 
-  private withOwnFiles(json: Buffer): Buffer {
+  // The same answer with addresses of this proxy, which the sandbox can reach.
+  private withOwnFiles(json: Buffer, method: FileMethod): Buffer {
     const before = this.files.size
-    let body: unknown
     try {
-      body = JSON.parse(json.toString('utf8'), (name, value: unknown) => {
-        const url =
-          (name === 'downloadUrl' || name === 'url') &&
-          typeof value === 'string'
-            ? URL.parse(value)
-            : null
-        if (url?.protocol !== 'https:') return value
-        const id = randomUUID()
-        this.files.set(id, url)
-        return `${PROXY.files}/${id}`
-      })
+      const body: unknown = JSON.parse(
+        json.toString('utf8'),
+        (name, value: unknown) => {
+          if (!FILE_NAMES[method].has(name)) return value
+          const url = URL.parse(String(value))
+          if (url?.protocol !== 'https:') return value
+          const id = randomUUID()
+          this.files.set(id, { url, method })
+          return `${PROXY.files}/${id}`
+        }
+      )
+      return this.files.size > before ? Buffer.from(JSON.stringify(body)) : json
     } catch {
       // No answer the scanner could read either.
       return json
     }
-    return this.files.size > before ? Buffer.from(JSON.stringify(body)) : json
   }
 
+  // These servers are not Sonar's own, so they never get the token.
   private async file(
     method: string,
     id: string,
     request: IncomingMessage,
     response: ServerResponse
   ): Promise<void> {
-    let url = this.files.get(id)
-    if (method !== 'GET' || !url)
-      throw new Refused(404, 'it is no download that Sonar named')
+    const file = this.files.get(id)
+    if (file?.method !== method)
+      throw new Refused(404, 'it is no file that Sonar named')
+    const headers = plainHeaders(request.headers)
+    if (method === 'PUT') {
+      this.files.delete(id)
+      const body = await read(request, MAX_REPORT)
+      return this.pass(await send(method, file.url, headers, body), response)
+    }
+    let { url } = file
     for (let hops = 0; hops <= MAX_REDIRECTS; hops++) {
-      const answer = await send(method, url, plainHeaders(request.headers))
-      const location = answer.headers.location
-      if (!REDIRECTS.has(answer.statusCode ?? 0) || location === undefined)
-        return this.pass(answer, response)
-      answer.resume()
-      url = new URL(location, url)
-      if (url.protocol !== 'https:') break
+      const answer = await send(method, url, headers)
+      const next = movedTo(answer, url)
+      if (!next) return this.pass(answer, response)
+      if (next.protocol !== 'https:') break
+      url = next
     }
     throw new Error('the download redirected to an address it may not use')
   }
 
   private async write(
     kind: Write,
+    method: string,
     path: string,
     url: URL,
     request: IncomingMessage,
     response: ServerResponse
   ): Promise<void> {
-    const once = kind === 'create' || kind === 'report'
-    if (once && this.done.has(kind))
-      throw new Refused(403, 'this analysis already sent one')
     const headers = plainHeaders(request.headers)
     const body =
       kind === 'report'
         ? await this.report(url, request, headers)
         : await this.json(kind, path, request, headers)
-    if (once) this.done.add(kind)
+    // Only now that the body is here: another request could have come in while it arrived.
+    if (this.done.has(kind))
+      throw new Refused(403, 'this analysis already sent one')
+    if (ONCE.has(kind)) this.done.add(kind)
     headers['accept-encoding'] = 'identity'
     let sent = false
     try {
-      const answer = await this.fetch(request.method ?? '', url, headers, body)
+      const answer = await this.fetch(method, url, headers, body)
       const bytes = await read(answer, MAX_JSON)
-      sent = (answer.statusCode ?? 0) < 300
+      sent = statusOf(answer) < 300
       if (sent) this.learn(kind, bytes)
-      this.reply(answer, bytes, response)
+      this.reply(
+        answer,
+        kind === 'upload' ? this.withOwnFiles(bytes, 'PUT') : bytes,
+        response
+      )
     } finally {
       // The scanner may try again after a failure.
       if (!sent) this.done.delete(kind)
@@ -436,13 +481,11 @@ export class Proxy {
         url.searchParams.getAll('characteristic'),
         this.target
       )
-      const parts = [
-        ...(await new Response(new Uint8Array(bytes), {
-          headers: { 'content-type': headers['content-type'] ?? '' }
-        }).formData())
-      ]
-      const [name, zip] = parts[0] ?? []
-      if (parts.length !== 1 || name !== 'report' || !(zip instanceof File))
+      const sent = await new Response(new Uint8Array(bytes), {
+        headers
+      }).formData()
+      const zip = sent.get('report')
+      if ([...sent.keys()].length !== 1 || !(zip instanceof File))
         throw new Error('The upload is not a report')
       const checked = checkedReport(
         Buffer.from(await zip.arrayBuffer()),
@@ -457,7 +500,7 @@ export class Proxy {
         })
       )
       const rebuilt = new Response(form)
-      headers['content-type'] = rebuilt.headers.get('content-type') ?? ''
+      headers['content-type'] = rebuilt.headers.get('content-type') as string
       return Buffer.from(await rebuilt.arrayBuffer())
     } catch (error) {
       throw new Refused(403, (error as Error).message)
@@ -486,7 +529,7 @@ export class Proxy {
     response: ServerResponse
   ): void {
     response
-      .writeHead(answer.statusCode ?? 502, {
+      .writeHead(statusOf(answer), {
         ...plainHeaders(answer.headers),
         'content-length': String(bytes.length)
       })
@@ -498,7 +541,7 @@ export class Proxy {
     response: ServerResponse
   ): Promise<void> {
     const length = answer.headers['content-length']
-    response.writeHead(answer.statusCode ?? 502, {
+    response.writeHead(statusOf(answer), {
       ...plainHeaders(answer.headers),
       ...(length === undefined ? {} : { 'content-length': length })
     })

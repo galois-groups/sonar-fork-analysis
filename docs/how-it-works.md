@@ -309,6 +309,12 @@ what an analysis of this commit needs:
   they name this project and this pull request or branch. It accepts one report.
 - **The report:** it says itself which project and pull request it belongs to.
   So the proxy opens the report, checks these fields and packs it again.
+- **The architecture data:** Sonar collects it for some languages. The scanner
+  sends it as one file to a storage server that Sonar names. The proxy accepts
+  one such file, for this analysis only. It can't check what the file says.
+
+Sonar can also ask the scanner to collect more data for other tools of its own.
+The proxy tells the scanner that this is off.
 
 The token goes only to your Sonar server. It never goes to the servers that
 Sonar's plugins and engine download from.
@@ -425,7 +431,8 @@ only shows which programs start, not what a program does once it runs.
 
 The scanner CLI decides how Java and the engine start, so each tested CLI
 analyses every sample project under these traps. Only the default CLI's results
-are compared with the direct analysis.
+are compared with the direct analysis. One of the other CLIs runs on Ubuntu
+24.04, where the action has to install Bubblewrap itself.
 
 One sample project also holds a PHP file with a known issue. It checks that
 untested languages stay off on the fork path. The direct analysis must report

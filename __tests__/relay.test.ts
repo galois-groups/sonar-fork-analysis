@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as childProcess from 'node:child_process'
-import { spawnSync } from 'node:child_process'
+import { spawn as realSpawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import type * as fs from 'node:fs'
 import {
   mkdirSync,
@@ -18,16 +19,24 @@ import { confined } from '../src/sandbox.js'
 
 const linux = process.platform === 'linux'
 const RELAY = fileURLToPath(new URL('../src/relay.ts', import.meta.url))
-const saved = { argv: process.argv, exitCode: process.exitCode }
+const { argv } = process
 let directory: string
 let port: number
 
-async function relay(...args: string[]): Promise<unknown> {
+class Exit extends Error {}
+
+// What the relay ends with. It runs in this process, which must not end.
+async function relay(...args: string[]): Promise<number> {
   vi.resetModules()
   process.argv = ['node', 'relay', String(port), ...args]
-  process.exitCode = undefined
-  await import('../src/relay.js')
-  return process.exitCode
+  const exit = vi.spyOn(process, 'exit').mockImplementation(() => {
+    throw new Exit()
+  })
+  await expect(import('../src/relay.js')).rejects.toBeInstanceOf(Exit)
+  expect(exit).toHaveBeenCalledTimes(1)
+  const code = exit.mock.calls[0]?.[0] as number
+  exit.mockRestore()
+  return code
 }
 
 describe.runIf(linux)('the relay', () => {
@@ -56,8 +65,7 @@ describe.runIf(linux)('the relay', () => {
   })
 
   afterEach(() => {
-    process.argv = saved.argv
-    process.exitCode = saved.exitCode
+    process.argv = argv
     sonar.closeAllConnections()
     sonar.close()
     rmSync(directory, { recursive: true, force: true })
@@ -82,6 +90,56 @@ describe.runIf(linux)('the relay', () => {
     ).toBe(7)
   })
 
+  it("shows the program's output as its own", async () => {
+    const spawn = vi.fn(realSpawn)
+    vi.doMock('node:child_process', () => ({ spawn, spawnSync }))
+    expect(await relay('socket', '/bin/true', 'a')).toBe(0)
+    expect(spawn).toHaveBeenCalledWith('/bin/true', ['a'], {
+      stdio: 'inherit'
+    })
+  })
+
+  it('needs its port, and opens it to this machine only', async () => {
+    await relay('socket', '/bin/true')
+    const refused = async (host: string): Promise<string | undefined> =>
+      new Promise((resolve) => {
+        const attempt = net.connect({ host, port })
+        attempt.on('connect', () => {
+          attempt.destroy()
+          resolve(undefined)
+        })
+        attempt.on('error', (problem: NodeJS.ErrnoException) => {
+          resolve(problem.code)
+        })
+      })
+    expect(await refused('127.0.0.1')).toBeUndefined()
+    expect(await refused('127.0.0.2')).toBe('ECONNREFUSED')
+
+    expect(await relay('socket', '/bin/true')).toBe(1)
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('EADDRINUSE'))
+  })
+
+  it('ends both sides when one breaks', async () => {
+    await relay(join(directory, 'socket'), '/bin/true')
+    const broken = new Promise((resolve) => {
+      sonar.on('connection', (side: net.Socket) => side.on('close', resolve))
+    })
+    const scanner = net.connect({ host: '127.0.0.1', port }, () => {
+      scanner.write('GET / HTTP/1.1\r\n')
+    })
+    await new Promise((resolve) => sonar.once('connection', resolve))
+    scanner.resetAndDestroy()
+    await broken
+
+    const other = net.connect({ host: '127.0.0.1', port })
+    other.on('error', () => undefined)
+    other.resume()
+    const [side] = (await once(sonar, 'connection')) as [net.Socket]
+    side.destroy()
+    await once(other, 'close')
+    expect(other.destroyed).toBe(true)
+  })
+
   it('fails when the program is killed', async () => {
     const socket = join(directory, 'socket')
     expect(await relay(socket, '/bin/sh', '-c', 'kill -9 $$')).toBe(137)
@@ -98,20 +156,25 @@ describe.runIf(linux)('the relay', () => {
     let internet: boolean
     let environ: string
     let nested: { status?: number; error?: Error }
+    let outside: () => net.Socket
+    let asked: unknown[]
 
     beforeEach(() => {
       local = true
       internet = false
       environ = ''
       nested = { status: 1 }
+      asked = []
+      outside = () =>
+        net.connect({ path: join(directory, internet ? 'socket' : 'missing') })
       vi.doMock('node:net', () => ({
         ...net,
-        connect: (options: net.NetConnectOpts & { host: string }) =>
-          options.host === '127.0.0.1' && local
+        connect: (options: net.NetConnectOpts & { host: string }) => {
+          asked.push(options)
+          return options.host === '127.0.0.1' && local
             ? net.connect(options)
-            : internet
-              ? net.connect({ path: join(directory, 'socket') })
-              : net.connect({ path: join(directory, 'missing') })
+            : outside()
+        }
       }))
       vi.doMock('node:fs', async (importOriginal) => ({
         ...(await importOriginal<typeof fs>()),
@@ -122,13 +185,26 @@ describe.runIf(linux)('the relay', () => {
       }))
       vi.doMock('node:child_process', async (importOriginal) => ({
         ...(await importOriginal<typeof childProcess>()),
-        spawnSync: () => nested
+        spawnSync: (...call: unknown[]) => {
+          asked.push(call)
+          return nested
+        }
       }))
     })
 
     it('finds nothing wrong with a working one', async () => {
-      expect(await relay()).toBeUndefined()
+      expect(await relay()).toBe(0)
       expect(error).not.toHaveBeenCalled()
+      expect(asked).toEqual([
+        { host: '127.0.0.1', port, timeout: 2_000 },
+        { host: '1.1.1.1', port: 443, timeout: 2_000 },
+        ['/usr/bin/unshare', ['--user', '/usr/bin/true'], { timeout: 10_000 }]
+      ])
+    })
+
+    it('takes no answer for no way out', async () => {
+      outside = () => new net.Socket().setTimeout(10)
+      expect(await relay()).toBe(0)
     })
 
     it.each<[string, () => void, string]>([

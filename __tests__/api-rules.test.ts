@@ -42,6 +42,7 @@ describe('judge', () => {
   // What the engines of SonarQube Cloud and SonarQube ask for.
   it.each([
     'GET web batch/project.protobuf?key=key',
+    'GET web batch/project.protobuf?key=key&branch=main',
     'GET web batch/index',
     'GET web batch/file?name=x.jar',
     'GET web api/settings/values.protobuf',
@@ -54,6 +55,14 @@ describe('judge', () => {
     'GET web api/alm_integration/show_pullrequest?project=key&pullrequestKey=7',
     'GET web api/new_code_periods/show.protobuf?project=key&branch=main',
     'GET web api/plugins/download?plugin=java',
+    'GET web api/plugins/installed',
+    'GET web api/analysis_cache/get?project=key&branch=main',
+    'GET web api/features/list',
+    'GET web api/project_branches/list?project=key',
+    'GET web api/project_pull_requests/list?project=key',
+    'GET web api/rules/list.protobuf',
+    'GET web api/rules/search.protobuf?f=repo&activation=true&qprofile=x',
+    'GET api analysis/ncloc-by-language?organization=org&projectKey=key',
     'GET web api/ce/task?id=task-1',
     'GET web api/qualitygates/project_status?analysisId=analysis-1',
     `GET web api/qualitygates/project_status?analysisId=${TASK_ANALYSIS}`,
@@ -68,6 +77,7 @@ describe('judge', () => {
     'GET api feature-flags-provisioning/feature-flags?organizationKey=org',
     'GET api architecture/project-configurations?projectId=project-id',
     'GET cdn plugins/java/versions/0123abc.jar',
+    'GET cdn plugins/javascript/versions/0123abc-resources/linux-x64/version.txt',
     'HEAD web api/server/version'
   ])('passes %s', (line) => {
     expect(ask(line)).toEqual({ pass: 'known' })
@@ -78,6 +88,8 @@ describe('judge', () => {
     ['PATCH api analysis/analyses/analysis-1', 'update'],
     ['POST api analysis/scanner-status', 'json'],
     ['POST api decisions/v1/requests', 'json'],
+    ['POST api architecture/analysis', 'json'],
+    ['POST api architecture/scanner-data', 'upload'],
     [
       'POST web api/ce/submit?organization=org&projectKey=key&projectName=x&characteristic=a&characteristic=b',
       'report'
@@ -113,6 +125,14 @@ describe('judge', () => {
     'GET api other/new?project=key&organization=org',
     'GET cdn other.jar',
     'GET api api/server/version',
+    // Only the start or the end of a known address.
+    'GET api x/analysis/jres/a',
+    'GET api analysis/jres/a/b',
+    'GET cdn x/plugins/java.jar',
+    'GET web x/batch/new?project=key&organization=org',
+    'GET api x/analysis/new?project=key&organization=org',
+    'GET api analysis/analyses/analysis-1',
+    'PATCH web analysis/analyses/analysis-1',
     // Writes.
     'POST web api/user_tokens/generate',
     'POST web api/settings/set?component=key',
@@ -123,8 +143,23 @@ describe('judge', () => {
     'DELETE web api/server/version',
     'get web api/server/version'
   ])('does not know %s', (line) => {
-    expect(ask(line)).toMatchObject({ refuse: 404 })
+    expect(ask(line)).toEqual({
+      refuse: 404,
+      why: /^(?:GET|HEAD) /.test(line)
+        ? 'it is a read this action does not know'
+        : 'it is a write this action does not know'
+    })
   })
+
+  it.each(['a3s-frontend-context', 'a3s'])(
+    'tells the scanner itself that %s is off',
+    (domain) => {
+      expect(ask(`GET api ${domain}/collection-config`)).toEqual({
+        answer: { enabled: false }
+      })
+      expect(ask(`POST api ${domain}/context`)).toMatchObject({ refuse: 404 })
+    }
+  )
 
   it.each([
     ['GET web api/settings/values.protobuf?component=other', 'component'],
@@ -142,10 +177,25 @@ describe('judge', () => {
     ['GET web api/qualitygates/project_status?analysisId=other', 'analysisId'],
     // A piece of the task's answer that is no id.
     ['GET web api/qualitygates/project_status?analysisId=task', 'analysisId'],
+    // More than the id, though the answer holds it.
+    [
+      `GET web api/qualitygates/project_status?analysisId=${encodeURIComponent(`"${TASK_ANALYSIS}`)}`,
+      'analysisId'
+    ],
+    [
+      `GET web api/qualitygates/project_status?analysisId=${encodeURIComponent(`${TASK_ANALYSIS}"`)}`,
+      'analysisId'
+    ],
     ['GET api billing/entitlements?resourceId=other', 'resourceId'],
     ['GET api architecture/project-configurations?projectId=o', 'projectId'],
     // Names nobody knows yet.
     ['GET web api/server/version?userId=1', 'userId'],
+    ['GET web api/server/version?ruleKeys=1', 'ruleKeys'],
+    ['GET web api/server/version?projectNames=x', 'projectNames'],
+    ['GET web api/server/version?projectVersions=x', 'projectVersions'],
+    ['GET web api/server/version?pullrequests=7', 'pullrequests'],
+    ['GET web api/server/version?pull_requests=7', 'pull_requests'],
+    ['GET web api/server/version?organizations=org', 'organizations'],
     ['GET web api/server/version?portfolio_uuid=1', 'portfolio_uuid'],
     ['GET web api/server/version?projectKeys=key', 'projectKeys'],
     ['GET web api/server/version?components=key', 'components'],
@@ -159,7 +209,7 @@ describe('judge', () => {
   })
 
   it('refuses ids before Sonar gave any', () => {
-    const none: Known = { taskAnswer: '' }
+    const none: Known = {}
     for (const line of [
       'GET web api/ce/task?id=',
       'GET web api/qualitygates/project_status?analysisId=',
@@ -241,7 +291,7 @@ describe('checkedJson', () => {
   it.each([
     [{ projectKey: 'other' }, 'its projectKey is not'],
     [{ projectKey: undefined }, 'its projectKey is not'],
-    [{ projectKey: ['key'] }, 'its projectKey is not a text'],
+    [{ projectKey: ['key'] }, 'its projectKey is not'],
     [{ organizationKey: null }, 'its organizationKey is not'],
     [{ pullRequestKey: '8' }, 'its pullRequestKey is not'],
     [{ pullRequestKey: undefined }, 'its pullRequestKey is not'],
@@ -282,6 +332,9 @@ describe('checkedJson', () => {
   it('checks the ids in other requests', () => {
     expect(
       check({ organizationUuid: 'org-id', projectUuid: 'project-id' }, 'json')
+    ).toHaveProperty('body')
+    expect(
+      check({ analysisId: 'analysis-1', durationMs: 5 }, 'json')
     ).toHaveProperty('body')
     expect(check({ projectUuid: 'other' }, 'json')).toHaveProperty('why')
     expect(check({ analysisId: 'other' }, 'json')).toHaveProperty('why')

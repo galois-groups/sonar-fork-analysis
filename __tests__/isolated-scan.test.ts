@@ -1,11 +1,30 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { existsSync } from 'node:fs'
+import { exec } from '../__fixtures__/exec.js'
 import type { ScannerServer } from '../src/languages.js'
-import {
+import type * as proxy from '../src/proxy.js'
+
+vi.doMock('../src/program.js', () => ({ runProgram: exec }))
+const created = vi.fn<(...args: unknown[]) => void>()
+const listen = vi.fn<(socket: string) => Promise<void>>()
+const close = vi.fn<() => Promise<void>>()
+vi.doMock('../src/proxy.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof proxy>()),
+  Proxy: class {
+    listen = listen
+    close = close
+    constructor(...args: unknown[]) {
+      created(...args)
+    }
+  }
+}))
+const {
   analysisTarget,
+  isolatedScan,
   sandboxArguments,
   sandboxEnvironment,
   sandboxProperties
-} from '../src/isolated-scan.js'
+} = await import('../src/isolated-scan.js')
 
 const CLOUD: ScannerServer = {
   host: 'https://sonarcloud.io',
@@ -71,6 +90,15 @@ describe('sandboxArguments', () => {
     ])
   })
 
+  it('keeps names that only look like them', () => {
+    const args = [
+      '-Dxsonar.host.url=x',
+      '-Dsonar.host.urls=x',
+      '--sonar.host.url=x'
+    ]
+    expect(sandboxArguments(args, SERVER, 'token').slice(0, -1)).toEqual(args)
+  })
+
   it('drops an option without its value, which would take the next one', () => {
     expect(sandboxArguments(['-D'], CLOUD, 'token')).toEqual(CLOUD_ADDRESSES)
   })
@@ -108,9 +136,14 @@ describe('sandboxEnvironment', () => {
   it('keeps what the scanner reads and nothing else', () => {
     const kept = {
       GITHUB_ACTION: 'a',
+      GITHUB_API_URL: 'b',
+      GITHUB_EVENT_NAME: 'c',
+      GITHUB_EVENT_PATH: 'd',
       GITHUB_REF: 'refs/heads/main',
+      GITHUB_REPOSITORY: 'e',
+      GITHUB_SHA: 'f',
       LC_ALL: 'C.UTF-8',
-      SONAR_OTHER: 'x'
+      SONAR_OTHER: '{ "sonar.token": 1 }'
     }
     expect(
       clean({
@@ -187,5 +220,65 @@ describe('analysisTarget', () => {
       pullRequest: undefined,
       defaultBranch: undefined
     })
+  })
+})
+
+describe.runIf(process.platform === 'linux')('isolatedScan', () => {
+  afterEach(() => {
+    vi.resetAllMocks()
+  })
+
+  const scan = (server: ScannerServer): Parameters<typeof isolatedScan>[2] => ({
+    server,
+    target: { projectKey: 'key', organization: 'org', revision: 'head' },
+    token: 'secret',
+    temp: '/tmp',
+    cwd: '/tmp',
+    readOnly: { '/inside': '/outside' },
+    environment: { NAME: 'value' }
+  })
+
+  it.each([
+    [CLOUD, 'https://scanner.sonarcloud.io'],
+    [SERVER, undefined]
+  ])('runs the scanner next to a proxy for %o', async (server, cdn) => {
+    const listeners = {}
+    let directory = ''
+    exec.mockImplementation(async (_, args) => {
+      expect(listen).toHaveBeenCalledTimes(1)
+      expect(close).not.toHaveBeenCalled()
+      directory = args![args!.indexOf('/proxy') - 1]!
+      expect(existsSync(directory)).toBe(true)
+      expect(listen).toHaveBeenCalledWith(`${directory}/socket`)
+      return 5
+    })
+
+    expect(
+      await isolatedScan('/scanner', ['-Da=b'], scan(server), listeners)
+    ).toBe(5)
+
+    expect(created).toHaveBeenCalledWith(
+      { ...server, cdn },
+      scan(server).target,
+      'secret'
+    )
+    const [tool, args, options] = exec.mock.calls[0]
+    expect(tool).toBe('/usr/bin/bwrap')
+    expect(args!.join(' ')).toContain('--ro-bind /outside /inside')
+    expect(args!.join(' ')).toContain('--setenv NAME value')
+    expect(args!.join(' ')).toContain('/proxy/socket /scanner -Da=b -Dsonar.')
+    expect(args!.join(' ')).not.toContain('secret')
+    expect(options).toEqual({ env: {}, ignoreReturnCode: true, listeners })
+    expect(options!.listeners).toBe(listeners)
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(existsSync(directory)).toBe(false)
+  })
+
+  it('leaves nothing behind when the scanner cannot start', async () => {
+    exec.mockRejectedValue(new Error('EACCES'))
+    await expect(isolatedScan('/scanner', [], scan(CLOUD), {})).rejects.toThrow(
+      'EACCES'
+    )
+    expect(close).toHaveBeenCalledTimes(1)
   })
 })

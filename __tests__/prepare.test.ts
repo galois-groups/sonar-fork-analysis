@@ -22,7 +22,8 @@ import {
   simulationFailure,
   simulationProperties,
   stageAnalysis,
-  STAND_IN_SCRIPT
+  STAND_IN_SCRIPT,
+  type Staged
 } from '../src/prepare.js'
 import type { BuildTool } from '../src/build-tool.js'
 import { windows } from '../__fixtures__/platform.js'
@@ -339,6 +340,51 @@ describe('stageAnalysis', () => {
       settings: staged.settings,
       links: []
     })
+  })
+
+  it("ships the Android SDK's jars with the libraries from the home", () => {
+    const sdk = join(root, 'sdk')
+    const android = file(join(sdk, 'platforms/android-36/android.jar'))
+    file(join(sdk, 'platforms/android-36/source.properties'))
+    const other = file(join(root, 'other/other.jar'))
+    const stage = (key: string, value: string, androidSdk?: string): Staged => {
+      rmSync(staging, { recursive: true, force: true })
+      return stageAnalysis(
+        new Map([
+          ['sonar.projectBaseDir', workspace],
+          [key, value]
+        ]),
+        { workspace, home, androidSdk },
+        staging,
+        'gradle'
+      )
+    }
+    for (const key of ['sonar.java.libraries', 'sonar.java.test.libraries']) {
+      const staged = stage(key, `${android},${other}`, sdk)
+      expect(staged.settings[key]).toBe(
+        '{home}/android-sdk/platforms/android-36/android.jar'
+      )
+      expect(staged.leftOut.map((item) => item.text)).toEqual([
+        `Dropped ${key} entry outside the workspace: ${other}`
+      ])
+      expect(
+        existsSync(
+          join(staging, 'home/android-sdk/platforms/android-36/android.jar')
+        )
+      ).toBe(true)
+    }
+    // Never the whole SDK, nor for another setting or without its place.
+    const dropped: [string, string, string?][] = [
+      ['sonar.java.libraries', join(sdk, 'platforms'), sdk],
+      ['sonar.java.binaries', android, sdk],
+      ['sonar.java.libraries', android],
+      ['sonar.java.libraries', android, '']
+    ]
+    for (const [key, value, androidSdk] of dropped) {
+      const staged = stage(key, value, androidSdk)
+      expect(staged.settings[key]).toBeUndefined()
+      expect(staged.leftOut).toHaveLength(1)
+    }
   })
 
   it('keeps relative entries relative and ships what they point to', () => {

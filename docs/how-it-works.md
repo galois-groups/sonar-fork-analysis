@@ -180,11 +180,13 @@ these itself.
 The build's settings go through the same
 [allowlist](#what-the-fork-path-carries) again. Every path in them must lead
 inside the checkout or into the action's private home. That's where the action
-puts libraries from the build's home directory, such as Maven's `~/.m2`. The
-action also drops any value the scanner might read differently from how it was
-checked. The main example is a `${…}` placeholder: the scanner expands those, so
-`${env.SONAR_TOKEN}` would turn into the token. Quotes, control characters, path
-patterns and stray spaces are dropped for the same reason.
+puts libraries from the build's home directory, such as Maven's `~/.m2`. Jars
+from the build's Android SDK go there too. Sonar needs `android.jar` to know
+Android's own types. The action also drops any value the scanner might read
+differently from how it was checked. The main example is a `${…}` placeholder:
+the scanner expands those, so `${env.SONAR_TOKEN}` would turn into the token.
+Quotes, control characters, path patterns and stray spaces are dropped for the
+same reason.
 
 One setting keeps its pattern: `sonar.python.xunit.reportPath`. Sonar reads it
 as a single pattern, so a list of files can't replace it. The pattern must be

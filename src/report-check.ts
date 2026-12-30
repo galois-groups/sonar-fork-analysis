@@ -1,5 +1,5 @@
 import { isBranch, type Target } from './api-rules.js'
-import { readFields, single, text, type Field } from './protobuf.js'
+import { integer, readFields, text, type Field } from './protobuf.js'
 import { plainSegments } from './unpack.js'
 import { readZip, writeZip, type ZipEntry } from './zip.js'
 
@@ -9,14 +9,17 @@ import { readZip, writeZip, type ZipEntry } from './zip.js'
 const METADATA = 'metadata.pb'
 const ORGANIZATION = 2
 const PROJECT = 3
+const ROOT_COMPONENT = 5
 const BRANCH_NAME = 9
 const BRANCH_TYPE = 10
 const REVISION = 13
 const PULL_REQUEST = 14
 const ANALYSIS = 19
+// Of a component.
+const KEY = 10
 
 // The number of BranchType.PULL_REQUEST in each protocol.
-const PULL_REQUEST_TYPE = { cloud: 3n, server: 2n }
+const PULL_REQUEST_TYPE = { cloud: 3, server: 2 }
 
 // Far above any real report, but it stops a file made to unpack to an endless one.
 const MAX_UNPACKED = 2 ** 31
@@ -52,13 +55,25 @@ function checkMetadata(
     text(fields, PULL_REQUEST),
     target.pullRequest ?? ''
   )
-  const type = single(fields, BRANCH_TYPE) ?? 0n
+  const type = integer(fields, BRANCH_TYPE)
   const ofPullRequest = type === PULL_REQUEST_TYPE[cloud ? 'cloud' : 'server']
   if (ofPullRequest !== (target.pullRequest !== undefined))
     throw new Error(`The report's branch type is ${String(type)}`)
   const branch = text(fields, BRANCH_NAME)
   if (!target.pullRequest && !isBranch(branch || undefined, target))
     throw new Error(`The report's branch is ${JSON.stringify(branch)}`)
+}
+
+// The report names its project a second time, in the component at the top. Not every server compares them.
+function checkRoot(fields: Field[], entries: ZipEntry[], target: Target): void {
+  const name = `component-${String(integer(fields, ROOT_COMPONENT))}.pb`
+  const root = entries.find((entry) => entry.name === name)
+  if (!root) throw new Error(`The report holds no ${name}`)
+  requireEqual(
+    'root component',
+    text(readFields(root.content), KEY),
+    target.projectKey
+  )
 }
 
 // The names of a report's files, as they unpack on the server's file system.
@@ -85,7 +100,9 @@ export function checkedReport(
   checkNames(entries)
   const metadata = entries.find((entry) => entry.name === METADATA)
   if (!metadata) throw new Error(`The report holds no ${METADATA}`)
-  checkMetadata(readFields(metadata.content), target, analysisId)
+  const fields = readFields(metadata.content)
+  checkMetadata(fields, target, analysisId)
+  checkRoot(fields, entries, target)
   return writeZip(entries)
 }
 

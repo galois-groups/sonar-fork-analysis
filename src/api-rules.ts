@@ -24,8 +24,8 @@ export type Known = {
   organizationId?: string
   projectId?: string
   taskId?: string
-  // Sonar's last answer about the submitted report. It names the analysis the report became.
-  taskAnswer?: string
+  // The analysis the submitted report became, which has an id of another kind.
+  taskAnalysisId?: string | undefined
 }
 
 // web is the server itself, api the address of its newer API, cdn SonarQube Cloud's plugin downloads.
@@ -48,6 +48,8 @@ export type Verdict =
 // upload asks for an address to send a file to.
 export type Write = 'create' | 'update' | 'json' | 'upload' | 'report'
 
+const QUALITY_GATE = 'api/qualitygates/project_status'
+
 // Every read the engines of SonarQube Cloud and SonarQube make, older servers' included.
 const READS: Record<Area, (string | RegExp)[]> = {
   web: [
@@ -63,7 +65,7 @@ const READS: Record<Area, (string | RegExp)[]> = {
     'api/plugins/installed',
     'api/project_branches/list',
     'api/project_pull_requests/list',
-    'api/qualitygates/project_status',
+    QUALITY_GATE,
     'api/qualityprofiles/search.protobuf',
     'api/rules/list.protobuf',
     'api/rules/search.protobuf',
@@ -126,6 +128,16 @@ const PULL_REQUEST = new Set([
   'pullrequestKey'
 ])
 
+const IDS = new Set([
+  'analysisId',
+  'organizationUuid',
+  'projectId',
+  'projectUuid',
+  'resourceId'
+])
+const namesTheAnalysis = (name: string): boolean =>
+  [PROJECT, ORGANIZATION, PULL_REQUEST, IDS].some((names) => names.has(name))
+
 // Any other name that could stand for something of someone else's. A new one is refused until this
 // file knows what it names.
 const NAMES_SOMETHING =
@@ -161,9 +173,7 @@ function accepted(
     case 'analysisId':
       return (
         value === known.analysisId ||
-        // Long enough to be an id, not just some letters of the answer.
-        (/^[\w-]{20,}$/.test(value) &&
-          known.taskAnswer?.includes(value) === true)
+        (asked.path === QUALITY_GATE && value === known.taskAnalysisId)
       )
     case 'id':
       return asked.path === 'api/ce/task' && value === known.taskId
@@ -259,12 +269,30 @@ function fieldProblem(
   target: Target,
   known: Known
 ): string | undefined {
-  if (value === null) return undefined
   if (typeof value !== 'string')
-    return isIdentity(name) ? `its ${name} is not a text` : undefined
+    return isIdentity(name)
+      ? `its ${name} is not a text`
+      : nestedProblem(value, path, target, known)
   return accepted(name, value, { path }, target, known)
     ? undefined
     : `its ${name} is not this analysis's`
+}
+
+// Deeper in a body, a name such as id also stands for other things, so only the known ones count.
+function nestedProblem(
+  value: unknown,
+  path: string,
+  target: Target,
+  known: Known
+): string | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  for (const field of Object.entries(value)) {
+    const why = namesTheAnalysis(field[0])
+      ? fieldProblem(field, path, target, known)
+      : nestedProblem(field[1], path, target, known)
+    if (why !== undefined) return why
+  }
+  return undefined
 }
 
 // Why Sonar may not create an analysis from this body, if so.
@@ -287,6 +315,12 @@ function createProblem(body: Body, target: Target): string | undefined {
     : "its branchName is not this analysis's"
 }
 
+// Only the request that creates an analysis says which branch it is of.
+function branchProblem(body: Body): string | undefined {
+  const name = Object.keys(body).find((key) => /^branch/i.test(key))
+  return name === undefined ? undefined : `it names a ${name}`
+}
+
 // The body to send in place of the scanner's, or a reason to refuse it. Writing it again from what was
 // checked leaves no second reading of it, such as a name given twice.
 export function checkedJson(
@@ -303,8 +337,12 @@ export function checkedJson(
     return { why: 'its body is not JSON' }
   }
   if (!isObject(body)) return { why: 'its body is not an object' }
-  let why = kind === 'create' ? createProblem(body, target) : undefined
-  for (const field of Object.entries(body))
+  let why =
+    kind === 'create' ? createProblem(body, target) : branchProblem(body)
+  for (const field of Object.entries(body)) {
+    // An analysis may leave a name empty. In an update, that could remove it.
+    if (kind === 'create' && field[1] === null) continue
     why ??= fieldProblem(field, path, target, known)
+  }
   return why === undefined ? { body: JSON.stringify(body) } : { why }
 }

@@ -36,8 +36,9 @@ vi.doMock('node:fs', async (importOriginal) => {
       system ? system[path] : real.readlinkSync(path)) as typeof fs.readlinkSync
   }
 })
-const { confined, sandboxReady, SANDBOX, scannerCommand, socketDirectory } =
+const { confined, sandboxReady, SANDBOX, scannerCommand } =
   await import('../src/sandbox.js')
+const { socketDirectory } = await import('../src/socket-directory.js')
 const { TESTED_VERSIONS } = await import('../src/scanner.js')
 
 const VERSION = '99.0.0.1'

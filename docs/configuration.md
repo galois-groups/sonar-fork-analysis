@@ -117,8 +117,9 @@ The `sandbox` input takes three values:
 - `false` never uses it.
 
 The sandbox needs Linux and
-[Bubblewrap](https://github.com/containers/bubblewrap) in `/usr/bin/bwrap`. On
-GitHub's Ubuntu runners, the action sets up what's missing:
+[Bubblewrap](https://github.com/containers/bubblewrap) 0.8.0 or newer in
+`/usr/bin/bwrap`. On GitHub's runners with Ubuntu 24.04 or newer, the action
+sets up what's missing:
 
 - If Bubblewrap isn't installed, the action installs it from Ubuntu's own
   packages.
@@ -129,8 +130,8 @@ Both steps need `sudo`. The action uses it for nothing else, and never for the
 scanner. The setup can add up to half a minute to the job.
 
 The action changes nothing on a self-hosted runner. Install Bubblewrap there
-yourself. In a container, the sandbox often doesn't work, because containers
-usually can't create one of their own.
+yourself. Ubuntu 22.04's own package is too old. In a container, the sandbox
+often doesn't work, because containers usually can't create one of their own.
 
 The scanner can read only these parts of the runner:
 
@@ -138,9 +139,16 @@ The scanner can read only these parts of the runner:
 - the workspace, but it can't change it;
 - the action's own temporary files for this analysis.
 
-So in `build-arguments`, don't name files anywhere else. The scanner keeps no
-cache between jobs either. It downloads Sonar's engine and analyzers every time.
-If your setup can't work that way, set `sandbox: false`.
+So in `build-arguments`, don't name files anywhere else. That includes a JDK
+from `setup-java`, which is outside `/usr`.
+
+From the job's environment, the scanner gets only its own variables, such as
+`SONAR_SCANNER_OPTS`. Settings that say how to reach the server have no effect
+in the sandbox, such as `SONAR_SCANNER_PROXY_HOST` or
+`sonar.scanner.httpExtraHeaders`.
+
+The scanner keeps no cache between jobs either. It downloads Sonar's engine and
+analyzers every time. If your setup can't work that way, set `sandbox: false`.
 
 ## Commit statuses and required checks
 
@@ -461,8 +469,10 @@ Tested and untested mean the same as for
   parent directories.
 - On platforms where Sonar ships no scanner with Java bundled, the scanner needs
   Java on the `PATH`. Alpine images can't run the bundled Java. Projects on a
-  newer Java than the scanner's may need `setup-java` and `-Dsonar.java.jdkHome`
-  in `build-arguments`.
+  newer Java than the scanner's may need `-Dsonar.java.jdkHome` in
+  `build-arguments`. In [the sandbox](#the-sandbox), both only work with a Java
+  under `/usr`, such as those in `/usr/lib/jvm` on GitHub's Ubuntu runners. To
+  use one from `setup-java`, set `sandbox: false`.
 - A runner that reaches neither keys.openpgp.org nor keyserver.ubuntu.com can
   only run scanner versions signed with SonarSource's newest subkey. The action
   gets that subkey from binaries.sonarsource.com.

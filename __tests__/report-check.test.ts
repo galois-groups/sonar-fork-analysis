@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { message, report, type Fields } from '../__fixtures__/report.js'
+import {
+  message,
+  report,
+  ROOT,
+  varint,
+  type Fields
+} from '../__fixtures__/report.js'
 import type { Target } from '../src/api-rules.js'
-import { readFields, single, text } from '../src/protobuf.js'
+import { integer, readFields, single, text } from '../src/protobuf.js'
 import { checkCharacteristics, checkedReport } from '../src/report-check.js'
 import { readZip, writeZip } from '../src/zip.js'
 
@@ -65,6 +71,7 @@ describe('checkedReport', () => {
     const zip = checkedReport(report(fields, others), target, ID)
     expect(readZip(zip, 1000)).toEqual([
       { name: 'metadata.pb', content: message(fields) },
+      ROOT,
       ...others
     ])
   })
@@ -85,6 +92,52 @@ describe('checkedReport', () => {
   ])('refuses a report of another %s', (what, fields, target) => {
     expect(() => checkedReport(report(fields), target, ID)).toThrow(
       new RegExp(`^The report's ${what} is `)
+    )
+  })
+
+  // Sonar's reader cuts these numbers to 32 bits. It would take the other project for this one.
+  it('refuses numbers that Sonar would read as others', () => {
+    const hidden = Buffer.concat([
+      message(pull),
+      varint(2 ** 32 + 3 * 8 + 2),
+      varint(5),
+      Buffer.from('other')
+    ])
+    const zip = writeZip([{ name: 'metadata.pb', content: hidden }, ROOT])
+    expect(() => checkedReport(zip, PULL, ID)).toThrow('an oversized field')
+    expect(() =>
+      checkedReport(report(but(main, 10, 2 ** 32 + 3)), MAIN, ID)
+    ).toThrow('Field 10 of the message is not an integer')
+  })
+
+  it('refuses a text that Sonar would skip', () => {
+    // As a number of 4 bytes, which is how long the branch's name is.
+    const skipped = Buffer.concat([
+      message(main),
+      varint(9 * 8 + 5),
+      Buffer.from('main')
+    ])
+    const zip = writeZip([{ name: 'metadata.pb', content: skipped }, ROOT])
+    expect(() => checkedReport(zip, MAIN, ID)).toThrow(
+      'Field 9 of the message is not a text'
+    )
+  })
+
+  it('checks the project of the component at the top', () => {
+    const zip = (name: string, key: string): Buffer =>
+      writeZip([
+        { name: 'metadata.pb', content: message([...pull, [5, 2]]) },
+        ROOT,
+        { name, content: message([[10, key]]) }
+      ])
+    expect(() =>
+      checkedReport(zip('component-2.pb', 'key'), PULL, ID)
+    ).not.toThrow()
+    expect(() =>
+      checkedReport(zip('component-2.pb', 'other'), PULL, ID)
+    ).toThrow('The report\'s root component is "other"')
+    expect(() => checkedReport(zip('component-3.pb', 'key'), PULL, ID)).toThrow(
+      'holds no component-2.pb'
     )
   })
 
@@ -131,7 +184,7 @@ describe('checkedReport', () => {
       content: Buffer.alloc(0)
     }))
     const zip = checkedReport(report(pull, others), PULL, ID)
-    expect(readZip(zip, 1000)).toHaveLength(5)
+    expect(readZip(zip, 1000)).toHaveLength(6)
   })
 
   it('refuses a report without metadata', () => {
@@ -179,13 +232,24 @@ describe('readFields', () => {
     const fields = readFields(bytes)
     expect(fields).toEqual([
       { number: 1, value: 150n },
-      { number: 2, value: Buffer.from([1, 2, 3, 4, 5, 6, 7, 8]) },
-      { number: 3, value: Buffer.from([1, 2, 3, 4]) },
+      { number: 2, value: null },
+      { number: 3, value: null },
       { number: 4, value: Buffer.from('a') }
     ])
     expect(text(fields, 4)).toBe('a')
     expect(text(fields, 9)).toBe('')
     expect(single(fields, 1)).toBe(150n)
+    expect(integer(fields, 1)).toBe(150)
+    expect(integer(fields, 9)).toBe(0)
+    expect(() => integer(fields, 4)).toThrow('not an integer')
+  })
+
+  it('accepts the largest numbers Sonar reads whole', () => {
+    const largest = 2 ** 31 - 1
+    const fields = readFields(
+      Buffer.concat([varint(2 ** 32 - 8), varint(largest)])
+    )
+    expect(integer(fields, 2 ** 29 - 1)).toBe(largest)
   })
 
   it.each([

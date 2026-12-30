@@ -489,7 +489,7 @@ describe('run in analyze mode', () => {
       "The analyzers of languages this action isn't tested with stay off: rust. To turn one on, set sonar.lang.patterns.<language> in build-arguments."
     )
     expect(core.info).toHaveBeenCalledWith(
-      "build-arguments set sonar.lang.patterns.php: that language's analyzer runs with the token."
+      "build-arguments set sonar.lang.patterns.php: that language's analyzer runs."
     )
     // Only language patterns turn an analyzer on.
     expect(core.info).not.toHaveBeenCalledWith(

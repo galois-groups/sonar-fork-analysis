@@ -8,7 +8,7 @@
 # The sandbox, and the runner's Node for the action's relay in it. unshare is the action's own check
 # that no program in the sandbox can start another one.
 /usr/bin/bwrap
-${HOME}/**/externals/node24/bin/node
+${HOME}/actions-runner/**/externals/node24/bin/node
 /opt/runner-cache/externals/node24/bin/node
 /usr/bin/unshare
 

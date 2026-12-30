@@ -4,12 +4,10 @@ import {
   existsSync,
   lstatSync,
   mkdirSync,
-  mkdtempSync,
   readlinkSync,
   realpathSync,
   rmSync
 } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { toolEnvironment } from './environment.js'
@@ -17,6 +15,7 @@ import { runProgram } from './program.js'
 import { PROXY_PORT } from './proxy.js'
 import { tempDirectory } from './run-common.js'
 import { TESTED_VERSIONS } from './scanner.js'
+import { SOCKET } from './socket-directory.js'
 import { warn } from './warnings.js'
 
 // Runs the scanner with Bubblewrap, in a sandbox without a network, the job's environment or any file
@@ -65,7 +64,6 @@ export type Confined = {
 
 // Where the relay finds the proxy's socket.
 const SOCKET_DIRECTORY = '/proxy'
-const SOCKET = 'socket'
 
 function systemMounts(): string[] {
   const mounts = ['--ro-bind', '/usr', '/usr']
@@ -152,12 +150,6 @@ export function scannerCommand(
     },
     command
   })
-}
-
-// Of its own, as a socket's path may only have some 100 characters.
-export function socketDirectory(): { directory: string; socket: string } {
-  const directory = mkdtempSync(join(tmpdir(), 'sonar-proxy-'))
-  return { directory, socket: join(directory, SOCKET) }
 }
 
 // Runs bwrap itself without any environment: see confined().

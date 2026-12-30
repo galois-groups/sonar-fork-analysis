@@ -24,5 +24,11 @@ export const message = (fields: Fields): Buffer =>
     )
   )
 
+// The component at the top, which has the number 0 unless the metadata says otherwise.
+export const ROOT: ZipEntry = {
+  name: 'component-0.pb',
+  content: message([[10, 'key']])
+}
+
 export const report = (fields: Fields, others: ZipEntry[] = []): Buffer =>
-  writeZip([{ name: 'metadata.pb', content: message(fields) }, ...others])
+  writeZip([{ name: 'metadata.pb', content: message(fields) }, ROOT, ...others])

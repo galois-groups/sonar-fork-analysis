@@ -13,7 +13,8 @@ import { randomInt, randomUUID } from "node:crypto";
 import { StringDecoder } from "string_decoder";
 import * as child from "child_process";
 import { setTimeout as setTimeout$1 } from "timers";
-import { existsSync as existsSync$1, lstatSync, readFileSync as readFileSync$1, readdirSync, realpathSync, rmSync } from "node:fs";
+import { existsSync as existsSync$1, lstatSync, mkdtempSync, readFileSync as readFileSync$1, readdirSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve as resolve$1 } from "node:path";
 // \0rolldown/runtime.js
 var __create = Object.create;
@@ -18224,6 +18225,24 @@ async function verifyAdopted(workspace, repositoryUrl) {
 	const first = status.stdout.split("\n").find((line) => line !== "");
 	if (first !== void 0) throw new Error(`The checkout holds files that aren't the analysed commit's, such as ${first.slice(3)}: remove the steps that write them. ${SHARED_WORKSPACE}`);
 }
+// src/socket-directory.ts
+var SOCKET = "socket";
+var STATE = "socketDirectory";
+function socketDirectory() {
+	const directory = mkdtempSync(join(tmpdir(), "sonar-proxy-"));
+	saveState(STATE, directory);
+	return {
+		directory,
+		socket: join(directory, SOCKET)
+	};
+}
+function cleanUpSocketDirectory() {
+	const directory = getState(STATE);
+	if (directory) rmSync(directory, {
+		recursive: true,
+		force: true
+	});
+}
 // src/status.ts
 function statusReporter(target) {
 	let enabled = true;
@@ -18319,4 +18338,4 @@ function readNote(saved) {
 		return;
 	}
 }
-export { setSecret as A, require_undici as B, error as C, isDebug as D, info as E, rmRF as F, __require as G, __commonJSMin as H, which as I, __toESM as J, __requireESM as K, BearerCredentialHandler as L, exec as M, getExecOutput as N, notice as O, mkdirP as P, HttpClient as R, debug as S, getMultilineInput as T, __esmMin as U, require_tunnel as V, __exportAll as W, warn as _, cleanUpCheckout as a, warningCount as b, jobEnvironment as c, realPath as d, forgetSecrets as f, resetWarnings as g, request as h, trackedReporter as i, warning as j, setFailed as k, toolEnvironment as l, secret as m, reportInterrupted as n, prepareCheckout as o, redacted as p, __toCommonJS as q, runStatusTarget as r, verifyCheckout as s, noReporter as t, realLocation as u, warnLeftOut as v, getInput as w, retry as x, warnedLeftOut as y, HttpCodes as z };
+export { isDebug as A, BearerCredentialHandler as B, warningCount as C, getInput as D, error as E, exec as F, __commonJSMin as G, HttpCodes as H, getExecOutput as I, __require as J, __esmMin as K, mkdirP as L, setFailed as M, setSecret as N, getMultilineInput as O, warning as P, rmRF as R, warnedLeftOut as S, debug as T, require_undici as U, HttpClient as V, require_tunnel as W, __toCommonJS as X, __requireESM as Y, __toESM as Z, secret as _, SOCKET as a, warn as b, cleanUpCheckout as c, jobEnvironment as d, toolEnvironment as f, redacted as g, forgetSecrets as h, trackedReporter as i, notice as j, info as k, prepareCheckout as l, realPath as m, reportInterrupted as n, cleanUpSocketDirectory as o, realLocation as p, __exportAll as q, runStatusTarget as r, socketDirectory as s, noReporter as t, verifyCheckout as u, request as v, retry as w, warnLeftOut as x, resetWarnings as y, which as z };

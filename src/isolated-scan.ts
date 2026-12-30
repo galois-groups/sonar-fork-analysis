@@ -4,13 +4,14 @@ import type { Target } from './api-rules.js'
 import { definitions, type ScannerServer } from './languages.js'
 import { runProgram } from './program.js'
 import { PROXY, Proxy } from './proxy.js'
-import { SANDBOX, scannerCommand, socketDirectory } from './sandbox.js'
+import { SANDBOX, scannerCommand } from './sandbox.js'
+import { socketDirectory } from './socket-directory.js'
 
 // The scanner's settings that lead it to a server, and the credentials for one. In the sandbox it gets
 // the proxy's address and no credentials, so none of these may reach it from anywhere: sonar.host.url
 // alone makes it take SonarQube Cloud for a SonarQube Server.
 const CONNECTION =
-  /^sonar\.(?:host\.url|region|token|login|password|scanner\.(?:sonarcloudUrl|apiBaseUrl|cdn\.host|(?:proxy|truststore|keystore)\w*))$/
+  /^sonar\.(?:host\.url|region|token|login|password|scanner\.(?:sonarcloudUrl|apiBaseUrl|cdn\.host|httpExtraHeaders|(?:proxy|truststore|keystore)\w*))$/
 
 const PLACEHOLDER_TOKEN = 'sonar-fork-analysis-sandbox'
 
@@ -62,7 +63,30 @@ const RUN = new Set([
   'GITHUB_REPOSITORY',
   'GITHUB_SHA'
 ])
-const NOT_IN_SANDBOX = new Set(['SONAR_HOST_URL', 'SONAR_REGION'])
+// The scanner's own variables that don't lead it to a server. A workflow can hold others, such as a
+// token for another project.
+const SCANNER = new Set([
+  'SONARQUBE_SCANNER_PARAMS',
+  'SONAR_SCANNER_ARCH',
+  'SONAR_SCANNER_CONNECT_TIMEOUT',
+  'SONAR_SCANNER_DEBUG_OPTS',
+  'SONAR_SCANNER_ENGINE_JAR_PATH',
+  'SONAR_SCANNER_JAVA_EXE_PATH',
+  'SONAR_SCANNER_JAVA_OPTS',
+  'SONAR_SCANNER_JSON_PARAMS',
+  'SONAR_SCANNER_OPTS',
+  'SONAR_SCANNER_OS',
+  'SONAR_SCANNER_RESPONSE_TIMEOUT',
+  'SONAR_SCANNER_SCM_NB_THREADS',
+  'SONAR_SCANNER_SKIP_JRE_PROVISIONING',
+  'SONAR_SCANNER_SOCKET_TIMEOUT',
+  // Where the traps in this project's fixtures report that they ran.
+  'SONAR_FORK_ANALYSIS_TRAP'
+])
+const JSON_SETTINGS = new Set([
+  'SONARQUBE_SCANNER_PARAMS',
+  'SONAR_SCANNER_JSON_PARAMS'
+])
 
 // Only what the scanner may need, not whatever else the job's environment holds.
 export function sandboxEnvironment(
@@ -72,14 +96,9 @@ export function sandboxEnvironment(
 ): Record<string, string> {
   const kept: Record<string, string> = {}
   for (const [name, value] of Object.entries(environment)) {
-    if (
-      NOT_IN_SANDBOX.has(name) ||
-      !(name.startsWith('SONAR_') || RUN.has(name) || name === 'LC_ALL')
-    )
-      continue
+    if (!SCANNER.has(name) && !RUN.has(name) && name !== 'LC_ALL') continue
     let clean = value
-    if (name === 'SONAR_SCANNER_JSON_PARAMS')
-      clean = jsonWithoutConnection(value)
+    if (JSON_SETTINGS.has(name)) clean = jsonWithoutConnection(value)
     if (name === 'SONAR_SCANNER_OPTS')
       clean = withoutConnection(value.split(/\s+/)).join(' ')
     kept[name] = clean.replaceAll(token, PLACEHOLDER_TOKEN)

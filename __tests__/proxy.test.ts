@@ -14,7 +14,7 @@ import { Readable } from 'node:stream'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import type * as httpClient from '@actions/http-client'
 import * as core from '../__fixtures__/core.js'
-import { message, report, type Fields } from '../__fixtures__/report.js'
+import { message, report, ROOT, type Fields } from '../__fixtures__/report.js'
 import type { Target } from '../src/api-rules.js'
 import { readZip } from '../src/zip.js'
 
@@ -241,7 +241,8 @@ describe.skipIf(process.platform === 'win32')('Proxy', () => {
     const answer = await ask('GET /web/api/server/version', undefined, {
       authorization: 'Bearer placeholder',
       cookie: 'a=b',
-      'x-other': 'kept'
+      accept: 'text/plain',
+      'x-http-method-override': 'DELETE'
     })
 
     expect(answer.status).toBe(200)
@@ -251,9 +252,10 @@ describe.skipIf(process.platform === 'win32')('Proxy', () => {
     expect(seen[0]).toMatchObject({
       method: 'GET',
       url: '/api/server/version',
-      headers: { authorization: `Bearer ${TOKEN}`, 'x-other': 'kept' }
+      headers: { authorization: `Bearer ${TOKEN}`, accept: 'text/plain' }
     })
     expect(seen[0]?.headers.cookie).toBeUndefined()
+    expect(seen[0]?.headers['x-http-method-override']).toBeUndefined()
     expect(seen[0]?.headers.host).toBe(host.replace('http://', ''))
   })
 
@@ -797,7 +799,8 @@ describe.skipIf(process.platform === 'win32')('Proxy', () => {
     expect(file.type).toBe('application/zip')
     const zip = Buffer.from(await file.arrayBuffer())
     expect(readZip(zip, 1000)).toEqual([
-      { name: 'metadata.pb', content: message(REPORT) }
+      { name: 'metadata.pb', content: message(REPORT) },
+      ROOT
     ])
 
     expect((await upload(REPORT)).status).toBe(403)
@@ -814,6 +817,45 @@ describe.skipIf(process.platform === 'win32')('Proxy', () => {
     expect(seen.at(-1)?.headers['accept-encoding']).toBe('identity')
     expect((await ask(gate)).status).toBe(200)
   })
+
+  it.each<[string, string, Buffer | string, number]>([
+    ['its analysis', 'application/json', '{"task":{"analysisId":"new"}}', 200],
+    [
+      'its analysis',
+      'application/x-protobuf',
+      message([[1, message([[7, 'new']]).toString('latin1')]]),
+      200
+    ],
+    // The scanner writes the warnings.
+    [
+      'another analysis in a warning',
+      'application/json',
+      '{"task":{"analysisId":"old","warnings":["new"]}}',
+      403
+    ],
+    [
+      'another analysis in a warning',
+      'application/x-protobuf',
+      message([[1, message([[20, 'new']]).toString('latin1')]]),
+      403
+    ],
+    ['no text', 'application/json', '{"task":{"analysisId":1}}', 403],
+    ['no task', 'application/x-protobuf', message([[2, 'new']]), 403],
+    ['nothing readable', 'application/json', '{', 403]
+  ])(
+    'learns the analysis from a task that names %s in %s',
+    async (_, type, body, status) => {
+      await create()
+      await upload(REPORT)
+      answers.set('/api/ce/task', (_request, response) => {
+        response.writeHead(200, { 'content-type': type }).end(body)
+      })
+      const answer = await ask('GET /web/api/ce/task?id=task-1')
+      expect(answer.body).toEqual(Buffer.from(body))
+      const gate = '/web/api/qualitygates/project_status?analysisId=new'
+      expect((await ask(`GET ${gate}`)).status).toBe(status)
+    }
+  )
 
   it.each<[string, () => Promise<Answer>, string?]>([
     [

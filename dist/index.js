@@ -1,4 +1,4 @@
-import { A as setSecret, B as require_undici, C as error, D as isDebug, E as info, F as rmRF, H as __commonJSMin, I as which, J as __toESM, K as __requireESM, L as BearerCredentialHandler, M as exec, N as getExecOutput, O as notice, P as mkdirP, R as HttpClient, S as debug, T as getMultilineInput, U as __esmMin, V as require_tunnel, W as __exportAll, _ as warn, b as warningCount, c as jobEnvironment, d as realPath, f as forgetSecrets, g as resetWarnings, h as request$1, i as trackedReporter, j as warning, k as setFailed, l as toolEnvironment, m as secret, o as prepareCheckout, p as redacted, q as __toCommonJS, r as runStatusTarget, s as verifyCheckout, t as noReporter, u as realLocation, v as warnLeftOut, w as getInput, x as retry$2, y as warnedLeftOut, z as HttpCodes } from "./shared2.js";
+import { A as isDebug, B as BearerCredentialHandler, C as warningCount, D as getInput, E as error, F as exec, G as __commonJSMin, H as HttpCodes, I as getExecOutput, K as __esmMin, L as mkdirP, M as setFailed, N as setSecret, O as getMultilineInput, P as warning, R as rmRF, S as warnedLeftOut, T as debug, U as require_undici, V as HttpClient, W as require_tunnel, X as __toCommonJS, Y as __requireESM, Z as __toESM, _ as secret, a as SOCKET, b as warn, d as jobEnvironment, f as toolEnvironment, g as redacted, h as forgetSecrets, i as trackedReporter, j as notice, k as info, l as prepareCheckout, m as realPath, p as realLocation, q as __exportAll, r as runStatusTarget, s as socketDirectory, t as noReporter, u as verifyCheckout, v as request$1, w as retry$2, x as warnLeftOut, y as resetWarnings, z as which } from "./shared2.js";
 import fs$1, { accessSync, appendFileSync, constants, copyFileSync, cpSync, existsSync, globSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import * as crypto$3 from "crypto";
 import { ok } from "assert";
@@ -99034,8 +99034,8 @@ var JSONParseV2 = (text, reviver) => {
 		return applyUserReviver(reviver, this, key, value, context);
 	});
 };
-var MAX_INT = Number.MAX_SAFE_INTEGER.toString();
-var MAX_DIGITS = MAX_INT.length;
+var MAX_INT$1 = Number.MAX_SAFE_INTEGER.toString();
+var MAX_DIGITS = MAX_INT$1.length;
 var stringsOrLargeNumbers = /"(?:[^"\\]|\\.)*"|-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?/g;
 var noiseValueWithQuotes = /^"-?\d+n+"$/;
 /**
@@ -99089,7 +99089,7 @@ var serializeBigInts = (text) => {
 		const isString = match[0] === "\"";
 		if (isString && noiseValueWithQuotes.test(match)) return match.substring(0, match.length - 1) + "n\"";
 		const hasFractionalOrExponential = fractional || exponential;
-		const isLessThanMaxSafeInt = digits && (digits.length < MAX_DIGITS || digits.length === MAX_DIGITS && digits <= MAX_INT);
+		const isLessThanMaxSafeInt = digits && (digits.length < MAX_DIGITS || digits.length === MAX_DIGITS && digits <= MAX_INT$1);
 		if (isString || hasFractionalOrExponential || isLessThanMaxSafeInt) return match;
 		return "\"" + match + "n\"";
 	});
@@ -110060,6 +110060,7 @@ function isBranch(value, target) {
 	if (value === target.branch) return true;
 	return target.branch === void 0 && value === target.defaultBranch;
 }
+var QUALITY_GATE = "api/qualitygates/project_status";
 var READS = {
 	web: [
 		"api/alm_integration/is_project_bound",
@@ -110074,7 +110075,7 @@ var READS = {
 		"api/plugins/installed",
 		"api/project_branches/list",
 		"api/project_pull_requests/list",
-		"api/qualitygates/project_status",
+		QUALITY_GATE,
 		"api/qualityprofiles/search.protobuf",
 		"api/rules/list.protobuf",
 		"api/rules/search.protobuf",
@@ -110131,6 +110132,19 @@ var PULL_REQUEST$1 = /* @__PURE__ */ new Set([
 	"pullRequestKey",
 	"pullrequestKey"
 ]);
+var IDS = /* @__PURE__ */ new Set([
+	"analysisId",
+	"organizationUuid",
+	"projectId",
+	"projectUuid",
+	"resourceId"
+]);
+var namesTheAnalysis = (name) => [
+	PROJECT$1,
+	ORGANIZATION$1,
+	PULL_REQUEST$1,
+	IDS
+].some((names) => names.has(name));
 var NAMES_SOMETHING = /project(?!Name$|Version$)|component|organi[sz]ation|pull_?request/i;
 var NAMES_AN_ID = /(?:id|key)s?$/i;
 var isIdentity = (name) => NAMES_SOMETHING.test(name) || NAMES_AN_ID.test(name);
@@ -110143,7 +110157,7 @@ function accepted(name, value, asked, target, known) {
 		case "projectUuid": return value === known.projectId;
 		case "resourceId":
 		case "organizationUuid": return value === known.organizationId;
-		case "analysisId": return value === known.analysisId || /^[\w-]{20,}$/.test(value) && known.taskAnswer?.includes(value) === true;
+		case "analysisId": return value === known.analysisId || asked.path === QUALITY_GATE && value === known.taskAnalysisId;
 		case "id": return asked.path === "api/ce/task" && value === known.taskId;
 		default: return !isIdentity(name);
 	}
@@ -110191,9 +110205,15 @@ function judge(asked, target, known) {
 }
 var isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function fieldProblem([name, value], path, target, known) {
-	if (value === null) return void 0;
-	if (typeof value !== "string") return isIdentity(name) ? `its ${name} is not a text` : void 0;
+	if (typeof value !== "string") return isIdentity(name) ? `its ${name} is not a text` : nestedProblem(value, path, target, known);
 	return accepted(name, value, { path }, target, known) ? void 0 : `its ${name} is not this analysis's`;
+}
+function nestedProblem(value, path, target, known) {
+	if (typeof value !== "object" || value === null) return void 0;
+	for (const field of Object.entries(value)) {
+		const why = namesTheAnalysis(field[0]) ? fieldProblem(field, path, target, known) : nestedProblem(field[1], path, target, known);
+		if (why !== void 0) return why;
+	}
 }
 function createProblem(body, target) {
 	if ((body.analysisId ?? void 0) !== void 0) return "it chooses the id of the analysis";
@@ -110206,6 +110226,10 @@ function createProblem(body, target) {
 	const branch = body.branchName ?? void 0;
 	return target.pullRequest !== void 0 || isBranch(branch, target) ? void 0 : "its branchName is not this analysis's";
 }
+function branchProblem(body) {
+	const name = Object.keys(body).find((key) => /^branch/i.test(key));
+	return name === void 0 ? void 0 : `it names a ${name}`;
+}
 function checkedJson(kind, text, path, target, known) {
 	let body;
 	try {
@@ -110214,8 +110238,11 @@ function checkedJson(kind, text, path, target, known) {
 		return { why: "its body is not JSON" };
 	}
 	if (!isObject(body)) return { why: "its body is not an object" };
-	let why = kind === "create" ? createProblem(body, target) : void 0;
-	for (const field of Object.entries(body)) why ??= fieldProblem(field, path, target, known);
+	let why = kind === "create" ? createProblem(body, target) : branchProblem(body);
+	for (const field of Object.entries(body)) {
+		if (kind === "create" && field[1] === null) continue;
+		why ??= fieldProblem(field, path, target, known);
+	}
 	return why === void 0 ? { body: JSON.stringify(body) } : { why };
 }
 // src/protobuf.ts
@@ -110223,6 +110250,8 @@ var VARINT = 0;
 var FIXED_64 = 1;
 var BYTES = 2;
 var FIXED_32 = 5;
+var MAX_TAG = 4294967295n;
+var MAX_INT = 2147483647n;
 function readFields(message) {
 	const fields = [];
 	let at = 0;
@@ -110243,6 +110272,7 @@ function readFields(message) {
 	};
 	while (at < message.length) {
 		const tag = varint();
+		if (tag > MAX_TAG) throw new Error("The message holds an oversized field");
 		const number = Number(tag >> 3n);
 		switch (Number(tag & 7n)) {
 			case VARINT:
@@ -110252,9 +110282,10 @@ function readFields(message) {
 				});
 				break;
 			case FIXED_64:
+				take(8);
 				fields.push({
 					number,
-					value: take(8)
+					value: null
 				});
 				break;
 			case BYTES:
@@ -110264,9 +110295,10 @@ function readFields(message) {
 				});
 				break;
 			case FIXED_32:
+				take(4);
 				fields.push({
 					number,
-					value: take(4)
+					value: null
 				});
 				break;
 			default: throw new Error("The message holds a field of an unknown type");
@@ -110280,9 +110312,16 @@ function single(fields, number) {
 	return first?.value;
 }
 function text(fields, number) {
-	const value = single(fields, number) ?? Buffer.alloc(0);
-	if (typeof value === "bigint") throw new Error(`Field ${String(number)} of the message is not a text`);
+	const value = single(fields, number);
+	if (value === void 0) return "";
+	if (!Buffer.isBuffer(value)) throw new Error(`Field ${String(number)} of the message is not a text`);
 	return value.toString("utf8");
+}
+function integer(fields, number) {
+	const value = single(fields, number);
+	if (value === void 0) return 0;
+	if (typeof value !== "bigint" || value > MAX_INT) throw new Error(`Field ${String(number)} of the message is not an integer`);
+	return Number(value);
 }
 // src/zip.ts
 var LOCAL = 67324752;
@@ -110432,14 +110471,16 @@ function end64(count, size, offset) {
 var METADATA = "metadata.pb";
 var ORGANIZATION = 2;
 var PROJECT = 3;
+var ROOT_COMPONENT = 5;
 var BRANCH_NAME = 9;
 var BRANCH_TYPE = 10;
 var REVISION = 13;
 var PULL_REQUEST = 14;
 var ANALYSIS = 19;
+var KEY = 10;
 var PULL_REQUEST_TYPE = {
-	cloud: 3n,
-	server: 2n
+	cloud: 3,
+	server: 2
 };
 var MAX_UNPACKED = 2 ** 31;
 function requireEqual(what, value, wanted) {
@@ -110456,10 +110497,16 @@ function checkMetadata(fields, target, analysisId) {
 	const revision = text(fields, REVISION);
 	if (revision !== "") requireEqual("commit", revision, target.revision);
 	requireEqual("pull request", text(fields, PULL_REQUEST), target.pullRequest ?? "");
-	const type = single(fields, BRANCH_TYPE) ?? 0n;
+	const type = integer(fields, BRANCH_TYPE);
 	if (type === PULL_REQUEST_TYPE[cloud ? "cloud" : "server"] !== (target.pullRequest !== void 0)) throw new Error(`The report's branch type is ${String(type)}`);
 	const branch = text(fields, BRANCH_NAME);
 	if (!target.pullRequest && !isBranch(branch || void 0, target)) throw new Error(`The report's branch is ${JSON.stringify(branch)}`);
+}
+function checkRoot(fields, entries, target) {
+	const name = `component-${String(integer(fields, ROOT_COMPONENT))}.pb`;
+	const root = entries.find((entry) => entry.name === name);
+	if (!root) throw new Error(`The report holds no ${name}`);
+	requireEqual("root component", text(readFields(root.content), KEY), target.projectKey);
 }
 function checkNames(entries) {
 	const names = /* @__PURE__ */ new Set();
@@ -110476,7 +110523,9 @@ function checkedReport(zip, target, analysisId) {
 	checkNames(entries);
 	const metadata = entries.find((entry) => entry.name === METADATA);
 	if (!metadata) throw new Error(`The report holds no ${METADATA}`);
-	checkMetadata(readFields(metadata.content), target, analysisId);
+	const fields = readFields(metadata.content);
+	checkMetadata(fields, target, analysisId);
+	checkRoot(fields, entries, target);
 	return writeZip(entries);
 }
 function checkCharacteristics(values, target) {
@@ -110508,6 +110557,8 @@ var PROXY = {
 	cdn: `${ADDRESS}/cdn`,
 	files: `${ADDRESS}/files`
 };
+var TASK = 1;
+var TASK_ANALYSIS = 7;
 var MAX_JSON = 67108864;
 var MAX_REPORT = 2 ** 31;
 var TIMEOUT = 6e5;
@@ -110532,6 +110583,13 @@ var CREDENTIALS = /* @__PURE__ */ new Set([
 	"proxy-authorization",
 	"set-cookie"
 ]);
+var TO_SONAR = /* @__PURE__ */ new Set([
+	"accept",
+	"accept-encoding",
+	"content-encoding",
+	"content-type",
+	"user-agent"
+]);
 var Refused = class extends Error {
 	status;
 	constructor(status, message) {
@@ -110542,6 +110600,7 @@ var Refused = class extends Error {
 function plainHeaders(headers) {
 	return Object.fromEntries(Object.entries(headers).flatMap(([name, value]) => value === void 0 || HOP.has(name) || CREDENTIALS.has(name) ? [] : [[name, String(value)]]));
 }
+var sonarHeaders = (headers) => Object.fromEntries(Object.entries(plainHeaders(headers)).filter(([name]) => TO_SONAR.has(name)));
 async function send(method, url, headers, body) {
 	return (await new HttpClient("sonar-fork-analysis", void 0, {
 		allowRedirects: false,
@@ -110560,6 +110619,18 @@ async function read(stream, limit) {
 		chunks.push(chunk);
 	}
 	return Buffer.concat(chunks);
+}
+function analysisOf(answer, type = "") {
+	try {
+		if (type.includes("json")) {
+			const { task } = JSON.parse(answer.toString("utf8"));
+			return typeof task.analysisId === "string" ? task.analysisId : void 0;
+		}
+		const task = single(readFields(answer), TASK);
+		return Buffer.isBuffer(task) ? text(readFields(task), TASK_ANALYSIS) : void 0;
+	} catch {
+		return;
+	}
 }
 var FILE_NAMES = {
 	GET: /* @__PURE__ */ new Set(["downloadUrl", "url"]),
@@ -110709,7 +110780,7 @@ var Proxy$1 = class {
 		};
 	}
 	async relay(area, namesFiles, method, url, request, response) {
-		const headers = plainHeaders(request.headers);
+		const headers = sonarHeaders(request.headers);
 		if (area === "cdn") return this.pass(await send(method, url, headers), response);
 		if (namesFiles) headers["accept-encoding"] = "identity";
 		const answer = await this.fetch(method, url, headers);
@@ -110717,11 +110788,11 @@ var Proxy$1 = class {
 		else await this.pass(answer, response);
 	}
 	async task(method, url, request, response) {
-		const headers = plainHeaders(request.headers);
+		const headers = sonarHeaders(request.headers);
 		headers["accept-encoding"] = "identity";
 		const answer = await this.fetch(method, url, headers);
 		const bytes = await read(answer, MAX_JSON);
-		this.known.taskAnswer = bytes.toString("latin1");
+		this.known.taskAnalysisId = analysisOf(bytes, answer.headers["content-type"]);
 		this.reply(answer, bytes, response);
 	}
 	withOwnFiles(json, method) {
@@ -110763,7 +110834,7 @@ var Proxy$1 = class {
 		throw new Error("the download redirected to an address it may not use");
 	}
 	async write(kind, method, path, url, request, response) {
-		const headers = plainHeaders(request.headers);
+		const headers = sonarHeaders(request.headers);
 		const body = kind === "report" ? await this.report(url, request, headers) : await this.json(kind, path, request, headers);
 		if (this.done.has(kind)) throw new Refused(403, "this analysis already sent one");
 		if (ONCE.has(kind)) this.done.add(kind);
@@ -110865,7 +110936,6 @@ var APT = [
 	"DPkg::Lock::Timeout=60"
 ];
 var SOCKET_DIRECTORY = "/proxy";
-var SOCKET = "socket";
 function systemMounts() {
 	const mounts = [
 		"--ro-bind",
@@ -110954,13 +111024,6 @@ function scannerCommand(scan) {
 		command
 	});
 }
-function socketDirectory() {
-	const directory = mkdtempSync(join(tmpdir(), "sonar-proxy-"));
-	return {
-		directory,
-		socket: join(directory, SOCKET)
-	};
-}
 var SANDBOX = {
 	program: BWRAP,
 	env: {}
@@ -111044,7 +111107,7 @@ async function sandboxReady(input, scannerVersion) {
 	return false;
 }
 // src/isolated-scan.ts
-var CONNECTION = /^sonar\.(?:host\.url|region|token|login|password|scanner\.(?:sonarcloudUrl|apiBaseUrl|cdn\.host|(?:proxy|truststore|keystore)\w*))$/;
+var CONNECTION = /^sonar\.(?:host\.url|region|token|login|password|scanner\.(?:sonarcloudUrl|apiBaseUrl|cdn\.host|httpExtraHeaders|(?:proxy|truststore|keystore)\w*))$/;
 var PLACEHOLDER_TOKEN = "sonar-fork-analysis-sandbox";
 function sandboxProperties(properties) {
 	return new Map([...properties].filter(([name]) => !CONNECTION.test(name)));
@@ -111078,13 +111141,30 @@ var RUN = /* @__PURE__ */ new Set([
 	"GITHUB_REPOSITORY",
 	"GITHUB_SHA"
 ]);
-var NOT_IN_SANDBOX = /* @__PURE__ */ new Set(["SONAR_HOST_URL", "SONAR_REGION"]);
+var SCANNER = /* @__PURE__ */ new Set([
+	"SONARQUBE_SCANNER_PARAMS",
+	"SONAR_SCANNER_ARCH",
+	"SONAR_SCANNER_CONNECT_TIMEOUT",
+	"SONAR_SCANNER_DEBUG_OPTS",
+	"SONAR_SCANNER_ENGINE_JAR_PATH",
+	"SONAR_SCANNER_JAVA_EXE_PATH",
+	"SONAR_SCANNER_JAVA_OPTS",
+	"SONAR_SCANNER_JSON_PARAMS",
+	"SONAR_SCANNER_OPTS",
+	"SONAR_SCANNER_OS",
+	"SONAR_SCANNER_RESPONSE_TIMEOUT",
+	"SONAR_SCANNER_SCM_NB_THREADS",
+	"SONAR_SCANNER_SKIP_JRE_PROVISIONING",
+	"SONAR_SCANNER_SOCKET_TIMEOUT",
+	"SONAR_FORK_ANALYSIS_TRAP"
+]);
+var JSON_SETTINGS = /* @__PURE__ */ new Set(["SONARQUBE_SCANNER_PARAMS", "SONAR_SCANNER_JSON_PARAMS"]);
 function sandboxEnvironment(environment, home, token) {
 	const kept = {};
 	for (const [name, value] of Object.entries(environment)) {
-		if (NOT_IN_SANDBOX.has(name) || !(name.startsWith("SONAR_") || RUN.has(name) || name === "LC_ALL")) continue;
+		if (!SCANNER.has(name) && !RUN.has(name) && name !== "LC_ALL") continue;
 		let clean = value;
-		if (name === "SONAR_SCANNER_JSON_PARAMS") clean = jsonWithoutConnection(value);
+		if (JSON_SETTINGS.has(name)) clean = jsonWithoutConnection(value);
 		if (name === "SONAR_SCANNER_OPTS") clean = withoutConnection(value.split(/\s+/)).join(" ");
 		kept[name] = clean.replaceAll(token, PLACEHOLDER_TOKEN);
 	}
@@ -111621,7 +111701,7 @@ function logUntestedLanguages(languages, buildArguments) {
 	const turnedOn = definitions(buildArguments).map(([key]) => key).filter((key) => key.startsWith("sonar.lang.patterns."));
 	const off = languages.filter((language) => !turnedOn.includes(`sonar.lang.patterns.${language}`));
 	if (off.length > 0) info(`The analyzers of languages this action isn't tested with stay off: ${off.join(", ")}. To turn one on, set sonar.lang.patterns.<language> in build-arguments.`);
-	for (const key of new Set(turnedOn)) info(`build-arguments set ${key}: that language's analyzer runs with the token.`);
+	for (const key of new Set(turnedOn)) info(`build-arguments set ${key}: that language's analyzer runs.`);
 	return {
 		off,
 		turnedOn: [...new Set(turnedOn)].filter((key) => languages.includes(key.slice(20)))

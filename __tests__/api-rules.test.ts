@@ -21,7 +21,7 @@ const KNOWN: Known = {
   organizationId: 'org-id',
   projectId: 'project-id',
   taskId: 'task-1',
-  taskAnswer: `{"task":{"analysisId":"${TASK_ANALYSIS}"}}`
+  taskAnalysisId: TASK_ANALYSIS
 }
 
 function ask(
@@ -177,17 +177,8 @@ describe('judge', () => {
     ['GET web api/ce/task?id=task-2', 'id'],
     ['GET web api/server/version?id=task-1', 'id'],
     ['GET web api/qualitygates/project_status?analysisId=other', 'analysisId'],
-    // A piece of the task's answer that is no id.
-    ['GET web api/qualitygates/project_status?analysisId=task', 'analysisId'],
-    // More than the id, though the answer holds it.
-    [
-      `GET web api/qualitygates/project_status?analysisId=${encodeURIComponent(`"${TASK_ANALYSIS}`)}`,
-      'analysisId'
-    ],
-    [
-      `GET web api/qualitygates/project_status?analysisId=${encodeURIComponent(`${TASK_ANALYSIS}"`)}`,
-      'analysisId'
-    ],
+    // Only the quality gate knows this id.
+    [`GET web api/server/version?analysisId=${TASK_ANALYSIS}`, 'analysisId'],
     ['GET api billing/entitlements?resourceId=other', 'resourceId'],
     ['GET api architecture/project-configurations?projectId=o', 'projectId'],
     // Names nobody knows yet.
@@ -342,6 +333,39 @@ describe('checkedJson', () => {
       why: "its projectUuid is not this analysis's"
     })
     expect(check({ analysisId: 'other' }, 'json')).toHaveProperty('why')
+    expect(check({ analysisId: TASK_ANALYSIS }, 'json')).toHaveProperty('why')
+  })
+
+  it('checks what names the analysis at any depth', () => {
+    // What the engine sends to have Sonar judge an issue.
+    const decisions = {
+      organizationUuid: 'org-id',
+      projectUuid: 'project-id',
+      decisions: [{ id: 'java:S1', keyFacts: ['a'], facts: { a: null } }],
+      instances: [{ id: '0', decision: 'java:S1', facts: { a: 'b' } }]
+    }
+    expect(check(decisions, 'json')).toEqual({
+      body: JSON.stringify(decisions)
+    })
+    for (const name of ['projectUuid', 'organization', 'pullRequestKey'])
+      expect(check({ a: [{ b: { [name]: 'other' } }] }, 'json')).toEqual({
+        why: `its ${name} is not this analysis's`
+      })
+    expect(check({ a: { projectKey: ['key'] } }, 'json')).toEqual({
+      why: 'its projectKey is not a text'
+    })
+  })
+
+  it('leaves an analysis its pull request or branch', () => {
+    const update = { projectVersion: '1', referenceBranch: 'main' }
+    expect(check(update, 'update')).toEqual({ body: JSON.stringify(update) })
+    expect(check({ pullRequestKey: null }, 'update')).toEqual({
+      why: 'its pullRequestKey is not a text'
+    })
+    for (const name of ['branch', 'branchName', 'branchType'])
+      expect(check({ ...update, [name]: 'main' }, 'update')).toEqual({
+        why: `it names a ${name}`
+      })
   })
 
   it.each([

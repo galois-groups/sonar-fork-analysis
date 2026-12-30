@@ -50,6 +50,7 @@ const CONNECTION = [
   'sonar.scanner.sonarcloudUrl',
   'sonar.scanner.apiBaseUrl',
   'sonar.scanner.cdn.host',
+  'sonar.scanner.httpExtraHeaders',
   'sonar.scanner.proxyHost',
   'sonar.scanner.proxyPort',
   'sonar.scanner.truststorePath',
@@ -143,7 +144,18 @@ describe('sandboxEnvironment', () => {
       GITHUB_REPOSITORY: 'e',
       GITHUB_SHA: 'f',
       LC_ALL: 'C.UTF-8',
-      SONAR_OTHER: '{ "sonar.token": 1 }'
+      SONAR_FORK_ANALYSIS_TRAP: '/trap',
+      SONAR_SCANNER_ARCH: 'x64',
+      SONAR_SCANNER_CONNECT_TIMEOUT: '1',
+      SONAR_SCANNER_DEBUG_OPTS: '-Xdebug',
+      SONAR_SCANNER_ENGINE_JAR_PATH: '/usr/engine.jar',
+      SONAR_SCANNER_JAVA_EXE_PATH: '/usr/bin/java',
+      SONAR_SCANNER_JAVA_OPTS: '-Xmx1g',
+      SONAR_SCANNER_OS: 'linux',
+      SONAR_SCANNER_RESPONSE_TIMEOUT: '1',
+      SONAR_SCANNER_SCM_NB_THREADS: '1',
+      SONAR_SCANNER_SKIP_JRE_PROVISIONING: 'true',
+      SONAR_SCANNER_SOCKET_TIMEOUT: '1'
     }
     expect(
       clean({
@@ -157,7 +169,11 @@ describe('sandboxEnvironment', () => {
         PATH: '/x',
         SONAR_HOST_URL: 'x',
         SONAR_REGION: 'us',
+        SONAR_SCANNER_API_BASE_URL: 'x',
+        SONAR_SCANNER_PROXY_HOST: 'x',
+        SONAR_SCANNER_TRUSTSTORE_PASSWORD: 'x',
         SONAR_TOKEN: 'secret',
+        SONAR_TOKEN_OTHER: 'x',
         SONAR_USER_HOME: '/x'
       })
     ).toEqual({ ...kept, ...own })
@@ -168,12 +184,14 @@ describe('sandboxEnvironment', () => {
       clean({
         SONAR_SCANNER_OPTS: '-Xmx2g  -Dsonar.host.url=x -Dsonar.a=secret',
         SONAR_SCANNER_JSON_PARAMS:
-          '{"sonar.region":"us","sonar.a":"1","sonar.token":"x"}'
+          '{"sonar.region":"us","sonar.a":"1","sonar.token":"x"}',
+        SONARQUBE_SCANNER_PARAMS: '{"sonar.host.url":"x","sonar.b":"1"}'
       })
     ).toEqual({
       ...own,
       SONAR_SCANNER_OPTS: '-Xmx2g -Dsonar.a=sonar-fork-analysis-sandbox',
-      SONAR_SCANNER_JSON_PARAMS: '{"sonar.a":"1"}'
+      SONAR_SCANNER_JSON_PARAMS: '{"sonar.a":"1"}',
+      SONARQUBE_SCANNER_PARAMS: '{"sonar.b":"1"}'
     })
     expect(clean({ SONAR_SCANNER_JSON_PARAMS: '{' })).toMatchObject({
       SONAR_SCANNER_JSON_PARAMS: '{'

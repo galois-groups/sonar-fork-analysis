@@ -422,9 +422,7 @@ function logUntestedLanguages(
       `The analyzers of languages this action isn't tested with stay off: ${off.join(', ')}. To turn one on, set sonar.lang.patterns.<language> in build-arguments.`
     )
   for (const key of new Set(turnedOn))
-    core.info(
-      `build-arguments set ${key}: that language's analyzer runs with the token.`
-    )
+    core.info(`build-arguments set ${key}: that language's analyzer runs.`)
   // Patterns for a tested language only change its files: it was never off.
   const untested = [...new Set(turnedOn)].filter((key) =>
     languages.includes(key.slice('sonar.lang.patterns.'.length))

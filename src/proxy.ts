@@ -19,7 +19,7 @@ import {
   type Target,
   type Write
 } from './api-rules.js'
-import { readFields, text } from './protobuf.js'
+import { readFields, single, text } from './protobuf.js'
 import { checkCharacteristics, checkedReport } from './report-check.js'
 
 // Stands between the sandboxed scanner and Sonar. It holds the token, which the scanner never sees,
@@ -42,6 +42,10 @@ export const PROXY = {
   cdn: `${ADDRESS}/cdn`,
   files: `${ADDRESS}/files`
 }
+
+// Fields of Sonar's answers in protobuf.
+const TASK = 1
+const TASK_ANALYSIS = 7
 
 const MAX_JSON = 64 * 1024 * 1024
 const MAX_REPORT = 2 ** 31
@@ -72,6 +76,16 @@ const CREDENTIALS = new Set([
   'set-cookie'
 ])
 
+// What Sonar's engine sends. Another header could change what a request means to Sonar or to a server
+// in front of it.
+const TO_SONAR = new Set([
+  'accept',
+  'accept-encoding',
+  'content-encoding',
+  'content-type',
+  'user-agent'
+])
+
 class Refused extends Error {
   constructor(
     readonly status: number,
@@ -92,6 +106,11 @@ export function plainHeaders(
     )
   )
 }
+
+const sonarHeaders = (headers: IncomingHttpHeaders): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(plainHeaders(headers)).filter(([name]) => TO_SONAR.has(name))
+  )
 
 async function send(
   method: string,
@@ -122,6 +141,26 @@ export async function read(stream: Readable, limit: number): Promise<Buffer> {
     chunks.push(chunk)
   }
   return Buffer.concat(chunks)
+}
+
+// The analysis a report became, by Sonar's answer about its task. The rest of the answer can repeat
+// what the scanner wrote.
+function analysisOf(answer: Buffer, type = ''): string | undefined {
+  try {
+    if (type.includes('json')) {
+      const { task } = JSON.parse(answer.toString('utf8')) as {
+        task: { analysisId?: unknown }
+      }
+      return typeof task.analysisId === 'string' ? task.analysisId : undefined
+    }
+    const task = single(readFields(answer), TASK)
+    return Buffer.isBuffer(task)
+      ? text(readFields(task), TASK_ANALYSIS)
+      : undefined
+  } catch {
+    // No answer the scanner could read either.
+    return undefined
+  }
 }
 
 // The names of the addresses in Sonar's answers, by how the scanner uses them.
@@ -335,7 +374,7 @@ export class Proxy {
     request: IncomingMessage,
     response: ServerResponse
   ): Promise<void> {
-    const headers = plainHeaders(request.headers)
+    const headers = sonarHeaders(request.headers)
     if (area === 'cdn')
       return this.pass(await send(method, url, headers), response)
     if (namesFiles) headers['accept-encoding'] = 'identity'
@@ -355,11 +394,14 @@ export class Proxy {
     request: IncomingMessage,
     response: ServerResponse
   ): Promise<void> {
-    const headers = plainHeaders(request.headers)
+    const headers = sonarHeaders(request.headers)
     headers['accept-encoding'] = 'identity'
     const answer = await this.fetch(method, url, headers)
     const bytes = await read(answer, MAX_JSON)
-    this.known.taskAnswer = bytes.toString('latin1')
+    this.known.taskAnalysisId = analysisOf(
+      bytes,
+      answer.headers['content-type']
+    )
     this.reply(answer, bytes, response)
   }
 
@@ -420,7 +462,7 @@ export class Proxy {
     request: IncomingMessage,
     response: ServerResponse
   ): Promise<void> {
-    const headers = plainHeaders(request.headers)
+    const headers = sonarHeaders(request.headers)
     const body =
       kind === 'report'
         ? await this.report(url, request, headers)

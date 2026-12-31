@@ -68,8 +68,8 @@ jobs:
         }}
     steps:
       # The analysis must never run the analysed code, whatever the scanner or Sonar adds. Fake build
-      # tools on the PATH record any run and fail it. Fake Java, wget and curl do the same. The
-      # fixtures' wrappers need them.
+      # tools on the PATH record any run and fail it. So do a fake Java, which the fixtures' wrappers
+      # need, and a fake wget and curl.
       - name: 'Set traps'
         # The PATH entry is the directory created here, holding nothing but the stand-ins.
         run: | # zizmor: ignore[github-env]
@@ -79,7 +79,7 @@ jobs:
             chmod +x "$RUNNER_TEMP/traps/$tool"
           done
           # The fixtures' wrappers stay as Maven and Gradle generate them. They start Java through JAVA_HOME.
-          # The analysis step points JAVA_HOME here. Before that, mvnw downloads Maven with wget or curl.
+          # The analysis step points JAVA_HOME here. mvnw also needs Java to download Maven.
           mkdir -p "$RUNNER_TEMP/traps/jdk/bin"
           cp "$RUNNER_TEMP/traps/java" "$RUNNER_TEMP/traps/javac" "$RUNNER_TEMP/traps/jdk/bin/"
           # SonarCloud's engine runs dotnet build -version for its analytics, in the working directory the

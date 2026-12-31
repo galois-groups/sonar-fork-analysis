@@ -12,8 +12,9 @@ import { delimiter, join } from 'node:path'
 import { windows } from '../__fixtures__/platform.js'
 
 // Dependabot regenerates the fixtures' wrappers, so Fixtures Sonar can't put traps in them. It traps
-// what they need instead: Java on the PATH and in JAVA_HOME, and the wget and curl that mvnw uses to
-// download Maven. If a wrapper update gets past these traps, this test fails.
+// what they need instead: Java on the PATH and in JAVA_HOME. mvnw also needs it to download Maven. The
+// fake wget and curl are for a wrapper that downloads with them. If a wrapper update gets past these
+// traps, this test fails.
 describe('the fixture build wrappers', () => {
   it.skipIf(windows).each(['fixtures/maven/mvnw', 'fixtures/gradle/gradlew'])(
     '%s springs the traps',

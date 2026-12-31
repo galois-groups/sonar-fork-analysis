@@ -352,7 +352,8 @@ SonarQube Cloud only. Before the Sonar workflow analyses them, it puts fakes of
 these programs on the `PATH`:
 
 - the build tools of Maven, Gradle, Node, Python, Go, Rust, Scala and Ruby;
-- Java, `wget` and `curl`, which the Maven and Gradle wrappers need;
+- Java, which the Maven and Gradle wrappers need;
+- `wget` and `curl`;
 - `docker`, `podman`, `kubectl` and `helm`;
 - the tools of Terraform, Ansible, AWS, Azure, shell scripts and PowerShell:
   `terraform`, `tofu`, `ansible`, `ansible-playbook`, `ansible-lint`,

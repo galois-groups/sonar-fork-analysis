@@ -14,6 +14,10 @@ the Sonar workflow checks all of it before the scanner runs:
 - it keeps only the build settings that are on an allowlist;
 - it turns off the analyzers of languages this action isn't tested with.
 
+Then the scanner runs in a [sandbox](how-it-works.md#the-sandbox) without the
+token and without a network. The sandbox protects the token if one of the checks
+misses something.
+
 [How it works](how-it-works.md#what-the-sonar-workflow-does) explains each check
 and how this project tests it against Sonar's real scanner.
 
@@ -38,7 +42,8 @@ the features off:
 
 Don't turn either back on with `build-arguments` in the Sonar workflow, for
 example with `-Dsonar.sca.enabled=true`. That would run the pull request's build
-tools with your token.
+tools next to the scanner, and the sandbox should be a second line of defence
+rather than the only one.
 
 ## What a fork can still influence
 
@@ -56,6 +61,9 @@ about the pull request, not as a review of it.
   [advises against self-hosted runners for public repositories](https://docs.github.com/en/actions/reference/security/secure-use#hardening-for-self-hosted-runners)
   anyway.
 - Pin the action to a commit SHA.
+- Set `sandbox: true` in the Sonar workflow. The analysis then fails if the
+  [sandbox](configuration.md#the-sandbox) doesn't work. By default, the scanner
+  runs without it in that case and the action only warns.
 - Leave `scanner-version` empty or set one of the
   [tested versions](configuration.md#the-scanner-cli). The action checks any
   version's signature, but only the tested ones are known to read the analysis

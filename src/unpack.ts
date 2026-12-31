@@ -287,7 +287,7 @@ export function recreateLinks(workspace: string, links: unknown): LeftOut[] {
 }
 
 // The segments of a relative path that stays below where it starts and out of .git.
-function plainSegments(path: string): string[] | undefined {
+export function plainSegments(path: string): string[] | undefined {
   if (isAbsolute(path)) return undefined
   const segments = path.split('/')
   const plain = segments.every(

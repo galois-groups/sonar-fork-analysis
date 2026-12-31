@@ -13,6 +13,7 @@ import * as artifact from '../__fixtures__/artifact.js'
 import * as core from '../__fixtures__/core.js'
 import { exec, getExecOutput } from '../__fixtures__/exec.js'
 import { request } from '../__fixtures__/http.js'
+import { parseProperties } from '../src/properties.js'
 
 // Runs the whole action with the tools, GitHub and the server faked. Mocks must be declared before
 // the module under test is imported, so the tests take run from here.
@@ -28,15 +29,27 @@ vi.doMock('../src/scanner.js', async (importOriginal) => ({
   installScanner
 }))
 vi.doMock('@actions/artifact', () => artifact)
+export const sandboxReady = vi.fn<
+  typeof import('../src/sandbox.js').sandboxReady
+>(async (input) => input === 'true')
+vi.doMock('../src/sandbox.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/sandbox.js')>()),
+  sandboxReady
+}))
 // The server's languages, which the analysis asks for.
 export const serverLanguages = vi.fn(async () => ['java', 'ts', 'php', 'rust'])
-// The server the scanner names in simulation mode.
-export const scannerServer = vi.fn<
-  typeof import('../src/languages.js').scannerServer
->(async () => 'https://sonarcloud.io')
+// What the scanner says in simulation mode.
+export const resolvedSettings = vi.fn<
+  typeof import('../src/languages.js').resolvedSettings
+>(async (_scanner, [file = '']) => ({
+  server: { host: 'https://sonarcloud.io', api: 'https://api.sonarcloud.io' },
+  settings: parseProperties(
+    readFileSync(file.replace('-Dproject.settings=', ''), 'utf8')
+  )
+}))
 vi.doMock('../src/languages.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/languages.js')>()),
-  scannerServer,
+  resolvedSettings,
   serverLanguages
 }))
 
@@ -86,7 +99,8 @@ beforeEach(() => {
     mode: 'auto',
     'working-directory': project,
     'project-key': 'key',
-    'sonar-token': TOKEN
+    'sonar-token': TOKEN,
+    sandbox: 'false'
   }
   core.getInput.mockImplementation((name) => inputs[name] ?? '')
   core.getMultilineInput.mockImplementation((name) =>

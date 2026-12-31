@@ -34,9 +34,9 @@ function exec(
 function fork(
   parent: number,
   child: number,
-  { arch = 'c000003e', syscall = 56 } = {}
+  { arch = 'c000003e', syscall = 56, ppid = 1 } = {}
 ): string {
-  return `type=SYSCALL msg=audit(1760000000.000:${++serial}): arch=${arch} syscall=${syscall} success=yes exit=${child} a0=1 a1=2 a2=3 a3=4 items=0 ppid=1 pid=${parent} auid=4294967295 uid=1001 comm="x" exe="/usr/bin/x" key="sonar-fork-analysis"`
+  return `type=SYSCALL msg=audit(1760000000.000:${++serial}): arch=${arch} syscall=${syscall} success=yes exit=${child} a0=1 a1=2 a2=3 a3=4 items=0 ppid=${ppid} pid=${parent} auid=4294967295 uid=1001 comm="x" exe="/usr/bin/x" key="sonar-fork-analysis"`
 }
 
 const NODE = '/home/runner/actions-runner/cached/externals/node24/bin/node'
@@ -215,5 +215,66 @@ describe('check', () => {
       '\n'
     )
     expect(() => check(elsewhere, allowed)).toThrow('no scanner')
+  })
+})
+
+describe('check of a sandboxed scan', () => {
+  const BWRAP = '/usr/bin/bwrap'
+  // The kernel's numbers from 50 on. In the sandbox the same processes count from 1.
+  const sandbox = [
+    exec(50, 40, BWRAP, [BWRAP]),
+    fork(50, 51),
+    exec(52, 51, NODE, [NODE, 'relay.mjs']),
+    exec(53, 52, SCANNER, ['sh', SCANNER])
+  ].join('\n')
+  const allowed = [/bwrap$/, /node$/, /sonar-scanner$/]
+  const unexpected = (...events: string[]): string[] =>
+    check([analysis, sandbox, ...events].join('\n'), allowed).unexpected.map(
+      ({ program }) => program
+    )
+
+  it('counts everything in the sandbox, the scanner or not', () => {
+    expect(unexpected()).toEqual([])
+    expect(unexpected(exec(60, 53, '/usr/bin/a', ['a']))).toEqual([
+      '/usr/bin/a'
+    ])
+    // An orphan: the sandbox's first process adopted it.
+    expect(unexpected(exec(60, 51, '/usr/bin/a', ['a']))).toEqual([
+      '/usr/bin/a'
+    ])
+  })
+
+  it("does not take the sandbox's process numbers for the kernel's", () => {
+    // 53's child is 60, which the sandbox calls 61: the number of another process, outside.
+    const events = [
+      fork(53, 61, { ppid: 52 }),
+      exec(60, 53, '/usr/bin/a', ['a']),
+      exec(61, 10, '/usr/bin/outside', ['b'])
+    ]
+    expect(unexpected(...events)).toEqual(['/usr/bin/a'])
+    // The other way round, a wrong parent would hide the program.
+    expect(
+      unexpected(fork(53, 60, { ppid: 52 }), exec(60, 53, '/x', ['x']))
+    ).toEqual(['/x'])
+    expect(
+      unexpected(
+        exec(61, 53, NODE, [NODE]),
+        fork(61, 60, { ppid: 53 }),
+        exec(60, 53, '/x', ['x'])
+      )
+    ).toEqual(['/x'])
+  })
+
+  it('follows a process that only forks', () => {
+    // 60 never starts a program: its own fork names its parent.
+    expect(
+      unexpected(fork(60, 9, { ppid: 53 }), exec(62, 60, '/x', ['x']))
+    ).toEqual(['/x'])
+  })
+
+  it('needs a scanner, not only the sandbox', () => {
+    expect(() =>
+      check([action(40), exec(50, 40, BWRAP, [BWRAP])].join('\n'), allowed)
+    ).toThrow('no scanner')
   })
 })

@@ -87,16 +87,24 @@ export const OFFLINE_PROXY = [
   '-Dsonar.scanner.proxyPort=9'
 ]
 
-// The server the scanner will talk to, so the languages are the ones it detects files against. The
-// scanner reads it from many places, even its JSON parameters and SONAR_SCANNER_OPTS, so the action
-// asks the scanner itself. In simulation mode it writes the settings it resolved and stops before it
-// contacts a server. That file lists the whole environment, so it never stays.
-export async function scannerServer(
+// Without a slash at the end.
+export type ScannerServer = {
+  host: string
+  // The address of its newer API: SonarQube Cloud has a server of its own for it.
+  api: string
+}
+
+// The scanner's settings and the server it will talk to, so the languages are the ones it detects files
+// against. The scanner reads settings from many places, even its JSON parameters and
+// SONAR_SCANNER_OPTS, so the action asks the scanner itself. In simulation mode it writes what it
+// resolved and stops before it contacts a server. That file lists the whole environment, so it never
+// stays.
+export async function resolvedSettings(
   scanner: string,
   args: readonly string[],
   options: { cwd: string; env: Record<string, string> },
   dump: string
-): Promise<string> {
+): Promise<{ server: ScannerServer; settings: Map<string, string> }> {
   const errors = new ErrorLines('scanner')
   try {
     const exitCode = await runProgram(
@@ -117,18 +125,27 @@ export async function scannerServer(
         `The Sonar scanner failed with exit code ${exitCode} when asked which server it uses`,
         errors.end()
       )
-    let host = existsSync(dump)
-      ? parseProperties(readFileSync(dump, 'utf8')).get('sonar.host.url')
-      : undefined
+    const settings = existsSync(dump)
+      ? parseProperties(readFileSync(dump, 'utf8'))
+      : new Map<string, string>()
+    const host = settings.get('sonar.host.url')
     if (!host)
       throw new Error(
         "The Sonar scanner didn't name its server in simulation mode, so the action can't tell which languages to turn off"
       )
-    while (host.endsWith('/')) host = host.slice(0, -1)
-    return host
+    const plain = withoutSlash(host)
+    // Older scanners know no newer API.
+    const api = settings.get('sonar.scanner.apiBaseUrl') ?? `${plain}/api/v2`
+    return { server: { host: plain, api: withoutSlash(api) }, settings }
   } finally {
     rmSync(dump, { force: true })
   }
+}
+
+function withoutSlash(address: string): string {
+  let plain = address
+  while (plain.endsWith('/')) plain = plain.slice(0, -1)
+  return plain
 }
 
 const failure = (reason: string): Error =>

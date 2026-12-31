@@ -47,6 +47,12 @@ inputs:
       tool, such as 8.2.0.6438. Leave empty for the newest one this action is
       tested with. Any version must carry SonarSource's signature.
     default: ''
+  sandbox:
+    description: >
+      Whether analyze mode runs the Sonar scanner in a sandbox, without the
+      token and without a network. auto uses it where the runner supports it and
+      warns otherwise. true fails without it. false never uses it.
+    default: auto
   sonar-token:
     description:
       'The Sonar token. Empty on pull requests from forks, which is what selects

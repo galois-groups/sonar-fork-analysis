@@ -271,10 +271,62 @@ guarantees nothing for them.
 
 ### The scanner
 
-The scanner runs in an empty directory of its own. Its environment holds the
-Sonar token, but not the action's inputs, the runner's own tokens or variables
-like `GITHUB_ENV`. That limits what a mistake can reach, but it isn't a security
-boundary: a program running there could still read the action's own environment.
+The scanner runs in an empty directory of its own. Its environment doesn't hold
+the action's inputs, the runner's own tokens or variables like `GITHUB_ENV`.
+
+### The sandbox
+
+The checks above keep the pull request's code from running. The sandbox is there
+in case one of them misses something, for example after an update of Sonar's
+engine. Code that runs in it finds no token and can't reach the network.
+
+[Bubblewrap](https://github.com/containers/bubblewrap) creates the sandbox. It
+uses the Linux kernel's namespaces, as containers do. In the sandbox, the
+scanner sees only the system's programs, the checkout and the action's own
+temporary files. It sees no other process of the runner. The checkout is
+read-only.
+
+```mermaid
+flowchart LR
+  subgraph sandbox["Sandbox, no token, no network"]
+    scanner["Sonar's scanner<br/>and engine"]
+  end
+  proxy["Proxy in the action<br/>checks each request<br/>and adds the token"]
+  server[("SonarQube Cloud<br/>or Server")]
+  scanner -- "socket" --> proxy
+  proxy --> server
+```
+
+The only way out is a proxy that runs in the action itself. It passes on only
+what an analysis of this commit needs:
+
+- **Reads:** the proxy has a list of the addresses that Sonar's engine reads. A
+  request that names another project, organization or pull request is refused. A
+  new engine may need a new address. The proxy passes on a read it doesn't know
+  only if it's among the scanner's own addresses and names this project. The log
+  shows it.
+- **Writes:** the proxy accepts the few that an analysis makes. It checks that
+  they name this project and this pull request or branch. It accepts one report.
+- **The report:** it says itself which project and pull request it belongs to.
+  So the proxy opens the report, checks these fields and packs it again.
+- **The architecture data:** Sonar collects it for some languages. The scanner
+  sends it as one file to a storage server that Sonar names. The proxy accepts
+  one such file, for this analysis only. It can't check what the file says.
+
+Sonar can also ask the scanner to collect more data for other tools of its own.
+The proxy tells the scanner that this is off.
+
+The token goes only to your Sonar server. It never goes to the servers that
+Sonar's plugins and engine download from.
+
+The sandbox doesn't make a fork's results more trustworthy. A fork
+[controls its own analysis](security.md#what-a-fork-can-still-influence) anyway.
+The sandbox also doesn't protect against a flaw in the Linux kernel.
+
+The [`sandbox` input](configuration.md#the-sandbox) says when the action uses
+it. Without the sandbox, the scanner's environment holds the Sonar token. The
+action decides before it reads anything from the pull request, so a pull request
+can't turn the sandbox off.
 
 ## What the fork path carries
 
@@ -364,21 +416,23 @@ these programs on the `PATH`:
 - `dotnet`, except in the scanner's own directory. SonarQube Cloud's engine runs
   it there to collect analytics.
 
-Each fake fails the run if anything starts it. The sample projects add traps of
-their own: Gradle settings, Node configuration files, Node packages, a Python
-`setup.py`, a pytest `conftest.py`, a Ruby `Gemfile` and an RSpec
-`spec_helper.rb`. These fail the run if the analysis ever loads them.
+Each fake fails the run if anything starts it. The scanner runs in the sandbox,
+which has the fakes too. The sample projects add traps of their own: Gradle
+settings, Node configuration files, Node packages, a Python `setup.py`, a pytest
+`conftest.py`, a Ruby `Gemfile` and an RSpec `spec_helper.rb`. These fail the
+run if the analysis ever loads them.
 
 The fakes only catch programs known by name, so the Linux kernel also records
-every program the scanner starts, at any depth. A separate job without the token
-compares them with the programs the scanner, the engine and the analyzers are
-known to start. Any other program fails the run. A container started anywhere on
-the machine during the analysis fails it too. The record only shows which
-programs start, not what a program does once it runs.
+every program that starts in the sandbox, at any depth. A separate job without
+the token compares them with the programs the scanner, the engine and the
+analyzers are known to start. Any other program fails the run. A container
+started anywhere on the machine during the analysis fails it too. The record
+only shows which programs start, not what a program does once it runs.
 
 The scanner CLI decides how Java and the engine start, so each tested CLI
 analyses every sample project under these traps. Only the default CLI's results
-are compared with the direct analysis.
+are compared with the direct analysis. One of the other CLIs runs on Ubuntu
+24.04, where the action has to install Bubblewrap itself.
 
 One sample project also holds a PHP file with a known issue. It checks that
 untested languages stay off on the fork path. The direct analysis must report
@@ -393,5 +447,5 @@ test is up to the maintainer.
 Older SonarQube Server versions and commercial editions aren't tested. Neither
 are plugins that an admin adds to a SonarQube Server. A plugin with a language
 of its own stays off like any untested language. But a plugin that adds rules to
-a tested language still runs in the job that has the token. So does a plugin
-that runs whatever the language.
+a tested language still runs in the Sonar workflow. So does a plugin that runs
+whatever the language.

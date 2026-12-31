@@ -1,5 +1,6 @@
-import { a as cleanUpCheckout, n as reportInterrupted } from "./shared2.js";
+import { c as cleanUpCheckout, n as reportInterrupted, o as cleanUpSocketDirectory } from "./shared2.js";
 // src/post.ts
 cleanUpCheckout();
+cleanUpSocketDirectory();
 await reportInterrupted();
 export {};

@@ -1,4 +1,5 @@
 import * as core from '@actions/core'
+import type { SandboxInput } from './sandbox.js'
 import { scannerVersion } from './scanner.js'
 
 // Mirrors the defaults in action.yml. They are repeated here because an input passed explicitly as
@@ -6,7 +7,8 @@ import { scannerVersion } from './scanner.js'
 export const DEFAULTS: Record<string, string> = {
   mode: 'auto',
   'working-directory': '.',
-  'build-tool': 'auto'
+  'build-tool': 'auto',
+  sandbox: 'auto'
 }
 
 export type Inputs = {
@@ -21,6 +23,7 @@ export type Inputs = {
   token: string
   githubToken: string
   scannerVersion: string
+  sandbox: SandboxInput
 }
 
 function input(name: string): string {
@@ -31,6 +34,13 @@ function input(name: string): string {
 // empty arguments.
 function lines(name: string): string[] {
   return core.getMultilineInput(name).filter((line) => line.length > 0)
+}
+
+function sandbox(): SandboxInput {
+  const value = input('sandbox')
+  if (value !== 'auto' && value !== 'true' && value !== 'false')
+    throw new Error('sandbox must be auto, true or false')
+  return value
 }
 
 export function readInputs(): Inputs {
@@ -45,6 +55,7 @@ export function readInputs(): Inputs {
     hostUrl: input('sonar-host-url'),
     token: input('sonar-token'),
     githubToken: input('github-token'),
-    scannerVersion: scannerVersion(input('scanner-version'))
+    scannerVersion: scannerVersion(input('scanner-version')),
+    sandbox: sandbox()
   }
 }

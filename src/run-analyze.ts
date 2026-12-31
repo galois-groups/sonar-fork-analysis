@@ -8,7 +8,7 @@ import {
   writeFileSync
 } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import {
   formatProperties,
   readManifest,
@@ -19,8 +19,14 @@ import { prepareCheckout, verifyCheckout } from './checkout.js'
 import { toolEnvironment } from './environment.js'
 import type { Inputs } from './inputs.js'
 import {
+  analysisTarget,
+  isolatedScan,
+  sandboxEnvironment,
+  sandboxProperties
+} from './isolated-scan.js'
+import {
   definitions,
-  scannerServer,
+  resolvedSettings,
   serverLanguages,
   untestedLanguages
 } from './languages.js'
@@ -35,7 +41,9 @@ import {
 } from './origin.js'
 import { ARTIFACT_PREFIX, artifactName, directArtifactName } from './prepare.js'
 import { runProgram } from './program.js'
+import { realPath } from './real-path.js'
 import { tempDirectory } from './run-common.js'
+import { sandboxReady } from './sandbox.js'
 import { installScanner } from './scanner.js'
 import {
   checkNoLinks,
@@ -47,7 +55,7 @@ import {
 import type { Reporter } from './status.js'
 import {
   analyzeSummary,
-  readReport,
+  dashboard,
   reason,
   skippedSummary,
   writeSummary
@@ -182,7 +190,17 @@ async function analyzeRun(
   }
 
   await report('pending', 'Analysing')
-  const result = await analyzeCommit(inputs, context, origin, workspace, found)
+  // Before anything of the pull request is here, which must have no say in it. From then on, nothing
+  // goes back to running without the sandbox.
+  const sandboxed = await sandboxReady(inputs.sandbox, inputs.scannerVersion)
+  const result = await analyzeCommit(
+    inputs,
+    context,
+    origin,
+    workspace,
+    found,
+    sandboxed
+  )
   if ('gone' in result) {
     const why = reason`The build's pull request #${result.gone} is closed or has newer commits: nothing to analyse.`
     core.notice(why.text)
@@ -201,7 +219,8 @@ async function analyzeCommit(
   context: Context,
   origin: Origin,
   workspace: string,
-  found: Found
+  found: Found,
+  sandboxed: boolean
 ): Promise<{ analysed: true } | { gone: number }> {
   const name = artifactName(inputs.projectKey)
   const serverUrl = process.env.GITHUB_SERVER_URL ?? 'https://github.com'
@@ -299,15 +318,16 @@ async function analyzeCommit(
   }
   // The same settings and environment as the analysis, without the languages it doesn't know yet.
   settings([])
-  const host = await withoutCommands(() =>
-    scannerServer(
+  const planned = await withoutCommands(() =>
+    resolvedSettings(
       scanner,
       args,
       { cwd, env: { ...env } },
       join(temp, 'server.properties')
     )
   )
-  const languages = await serverLanguages(host, inputs.token)
+  const { server } = planned
+  const languages = await serverLanguages(server.host, inputs.token)
   settings(languages)
 
   const { off, turnedOn } = logUntestedLanguages(
@@ -315,22 +335,49 @@ async function analyzeCommit(
     inputs.buildArguments
   )
   core.info(`Analysing ${name}`)
-  env.SONAR_TOKEN = inputs.token
   const errors = new ErrorLines('scanner')
-  const exitCode = await withoutCommands(() =>
-    runProgram(scanner, args, {
-      cwd,
-      env,
-      ignoreReturnCode: true,
-      listeners: { stdout: errors.stdout, stderr: errors.stderr }
-    })
-  )
+  const listeners = { stdout: errors.stdout, stderr: errors.stderr }
+  const target = analysisTarget(planned.settings, server)
+  const exitCode = await withoutCommands(() => {
+    if (!sandboxed)
+      return runProgram(scanner, args, {
+        cwd,
+        env: { ...env, SONAR_TOKEN: inputs.token },
+        ignoreReturnCode: true,
+        listeners
+      })
+    const unpacked = dirname(dirname(scanner))
+    writeFileSync(settingsFile, formatProperties(sandboxProperties(properties)))
+    const user = join(temp, 'user')
+    mkdirSync(user)
+    return isolatedScan(
+      scanner,
+      args,
+      {
+        server,
+        target,
+        token: inputs.token,
+        temp,
+        cwd,
+        // The settings name the checkout by either path.
+        readOnly: {
+          [unpacked]: unpacked,
+          [workspace]: workspace,
+          [realPath(workspace)]: workspace
+        },
+        environment: sandboxEnvironment(env, user, inputs.token)
+      },
+      listeners
+    )
+  })
   if (exitCode !== 0)
     throw new ToolFailure(
       `The Sonar scanner failed with exit code ${exitCode}`,
       errors.end()
     )
-  const reportTask = join(temp, 'scannerwork', 'report-task.txt')
+  // Not from the scanner's report-task.txt, which code in the sandbox could write.
+  const page = dashboard(server.host, target)
+  core.info(`See the analysis: ${page}`)
   writeSummary(() =>
     analyzeSummary({
       pullRequest: pullRequest?.key,
@@ -341,9 +388,8 @@ async function analyzeCommit(
       untested: off,
       turnedOn,
       leftOut,
-      report: existsSync(reportTask)
-        ? readReport(readFileSync(reportTask, 'utf8'))
-        : undefined,
+      report: { serverUrl: server.host, dashboardUrl: page },
+      sandboxed,
       warnings: warningCount()
     })
   )
@@ -377,9 +423,7 @@ function logUntestedLanguages(
       `The analyzers of languages this action isn't tested with stay off: ${off.join(', ')}. To turn one on, set sonar.lang.patterns.<language> in build-arguments.`
     )
   for (const key of new Set(turnedOn))
-    core.info(
-      `build-arguments set ${key}: that language's analyzer runs with the token.`
-    )
+    core.info(`build-arguments set ${key}: that language's analyzer runs.`)
   // Patterns for a tested language only change its files: it was never off.
   const untested = [...new Set(turnedOn)].filter((key) =>
     languages.includes(key.slice('sonar.lang.patterns.'.length))

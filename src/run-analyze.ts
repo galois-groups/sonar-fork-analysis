@@ -26,7 +26,7 @@ import {
 } from './isolated-scan.js'
 import {
   definitions,
-  scannerServer,
+  resolvedSettings,
   serverLanguages,
   untestedLanguages
 } from './languages.js'
@@ -318,14 +318,15 @@ async function analyzeCommit(
   }
   // The same settings and environment as the analysis, without the languages it doesn't know yet.
   settings([])
-  const server = await withoutCommands(() =>
-    scannerServer(
+  const planned = await withoutCommands(() =>
+    resolvedSettings(
       scanner,
       args,
       { cwd, env: { ...env } },
       join(temp, 'server.properties')
     )
   )
+  const { server } = planned
   const languages = await serverLanguages(server.host, inputs.token)
   settings(languages)
 
@@ -336,7 +337,7 @@ async function analyzeCommit(
   core.info(`Analysing ${name}`)
   const errors = new ErrorLines('scanner')
   const listeners = { stdout: errors.stdout, stderr: errors.stderr }
-  const target = analysisTarget(properties, inputs.buildArguments, server)
+  const target = analysisTarget(planned.settings, server)
   const exitCode = await withoutCommands(() => {
     if (!sandboxed)
       return runProgram(scanner, args, {

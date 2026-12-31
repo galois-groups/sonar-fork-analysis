@@ -4,7 +4,9 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { mkdirSync, readFileSync } from 'node:fs'
 import * as fc from 'fast-check'
+import type { Target } from '../src/api-rules.js'
 import { NO_FILE, TESTED_LANGUAGES } from '../src/languages.js'
+import { checkCharacteristics } from '../src/report-check.js'
 import { REREAD_PATH, moduleTree } from '../src/settings.js'
 import { signingKey } from '../src/scanner.js'
 import { SONARSOURCE_KEY, checkSignature } from '../src/signature.js'
@@ -32,14 +34,18 @@ describe.each([
   {
     name: 'SonarCloud',
     download: sonarCloudEngine,
-    known: '__tests__/java/engine-processes-sonarcloud.txt'
+    known: '__tests__/java/engine-processes-sonarcloud.txt',
+    protocol: 'org.sonarqube.cloud.scanner.protocol.proto.output',
+    cloud: true
   },
   {
     name: 'SonarQube',
     download: sonarQubeEngine,
-    known: '__tests__/java/engine-processes-sonarqube.txt'
+    known: '__tests__/java/engine-processes-sonarqube.txt',
+    protocol: 'org.sonar.scanner.protocol.output',
+    cloud: false
   }
-])("$name's engine", ({ download, known }) => {
+])("$name's engine", ({ download, known, protocol, cloud }) => {
   let engine: string
   let probe: Probe
 
@@ -287,6 +293,94 @@ describe.each([
         ...paths.map(() => ({ patterns: 1, matched: false }))
       ]
     })
+  })
+
+  // The proxy reads these fields of the report by their numbers.
+  it('writes the project and the pull request where the proxy checks them', () => {
+    const numbers = (className: string): Record<string, number> =>
+      Object.fromEntries(probe.numbers(engine, className))
+    expect(numbers(`${protocol}.ScannerReport$Metadata`)).toMatchObject({
+      PROJECT_KEY_FIELD_NUMBER: 3,
+      ROOT_COMPONENT_REF_FIELD_NUMBER: 5,
+      BRANCH_NAME_FIELD_NUMBER: 9,
+      BRANCH_TYPE_FIELD_NUMBER: 10,
+      SCM_REVISION_ID_FIELD_NUMBER: 13,
+      PULL_REQUEST_KEY_FIELD_NUMBER: 14,
+      ...(cloud && {
+        ORGANIZATION_KEY_FIELD_NUMBER: 2,
+        ANALYSIS_UUID_FIELD_NUMBER: 19
+      })
+    })
+    expect(
+      numbers(`${protocol}.ScannerReport$Metadata$BranchType`)
+    ).toHaveProperty('PULL_REQUEST_VALUE', cloud ? 3 : 2)
+    expect(numbers(`${protocol}.ScannerReport$Component`)).toHaveProperty(
+      'KEY_FIELD_NUMBER',
+      10
+    )
+    const answers = 'org.sonar.scanner.ws.Ce'
+    expect(numbers(`${answers}$SubmitResponse`)).toHaveProperty(
+      'TASKID_FIELD_NUMBER',
+      1
+    )
+    expect(numbers(`${answers}$TaskResponse`)).toHaveProperty(
+      'TASK_FIELD_NUMBER',
+      1
+    )
+    expect(numbers(`${answers}$Task`)).toHaveProperty(
+      'ANALYSISID_FIELD_NUMBER',
+      7
+    )
+  })
+
+  it('names nothing next to the report that the proxy refuses', () => {
+    const listing = probe.listing(
+      engine,
+      'org.sonar.scanner.report.ReportPublisher'
+    )
+    const uses = listing.flatMap((line, index) =>
+      line.endsWith('// String characteristic') && line.includes('ldc')
+        ? [index]
+        : []
+    )
+    // SonarQube loads the name next, SonarCloud builds name=value from a template.
+    const names = [
+      ...uses.map(
+        (index) => /ldc.*\/\/ String (\w+)$/.exec(listing[index + 1] ?? '')?.[1]
+      ),
+      ...new Set(
+        listing.map((line) => /= String .*\/\/ (\w+)=\\u0001$/.exec(line)?.[1])
+      )
+    ].filter((name) => name !== undefined)
+    expect({ engine, names }).toMatchObject({
+      names: expect.toSatisfy((found: string[]) => found.length === uses.length)
+    })
+
+    const values: Record<string, string> = {
+      pullRequest: '7',
+      branch: 'main',
+      branchType: 'LONG',
+      devOpsPlatformUrl: 'https://api.github.com',
+      devOpsPlatformProjectIdentifier: 'owner/repo'
+    }
+    const target = {
+      cloud,
+      projectKey: 'key',
+      organization: cloud ? 'org' : '',
+      revision: 'head',
+      platformUrl: values.devOpsPlatformUrl,
+      repository: values.devOpsPlatformProjectIdentifier
+    }
+    const send = (left: string[], of: Partial<Target>): void => {
+      checkCharacteristics(
+        names
+          .filter((name) => !left.includes(name))
+          .map((name) => `${name}=${values[name] ?? 'new'}`),
+        { ...target, ...of }
+      )
+    }
+    send(['branch', 'branchType'], { pullRequest: '7' })
+    send(['pullRequest'], { branch: 'main' })
   })
 
   // A new process start inside a listed class goes unnoticed here; Fixtures Sonar's traps catch

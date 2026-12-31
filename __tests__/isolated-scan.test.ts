@@ -200,39 +200,43 @@ describe('sandboxEnvironment', () => {
 })
 
 describe('analysisTarget', () => {
-  const saved = process.env.GITHUB_REF
+  const saved = { ...process.env }
   afterEach(() => {
-    if (saved === undefined) delete process.env.GITHUB_REF
-    else process.env.GITHUB_REF = saved
+    process.env = { ...saved }
   })
 
-  it('reads the settings, over which build-arguments win', () => {
+  it("reads the scanner's settings and GitHub's variables", () => {
     process.env.GITHUB_REF = 'refs/heads/main'
-    const properties = new Map([
+    process.env.GITHUB_API_URL = 'https://api.github.com'
+    process.env.GITHUB_REPOSITORY = 'owner/repo'
+    const settings = new Map([
       ['sonar.projectKey', 'key'],
       ['sonar.organization', 'org'],
       ['sonar.scm.revision', 'head'],
       ['sonar.pullrequest.key', '7']
     ])
-    expect(analysisTarget(properties, [], CLOUD)).toEqual({
+    expect(analysisTarget(settings, CLOUD)).toEqual({
+      cloud: true,
       projectKey: 'key',
       organization: 'org',
       revision: 'head',
       pullRequest: '7',
       branch: undefined,
-      defaultBranch: 'main'
+      defaultBranch: 'main',
+      platformUrl: 'https://api.github.com',
+      repository: 'owner/repo'
     })
-    expect(
-      analysisTarget(properties, ['-Dsonar.projectKey=other'], CLOUD).projectKey
-    ).toBe('other')
     // SonarQube Server knows no organizations.
-    expect(analysisTarget(properties, [], SERVER).organization).toBe('')
+    expect(analysisTarget(settings, SERVER)).toMatchObject({
+      cloud: false,
+      organization: ''
+    })
   })
 
   it('knows a branch by its name', () => {
     process.env.GITHUB_REF = 'refs/pull/7/merge'
     expect(
-      analysisTarget(new Map([['sonar.branch.name', 'release']]), [], CLOUD)
+      analysisTarget(new Map([['sonar.branch.name', 'release']]), CLOUD)
     ).toMatchObject({
       branch: 'release',
       pullRequest: undefined,
@@ -248,7 +252,12 @@ describe.runIf(process.platform === 'linux')('isolatedScan', () => {
 
   const scan = (server: ScannerServer): Parameters<typeof isolatedScan>[2] => ({
     server,
-    target: { projectKey: 'key', organization: 'org', revision: 'head' },
+    target: {
+      cloud: true,
+      projectKey: 'key',
+      organization: 'org',
+      revision: 'head'
+    },
     token: 'secret',
     temp: '/tmp',
     cwd: '/tmp',

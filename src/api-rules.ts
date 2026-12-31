@@ -2,6 +2,8 @@
 // could run in the sandbox and send any request, and the token may reach much more than this project.
 
 export type Target = {
+  // SonarQube Cloud, not SonarQube Server.
+  cloud: boolean
   projectKey: string
   // Empty on SonarQube Server.
   organization: string
@@ -11,6 +13,9 @@ export type Target = {
   branch?: string | undefined
   // The scanner can find this name on its own and send it all the same.
   defaultBranch?: string | undefined
+  // The address of GitHub's API and the repository, which SonarQube Server's engine sends along.
+  platformUrl?: string | undefined
+  repository?: string | undefined
 }
 
 export function isBranch(value: string | undefined, target: Target): boolean {
@@ -197,7 +202,7 @@ function namesTarget(query: URLSearchParams, target: Target): boolean {
   const names = [...query.keys()]
   return (
     names.some((name) => PROJECT.has(name)) &&
-    (target.organization === '' || names.some((name) => ORGANIZATION.has(name)))
+    (!target.cloud || names.some((name) => ORGANIZATION.has(name)))
   )
 }
 
@@ -308,6 +313,9 @@ function createProblem(body: Body, target: Target): string | undefined {
   for (const [name, value] of Object.entries(wanted))
     if ((body[name] ?? undefined) !== value)
       return `its ${name} is not this analysis's`
+  // The scanner names a type only for a branch.
+  if (target.pullRequest !== undefined && (body.branchType ?? null) !== null)
+    return 'it names a branchType'
   // Where a pull request's analysis goes depends on its key alone. Sonar gives the scanner its branch.
   const branch = (body.branchName ?? undefined) as string | undefined
   return target.pullRequest !== undefined || isBranch(branch, target)

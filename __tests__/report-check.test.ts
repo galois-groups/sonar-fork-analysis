@@ -13,19 +13,27 @@ import { readZip, writeZip } from '../src/zip.js'
 
 const ID = '0f7c1d1e-1111-4222-8333-444455556666'
 const PULL: Target = {
+  cloud: true,
   projectKey: 'key',
   organization: 'org',
   revision: 'head',
   pullRequest: '7'
 }
 const MAIN: Target = {
+  cloud: true,
   projectKey: 'key',
   organization: 'org',
   revision: 'head',
   defaultBranch: 'main'
 }
 const BRANCH: Target = { ...MAIN, branch: 'release' }
-const ON_SERVER: Target = { ...PULL, organization: '' }
+const ON_SERVER: Target = {
+  ...PULL,
+  cloud: false,
+  organization: '',
+  platformUrl: 'https://api.github.com',
+  repository: 'owner/repo'
+}
 
 const pull: Fields = [
   [1, 5],
@@ -196,6 +204,14 @@ describe('checkedReport', () => {
 describe('checkCharacteristics', () => {
   it.each<[string[], Target]>([
     [['pullRequest=7'], PULL],
+    [
+      [
+        'devOpsPlatformUrl=https://api.github.com',
+        'devOpsPlatformProjectIdentifier=owner/repo',
+        'pullRequest=7'
+      ],
+      ON_SERVER
+    ],
     [[], MAIN],
     [['branch=main', 'branchType=LONG'], MAIN],
     [['branch=release', 'branchType=SHORT'], BRANCH]
@@ -214,6 +230,16 @@ describe('checkCharacteristics', () => {
     [['branch=other'], MAIN, 'branch is "other"'],
     [[], BRANCH, 'branch is undefined'],
     [['branch=main'], BRANCH, 'branch is "main"'],
+    [
+      ['pullRequest=7', 'devOpsPlatformUrl=https://other'],
+      ON_SERVER,
+      'devOpsPlatformUrl is "https://other"'
+    ],
+    [
+      ['pullRequest=7', 'devOpsPlatformProjectIdentifier=owner/other'],
+      ON_SERVER,
+      'devOpsPlatformProjectIdentifier is "owner/other"'
+    ],
     [['other=x'], MAIN, 'names a "other"'],
     [['other'], MAIN, 'names a ""']
   ])('refuses %j', (values, target, why) => {

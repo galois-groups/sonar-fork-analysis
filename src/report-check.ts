@@ -34,9 +34,8 @@ function checkMetadata(
   target: Target,
   analysisId: string | undefined
 ): void {
-  const cloud = target.organization !== ''
   requireEqual('project', text(fields, PROJECT), target.projectKey)
-  if (cloud) {
+  if (target.cloud) {
     requireEqual(
       'organization',
       text(fields, ORGANIZATION),
@@ -56,7 +55,8 @@ function checkMetadata(
     target.pullRequest ?? ''
   )
   const type = integer(fields, BRANCH_TYPE)
-  const ofPullRequest = type === PULL_REQUEST_TYPE[cloud ? 'cloud' : 'server']
+  const ofPullRequest =
+    type === PULL_REQUEST_TYPE[target.cloud ? 'cloud' : 'server']
   if (ofPullRequest !== (target.pullRequest !== undefined))
     throw new Error(`The report's branch type is ${String(type)}`)
   const branch = text(fields, BRANCH_NAME)
@@ -106,7 +106,8 @@ export function checkedReport(
   return writeZip(entries)
 }
 
-// The parts of a branch the upload names next to the report.
+// What the upload names next to the report: the parts of a branch and, on SonarQube Server, where the
+// project is on GitHub. The server can connect a new project to that repository.
 export function checkCharacteristics(values: string[], target: Target): void {
   const given = new Map<string, string>()
   for (const value of values) {
@@ -123,6 +124,15 @@ export function checkCharacteristics(values: string[], target: Target): void {
     )
   if (target.pullRequest ? branch !== undefined : !isBranch(branch, target))
     throw new Error(`The upload's branch is ${JSON.stringify(branch)}`)
+  for (const [name, wanted] of [
+    ['devOpsPlatformUrl', target.platformUrl],
+    ['devOpsPlatformProjectIdentifier', target.repository]
+  ] as const) {
+    const value = given.get(name)
+    if (value !== undefined && value !== wanted)
+      throw new Error(`The upload's ${name} is ${JSON.stringify(value)}`)
+    given.delete(name)
+  }
   // The type only says how long Sonar keeps a branch.
   for (const name of ['pullRequest', 'branch', 'branchType']) given.delete(name)
   const [other] = given.keys()

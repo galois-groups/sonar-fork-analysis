@@ -109342,7 +109342,7 @@ function definitions(buildArguments) {
 	return defined;
 }
 var OFFLINE_PROXY = ["-Dsonar.scanner.proxyHost=127.0.0.1", "-Dsonar.scanner.proxyPort=9"];
-async function scannerServer(scanner, args, options, dump) {
+async function resolvedSettings(scanner, args, options, dump) {
 	const errors = new ErrorLines("scanner");
 	try {
 		const exitCode = await runProgram(scanner, [
@@ -109358,13 +109358,16 @@ async function scannerServer(scanner, args, options, dump) {
 			}
 		});
 		if (exitCode !== 0) throw new ToolFailure(`The Sonar scanner failed with exit code ${exitCode} when asked which server it uses`, errors.end());
-		const settings = existsSync(dump) ? parseProperties(readFileSync(dump, "utf8")) : void 0;
-		const host = settings?.get("sonar.host.url");
+		const settings = existsSync(dump) ? parseProperties(readFileSync(dump, "utf8")) : /* @__PURE__ */ new Map();
+		const host = settings.get("sonar.host.url");
 		if (!host) throw new Error("The Sonar scanner didn't name its server in simulation mode, so the action can't tell which languages to turn off");
 		const plain = withoutSlash(host);
 		return {
-			host: plain,
-			api: withoutSlash(settings?.get("sonar.scanner.apiBaseUrl") ?? `${plain}/api/v2`)
+			server: {
+				host: plain,
+				api: withoutSlash(settings.get("sonar.scanner.apiBaseUrl") ?? `${plain}/api/v2`)
+			},
+			settings
 		};
 	} finally {
 		rmSync(dump, { force: true });
@@ -110171,7 +110174,7 @@ function matches(path, reads) {
 }
 function namesTarget(query, target) {
 	const names = [...query.keys()];
-	return names.some((name) => PROJECT$1.has(name)) && (target.organization === "" || names.some((name) => ORGANIZATION$1.has(name)));
+	return names.some((name) => PROJECT$1.has(name)) && (!target.cloud || names.some((name) => ORGANIZATION$1.has(name)));
 }
 function write(asked, known) {
 	if (asked.method === "PATCH" && asked.area === "api" && known.analysisId !== void 0 && asked.path === `analysis/analyses/${known.analysisId}`) return "update";
@@ -110223,6 +110226,7 @@ function createProblem(body, target) {
 		pullRequestKey: target.pullRequest
 	};
 	for (const [name, value] of Object.entries(wanted)) if ((body[name] ?? void 0) !== value) return `its ${name} is not this analysis's`;
+	if (target.pullRequest !== void 0 && (body.branchType ?? null) !== null) return "it names a branchType";
 	const branch = body.branchName ?? void 0;
 	return target.pullRequest !== void 0 || isBranch(branch, target) ? void 0 : "its branchName is not this analysis's";
 }
@@ -110487,9 +110491,8 @@ function requireEqual(what, value, wanted) {
 	if (value !== wanted) throw new Error(`The report's ${what} is ${JSON.stringify(value)}`);
 }
 function checkMetadata(fields, target, analysisId) {
-	const cloud = target.organization !== "";
 	requireEqual("project", text(fields, PROJECT), target.projectKey);
-	if (cloud) {
+	if (target.cloud) {
 		requireEqual("organization", text(fields, ORGANIZATION), target.organization);
 		if (analysisId === void 0) throw new Error("The report comes before its analysis");
 		requireEqual("analysis", text(fields, ANALYSIS), analysisId);
@@ -110498,7 +110501,7 @@ function checkMetadata(fields, target, analysisId) {
 	if (revision !== "") requireEqual("commit", revision, target.revision);
 	requireEqual("pull request", text(fields, PULL_REQUEST), target.pullRequest ?? "");
 	const type = integer(fields, BRANCH_TYPE);
-	if (type === PULL_REQUEST_TYPE[cloud ? "cloud" : "server"] !== (target.pullRequest !== void 0)) throw new Error(`The report's branch type is ${String(type)}`);
+	if (type === PULL_REQUEST_TYPE[target.cloud ? "cloud" : "server"] !== (target.pullRequest !== void 0)) throw new Error(`The report's branch type is ${String(type)}`);
 	const branch = text(fields, BRANCH_NAME);
 	if (!target.pullRequest && !isBranch(branch || void 0, target)) throw new Error(`The report's branch is ${JSON.stringify(branch)}`);
 }
@@ -110540,6 +110543,11 @@ function checkCharacteristics(values, target) {
 	const branch = given.get("branch");
 	if (pullRequest !== target.pullRequest) throw new Error(`The upload's pull request is ${JSON.stringify(pullRequest)}`);
 	if (target.pullRequest ? branch !== void 0 : !isBranch(branch, target)) throw new Error(`The upload's branch is ${JSON.stringify(branch)}`);
+	for (const [name, wanted] of [["devOpsPlatformUrl", target.platformUrl], ["devOpsPlatformProjectIdentifier", target.repository]]) {
+		const value = given.get(name);
+		if (value !== void 0 && value !== wanted) throw new Error(`The upload's ${name} is ${JSON.stringify(value)}`);
+		given.delete(name);
+	}
 	for (const name of [
 		"pullRequest",
 		"branch",
@@ -110852,7 +110860,9 @@ var Proxy$1 = class {
 	}
 	async json(kind, path, request, headers) {
 		const bytes = await read(request, MAX_JSON);
-		const packed = headers["content-encoding"] === "gzip";
+		const encoding = headers["content-encoding"];
+		const packed = encoding === "gzip";
+		if (!packed && encoding !== void 0) throw new Refused(403, "its body is packed in an unknown way");
 		const checked = checkedJson(kind, (packed ? gunzipSync(bytes, { maxOutputLength: MAX_JSON }) : bytes).toString("utf8"), path, this.target, this.known);
 		if ("why" in checked) throw new Refused(403, checked.why);
 		const body = Buffer.from(checked.body);
@@ -110870,6 +110880,7 @@ var Proxy$1 = class {
 			form.set("report", new File([new Uint8Array(checked)], "scanner-report.zip", { type: "application/zip" }));
 			const rebuilt = new Response(form);
 			headers["content-type"] = rebuilt.headers.get("content-type");
+			delete headers["content-encoding"];
 			return Buffer.from(await rebuilt.arrayBuffer());
 		} catch (error) {
 			throw new Refused(403, error.message);
@@ -111185,17 +111196,20 @@ function sandboxArguments(args, server, token) {
 	return [...withoutConnection(args).map((arg) => arg.replaceAll(token, PLACEHOLDER_TOKEN)), ...Object.entries(addresses).map(([key, value]) => `-D${key}=${value}`)];
 }
 var HEADS = "refs/heads/";
-function analysisTarget(properties, buildArguments, server) {
-	const settings = new Map([...properties, ...definitions(buildArguments)]);
+function analysisTarget(settings, server) {
 	const setting = (name) => settings.get(name) ?? "";
+	const cloud = isCloud(server);
 	const ref = process.env.GITHUB_REF;
 	return {
+		cloud,
 		projectKey: setting("sonar.projectKey"),
-		organization: isCloud(server) ? setting("sonar.organization") : "",
+		organization: cloud ? setting("sonar.organization") : "",
 		revision: setting("sonar.scm.revision"),
 		pullRequest: setting("sonar.pullrequest.key") || void 0,
 		branch: setting("sonar.branch.name") || void 0,
-		defaultBranch: ref?.startsWith(HEADS) ? ref.slice(11) : void 0
+		defaultBranch: ref?.startsWith(HEADS) ? ref.slice(11) : void 0,
+		platformUrl: process.env.GITHUB_API_URL,
+		repository: process.env.GITHUB_REPOSITORY
 	};
 }
 async function isolatedScan(scanner, args, scan, listeners) {
@@ -111625,10 +111639,11 @@ async function analyzeCommit(inputs, context, origin, workspace, found, sandboxe
 		writeFileSync(settingsFile, formatProperties(properties));
 	};
 	settings([]);
-	const server = await withoutCommands(() => scannerServer(scanner, args, {
+	const planned = await withoutCommands(() => resolvedSettings(scanner, args, {
 		cwd,
 		env: { ...env }
 	}, join(temp, "server.properties")));
+	const { server } = planned;
 	const languages = await serverLanguages(server.host, inputs.token);
 	settings(languages);
 	const { off, turnedOn } = logUntestedLanguages(untestedLanguages(languages), inputs.buildArguments);
@@ -111638,7 +111653,7 @@ async function analyzeCommit(inputs, context, origin, workspace, found, sandboxe
 		stdout: errors.stdout,
 		stderr: errors.stderr
 	};
-	const target = analysisTarget(properties, inputs.buildArguments, server);
+	const target = analysisTarget(planned.settings, server);
 	const exitCode = await withoutCommands(() => {
 		if (!sandboxed) return runProgram(scanner, args, {
 			cwd,

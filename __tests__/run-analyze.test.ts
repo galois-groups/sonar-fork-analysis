@@ -26,9 +26,9 @@ import {
   inputs,
   installScanner,
   project,
+  resolvedSettings,
   run,
   sandboxReady,
-  scannerServer,
   serverLanguages,
   summary
 } from '../__fixtures__/action.js'
@@ -513,7 +513,7 @@ describe('run in analyze mode', () => {
     inputs['build-arguments'] = '-Dsonar.region=us'
     let settingsThen = ''
     let commandsStopped = false
-    scannerServer.mockImplementationOnce(async (_scanner, args) => {
+    resolvedSettings.mockImplementationOnce(async (_scanner, args) => {
       const messages = core.info.mock.calls.map(([message]) => message)
       const stop = messages.findLast((message) =>
         message.startsWith('::stop-commands::')
@@ -525,19 +525,25 @@ describe('run in analyze mode', () => {
         args[0].replace('-Dproject.settings=', ''),
         'utf8'
       )
-      return { host: 'https://sonarqube.us', api: 'https://api.sonarqube.us' }
+      return {
+        server: {
+          host: 'https://sonarqube.us',
+          api: 'https://api.sonarqube.us'
+        },
+        settings: new Map([['sonar.projectKey', 'resolved']])
+      }
     })
 
     await run()
 
-    const [scanner, args, options] = scannerServer.mock.calls[0]
+    const [scanner, args, options] = resolvedSettings.mock.calls[0]
     const analysis = exec.mock.calls[0]
     expect(scanner).toBe(analysis[0])
     expect(args).toEqual(analysis[1])
     expect(options.cwd).toBe(analysis[2]!.cwd)
     expect(options.env.SONAR_TOKEN).toBeUndefined()
     expect({ ...options.env, SONAR_TOKEN: TOKEN }).toEqual(analysis[2]!.env)
-    expect(scannerServer.mock.calls[0][3]).toBe(
+    expect(resolvedSettings.mock.calls[0][3]).toBe(
       join(
         dirname(args[0].replace('-Dproject.settings=', '')),
         'server.properties'
@@ -549,11 +555,14 @@ describe('run in analyze mode', () => {
     expect(settingsThen).toContain('sonar.projectKey=')
     expect(settingsThen).not.toContain('sonar.lang.patterns.')
     expect(serverLanguages).toHaveBeenCalledWith('https://sonarqube.us', TOKEN)
+    expect(core.info).toHaveBeenCalledWith(
+      'See the analysis: https://sonarqube.us/dashboard?id=resolved'
+    )
   })
 
   it('analyses nothing when the scanner names no server', async () => {
     prepared({})
-    scannerServer.mockRejectedValueOnce(
+    resolvedSettings.mockRejectedValueOnce(
       new Error("The Sonar scanner didn't name its server in simulation mode")
     )
 

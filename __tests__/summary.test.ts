@@ -28,7 +28,12 @@ const SONARCLOUD = {
 }
 
 describe('dashboard', () => {
-  const target = { projectKey: 'a:b', organization: '', revision: 'head' }
+  const target = {
+    cloud: true,
+    projectKey: 'a:b',
+    organization: '',
+    revision: 'head'
+  }
   const page = (what: object): string =>
     dashboard('https://sonarcloud.io', { ...target, ...what })
 

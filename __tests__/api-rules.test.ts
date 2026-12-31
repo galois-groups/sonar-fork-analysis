@@ -10,6 +10,7 @@ import {
 } from '../src/api-rules.js'
 
 const TARGET: Target = {
+  cloud: true,
   projectKey: 'key',
   organization: 'org',
   revision: 'head',
@@ -108,7 +109,7 @@ describe('judge', () => {
   })
 
   it('needs no organization for a new read on SonarQube Server', () => {
-    const target = { ...TARGET, organization: '' }
+    const target = { ...TARGET, cloud: false, organization: '' }
     expect(ask('GET api analysis/new?projectKey=key', target)).toEqual({
       pass: 'unknown'
     })
@@ -320,6 +321,20 @@ describe('checkedJson', () => {
       expect(check(body(name), 'create', target)).toEqual({
         why: "its branchName is not this analysis's"
       })
+  })
+
+  it('names a branch type only for a branch', () => {
+    const body = {
+      organizationKey: 'org',
+      projectKey: 'key',
+      branchName: 'main',
+      branchType: 'long'
+    }
+    const main = { ...TARGET, pullRequest: undefined, defaultBranch: 'main' }
+    expect(check(body, 'create', main)).toHaveProperty('body')
+    const pull = { ...body, pullRequestKey: '7' }
+    expect(check(pull)).toEqual({ why: 'it names a branchType' })
+    expect(check({ ...pull, branchType: null })).toHaveProperty('body')
   })
 
   it('checks the ids in other requests', () => {

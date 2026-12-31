@@ -1,7 +1,7 @@
 import { rmSync } from 'node:fs'
 import type { ExecOptions } from '@actions/exec'
 import type { Target } from './api-rules.js'
-import { definitions, type ScannerServer } from './languages.js'
+import type { ScannerServer } from './languages.js'
 import { runProgram } from './program.js'
 import { PROXY, Proxy } from './proxy.js'
 import { SANDBOX, scannerCommand } from './sandbox.js'
@@ -137,22 +137,24 @@ export function sandboxArguments(
 
 const HEADS = 'refs/heads/'
 
-// What the scanner will analyse. build-arguments win over the settings file.
+// What the scanner will analyse, by the settings it resolved itself.
 export function analysisTarget(
-  properties: Map<string, string>,
-  buildArguments: string[],
+  settings: Map<string, string>,
   server: ScannerServer
 ): Target {
-  const settings = new Map([...properties, ...definitions(buildArguments)])
   const setting = (name: string): string => settings.get(name) ?? ''
+  const cloud = isCloud(server)
   const ref = process.env.GITHUB_REF
   return {
+    cloud,
     projectKey: setting('sonar.projectKey'),
-    organization: isCloud(server) ? setting('sonar.organization') : '',
+    organization: cloud ? setting('sonar.organization') : '',
     revision: setting('sonar.scm.revision'),
     pullRequest: setting('sonar.pullrequest.key') || undefined,
     branch: setting('sonar.branch.name') || undefined,
-    defaultBranch: ref?.startsWith(HEADS) ? ref.slice(HEADS.length) : undefined
+    defaultBranch: ref?.startsWith(HEADS) ? ref.slice(HEADS.length) : undefined,
+    platformUrl: process.env.GITHUB_API_URL,
+    repository: process.env.GITHUB_REPOSITORY
   }
 }
 

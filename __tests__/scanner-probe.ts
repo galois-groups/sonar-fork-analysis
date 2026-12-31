@@ -165,6 +165,13 @@ const unhex = (text: string): string =>
 // The engine's modules, by path ('' for the project, nested ids joined with dots), with their keys.
 export type ModuleWalk = { refused?: string; modules: Map<string, string[]> }
 
+const javap = (jar: string, className: string, ...flags: string[]): string[] =>
+  execFileSync('javap', [...flags, '-classpath', jar, className], {
+    encoding: 'utf8',
+    maxBuffer: 1 << 26,
+    timeout: 60_000
+  }).split('\n')
+
 export class Probe {
   constructor(private readonly jars: string[]) {}
 
@@ -253,11 +260,7 @@ export class Probe {
 
   // A method's bytecode, one instruction a line, from javap.
   bytecode(jar: string, className: string, method: string): string[] {
-    const listing = execFileSync(
-      'javap',
-      ['-c', '-p', '-constants', '-classpath', jar, className],
-      { encoding: 'utf8', maxBuffer: 1 << 26, timeout: 60_000 }
-    ).split('\n')
+    const listing = javap(jar, className, '-c', '-p', '-constants')
     const start = listing.findIndex((line) =>
       new RegExp(`\\s${method}\\(`).test(line)
     )
@@ -266,6 +269,21 @@ export class Probe {
       (line, index) => index > start && !line.trim()
     )
     return listing.slice(start + 1, end)
+  }
+
+  // The numbers a class gives its constants.
+  numbers(jar: string, className: string): Map<string, number> {
+    return new Map(
+      javap(jar, className, '-constants').flatMap((line) => {
+        const found = /static final int (\w+) = (-?\d+);/.exec(line)
+        return found ? [[found[1], Number(found[2])] as const] : []
+      })
+    )
+  }
+
+  // Everything javap says about a class, its constants' texts included.
+  listing(jar: string, className: string): string[] {
+    return javap(jar, className, '-v', '-p')
   }
 
   private withInput<T>(lines: string[], use: (input: string) => T): T {

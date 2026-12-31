@@ -496,7 +496,10 @@ export class Proxy {
     headers: Record<string, string>
   ): Promise<Buffer> {
     const bytes = await read(request, MAX_JSON)
-    const packed = headers['content-encoding'] === 'gzip'
+    const encoding = headers['content-encoding']
+    const packed = encoding === 'gzip'
+    if (!packed && encoding !== undefined)
+      throw new Refused(403, 'its body is packed in an unknown way')
     const plain = packed
       ? gunzipSync(bytes, { maxOutputLength: MAX_JSON })
       : bytes
@@ -543,6 +546,8 @@ export class Proxy {
       )
       const rebuilt = new Response(form)
       headers['content-type'] = rebuilt.headers.get('content-type') as string
+      // What was read and written again was not packed.
+      delete headers['content-encoding']
       return Buffer.from(await rebuilt.arrayBuffer())
     } catch (error) {
       throw new Refused(403, (error as Error).message)

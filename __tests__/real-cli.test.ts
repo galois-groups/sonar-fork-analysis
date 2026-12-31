@@ -12,7 +12,7 @@ import {
 import { join } from 'node:path'
 import * as fc from 'fast-check'
 import { formatProperties } from '../src/analyze.js'
-import { OFFLINE_PROXY, scannerServer } from '../src/languages.js'
+import { OFFLINE_PROXY, resolvedSettings } from '../src/languages.js'
 import { simulationProperties } from '../src/prepare.js'
 import { installScanner } from '../src/scanner.js'
 import { settingsWithoutPlaceholders } from './arbitraries.js'
@@ -125,17 +125,34 @@ describe('the scanner CLI in simulation mode', () => {
     writeFileSync(settings, 'sonar.projectKey=key\nsonar.organization=key\n')
   }, 600_000)
 
+  const ask = (
+    args: string[],
+    extra: Record<string, string> = {}
+  ): ReturnType<typeof resolvedSettings> =>
+    resolvedSettings(
+      scanner,
+      [`-Dproject.settings=${settings}`, ...args],
+      { cwd: dir, env: env(join(dir, 'home'), extra) },
+      join(dir, 'server.properties')
+    )
+
+  it('names the project from wherever it takes it', async () => {
+    const analysed = await ask(['-Dsonar.projectKey=argument'], {
+      SONAR_SCANNER_JSON_PARAMS: '{"sonar.pullrequest.key":"7"}'
+    })
+    expect(Object.fromEntries(analysed.settings)).toMatchObject({
+      'sonar.projectKey': 'argument',
+      'sonar.organization': 'key',
+      'sonar.pullrequest.key': '7'
+    })
+  })
+
   it('names the server it would analyse on', async () => {
     const server = (
       args: string[],
       extra: Record<string, string> = {}
     ): Promise<{ host: string; api: string }> =>
-      scannerServer(
-        scanner,
-        [`-Dproject.settings=${settings}`, ...args],
-        { cwd: dir, env: env(join(dir, 'home'), extra) },
-        join(dir, 'server.properties')
-      )
+      ask(args, extra).then((answer) => answer.server)
 
     expect(await server([])).toEqual(CLOUD)
     expect(await server(['-Dsonar.region=US'])).toEqual({

@@ -48,6 +48,7 @@ const { plainHeaders, Proxy, PROXY, read } = await import('../src/proxy.js')
 const TOKEN = 'the-real-token'
 const ANALYSIS = '0f7c1d1e-1111-4222-8333-444455556666'
 const TARGET: Target = {
+  cloud: true,
   projectKey: 'key',
   organization: 'org',
   revision: 'head',
@@ -174,13 +175,15 @@ describe.skipIf(process.platform === 'win32')('Proxy', () => {
   async function upload(
     fields: Fields,
     path = SUBMIT,
-    change?: (form: FormData) => void
+    change?: (form: FormData) => void,
+    headers: Record<string, string> = {}
   ): Promise<Answer> {
     const form = new FormData()
     form.set('report', new File([new Uint8Array(report(fields))], 'r.zip'))
     change?.(form)
     const encoded = new Response(form)
     return ask(`POST ${path}`, Buffer.from(await encoded.arrayBuffer()), {
+      ...headers,
       'content-type': encoded.headers.get('content-type') ?? ''
     })
   }
@@ -353,7 +356,7 @@ describe.skipIf(process.platform === 'win32')('Proxy', () => {
 
   it("reaches SonarQube Server's newer API under its address", async () => {
     await proxy.close()
-    await start({ ...TARGET, organization: '' }, `${host}/api/v2`)
+    await start({ ...TARGET, cloud: false, organization: '' }, `${host}/api/v2`)
 
     await ask('GET /web/api/v2/analysis/version')
 
@@ -769,6 +772,14 @@ describe.skipIf(process.platform === 'win32')('Proxy', () => {
     )
   })
 
+  it('takes no body packed in another way', async () => {
+    const answer = await ask('POST /api/decisions/v1/requests', '{"a":"b"}', {
+      'content-encoding': 'br'
+    })
+    expect(answer.status).toBe(403)
+    expect(seen).toEqual([])
+  })
+
   it('unpacks no body without end', async () => {
     const answer = await ask(
       'POST /api/decisions/v1/requests',
@@ -777,6 +788,15 @@ describe.skipIf(process.platform === 'win32')('Proxy', () => {
     )
     expect(answer.status).toBe(502)
     expect(seen).toEqual([])
+  })
+
+  it('calls no report packed that is not', async () => {
+    await create()
+    const sent = await upload(REPORT, SUBMIT, undefined, {
+      'content-encoding': 'gzip'
+    })
+    expect(sent.status).toBe(200)
+    expect(seen.at(-1)?.headers).not.toHaveProperty('content-encoding')
   })
 
   it('sends a checked report once, and then answers about it', async () => {

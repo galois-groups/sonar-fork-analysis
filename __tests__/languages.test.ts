@@ -12,7 +12,7 @@ const {
   OFFLINE_PROXY,
   TESTED_LANGUAGES,
   definitions,
-  scannerServer,
+  resolvedSettings,
   serverLanguages,
   untestedLanguages
 } = await import('../src/languages.js')
@@ -47,7 +47,7 @@ describe('definitions', () => {
   })
 })
 
-describe('scannerServer', () => {
+describe('resolvedSettings', () => {
   const options = { cwd: '/run', env: { PATH: '/bin' } }
   const dump = (): string =>
     join(mkdtempSync(join(tmpdir(), 'server-')), 'server.properties')
@@ -57,7 +57,7 @@ describe('scannerServer', () => {
     exec.mockImplementation(async () => {
       writeFileSync(
         file,
-        'env.SONAR_TOKEN=secret\nsonar.host.url=https\\://sonarqube.us/\nsonar.scanner.apiBaseUrl=https\\://api.sonarqube.us/\n'
+        'sonar.organization=org\nsonar.host.url=https\\://sonarqube.us/\nsonar.scanner.apiBaseUrl=https\\://api.sonarqube.us/\n'
       )
       return 0
     })
@@ -66,10 +66,17 @@ describe('scannerServer', () => {
     const args = Object.freeze(['-Dsonar.region=us'])
 
     expect(
-      await scannerServer('/bin/sonar-scanner', args, options, file)
+      await resolvedSettings('/bin/sonar-scanner', args, options, file)
     ).toEqual({
-      host: 'https://sonarqube.us',
-      api: 'https://api.sonarqube.us'
+      server: {
+        host: 'https://sonarqube.us',
+        api: 'https://api.sonarqube.us'
+      },
+      settings: new Map([
+        ['sonar.organization', 'org'],
+        ['sonar.host.url', 'https://sonarqube.us/'],
+        ['sonar.scanner.apiBaseUrl', 'https://api.sonarqube.us/']
+      ])
     })
     expect(exec).toHaveBeenCalledWith(
       '/bin/sonar-scanner',
@@ -91,10 +98,12 @@ describe('scannerServer', () => {
     })
 
     expect(
-      await scannerServer('/bin/sonar-scanner', [], options, file)
-    ).toEqual({
-      host: 'https://sonar.example.com',
-      api: 'https://sonar.example.com/api/v2'
+      await resolvedSettings('/bin/sonar-scanner', [], options, file)
+    ).toMatchObject({
+      server: {
+        host: 'https://sonar.example.com',
+        api: 'https://sonar.example.com/api/v2'
+      }
     })
   })
 
@@ -109,7 +118,7 @@ describe('scannerServer', () => {
     })
 
     await expect(
-      scannerServer('/bin/sonar-scanner', [], options, file)
+      resolvedSettings('/bin/sonar-scanner', [], options, file)
     ).rejects.toMatchObject({
       message:
         'The Sonar scanner failed with exit code 1 when asked which server it uses',
@@ -122,7 +131,7 @@ describe('scannerServer', () => {
     exec.mockResolvedValue(0)
 
     await expect(
-      scannerServer('/bin/sonar-scanner', [], options, dump())
+      resolvedSettings('/bin/sonar-scanner', [], options, dump())
     ).rejects.toThrow(
       "The Sonar scanner didn't name its server in simulation mode"
     )

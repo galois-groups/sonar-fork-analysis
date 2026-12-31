@@ -347,13 +347,30 @@ describe('checkedJson', () => {
     expect(check(decisions, 'json')).toEqual({
       body: JSON.stringify(decisions)
     })
-    for (const name of ['projectUuid', 'organization', 'pullRequestKey'])
-      expect(check({ a: [{ b: { [name]: 'other' } }] }, 'json')).toEqual({
-        why: `its ${name} is not this analysis's`
-      })
     expect(check({ a: { projectKey: ['key'] } }, 'json')).toEqual({
       why: 'its projectKey is not a text'
     })
+  })
+
+  it.each([
+    'projectKey',
+    'projectId',
+    'projectUuid',
+    'organization',
+    'organizationUuid',
+    'resourceId',
+    'pullRequestKey',
+    'analysisId'
+  ])('refuses the %s of something else at any depth', (name) => {
+    expect(check({ a: [{ b: { [name]: 'other' } }] }, 'json')).toEqual({
+      why: `its ${name} is not this analysis's`
+    })
+  })
+
+  it('checks every field of what a body holds', () => {
+    expect(
+      check({ a: { projectKey: 'key', b: 'c', projectId: 'other' } }, 'json')
+    ).toEqual({ why: "its projectId is not this analysis's" })
   })
 
   it('leaves an analysis its pull request or branch', () => {

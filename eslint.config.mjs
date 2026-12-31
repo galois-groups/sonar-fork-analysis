@@ -44,7 +44,9 @@ export default defineConfig(
           allowNumber: true,
           allowRegExp: false
         }
-      ]
+      ],
+      // No preset has it yet: arithmetic and comparisons on a value of type any.
+      '@typescript-eslint/no-unsafe-operand': 'error'
     }
   },
   { files: ['**/*.{js,mjs}'], extends: [tseslint.configs.disableTypeChecked] },

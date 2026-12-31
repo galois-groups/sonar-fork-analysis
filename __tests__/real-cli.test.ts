@@ -10,7 +10,7 @@ import {
   writeFileSync
 } from 'node:fs'
 import { join } from 'node:path'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { formatProperties } from '../src/analyze.js'
 import { OFFLINE_PROXY, scannerServer } from '../src/languages.js'
 import { simulationProperties } from '../src/prepare.js'
@@ -31,9 +31,9 @@ describe('the scanner CLI', () => {
     probe = new Probe([await cliJar()])
   }, 600_000)
 
-  it('reads the settings file back as written, values trimmed', () => {
+  it('reads the settings file back as written, values trimmed', async () => {
     const seed = Date.now()
-    const samples = fc.sample(settingsWithoutPlaceholders, {
+    const samples = await fc.sample(settingsWithoutPlaceholders, {
       numRuns: 1000,
       seed
     })
@@ -52,7 +52,7 @@ describe('the scanner CLI', () => {
     })
   })
 
-  it('expands no value the analysis lets through', () => {
+  it('expands no value the analysis lets through', async () => {
     const seed = Date.now()
     const piece = fc.constantFrom(
       '$',
@@ -76,10 +76,10 @@ describe('the scanner CLI', () => {
     const samples = [
       '${other}',
       'a${env.NAME}b',
-      ...fc.sample(
+      ...(await fc.sample(
         fc.array(piece, { maxLength: 8 }).map((pieces) => pieces.join('')),
         { numRuns: 2000, seed }
-      )
+      ))
     ]
     const letThrough = (value: string): boolean => {
       try {

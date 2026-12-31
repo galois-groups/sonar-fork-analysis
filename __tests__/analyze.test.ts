@@ -8,7 +8,7 @@ import {
   symlinkSync
 } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { identitiesUnder, landsOn } from '../__fixtures__/identity.js'
 import { windows } from '../__fixtures__/platform.js'
 import {

@@ -13,7 +13,7 @@ import {
   moduleTree,
   REREAD_PATH
 } from '../src/settings.js'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { engineEntry, moduleSettings, trustedKeys } from './arbitraries.js'
 
 const modulePrefixes = (settings: Map<string, string>): string[] =>

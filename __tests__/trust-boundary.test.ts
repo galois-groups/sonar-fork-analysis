@@ -24,7 +24,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, sep } from 'node:path'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { identitiesUnder, landsOn } from '../__fixtures__/identity.js'
 import { readManifest, resolveSettings } from '../src/analyze.js'
 import { ARTIFACT_FORMAT } from '../src/prepare.js'

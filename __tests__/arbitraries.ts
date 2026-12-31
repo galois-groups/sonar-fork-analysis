@@ -1,5 +1,5 @@
 // Generated inputs shared by the property tests and the checks against the real scanner.
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { trustedProperties } from '../src/analyze.js'
 
 // Biased towards what the properties format treats specially, so random strings meet it often.

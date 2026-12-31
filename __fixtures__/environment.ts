@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 
 // The runner's GITHUB_ variables describe the run executing the tests, its event among them, and a
 // developer's SONAR_ ones their own server. Neither may reach the code under test: each test sets the

@@ -3,7 +3,7 @@
 // key, as they are today. None of this depends on the scanner CLI's version.
 import { describe, it, expect, beforeAll } from 'vitest'
 import { mkdirSync, readFileSync } from 'node:fs'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { NO_FILE, TESTED_LANGUAGES } from '../src/languages.js'
 import { REREAD_PATH, moduleTree } from '../src/settings.js'
 import { signingKey } from '../src/scanner.js'
@@ -50,9 +50,9 @@ describe.each([
     probe = new Probe([engine])
   }, 600_000)
 
-  it('splits a path list into exactly the entries the analysis checked', () => {
+  it('splits a path list into exactly the entries the analysis checked', async () => {
     const seed = Date.now()
-    const lists = fc.sample(
+    const lists = await fc.sample(
       fc.array(
         settingText
           .map((text) => `/${text}`)
@@ -67,10 +67,10 @@ describe.each([
     })
   })
 
-  it('trims list entries as the model of it says', () => {
+  it('trims list entries as the model of it says', async () => {
     const seed = Date.now()
     // Quotes, commas and line breaks make more entries; the model is about trimming one.
-    const entries = fc.sample(
+    const entries = await fc.sample(
       settingText.filter((text) => !/[",\r\n]/.test(text)),
       { numRuns: 1000, seed }
     )
@@ -85,16 +85,17 @@ describe.each([
     })
   })
 
-  it('gives every setting to the module the analysis checked it for', () => {
+  it('gives every setting to the module the analysis checked it for', async () => {
     const seed = Date.now()
-    const accepted = fc
-      .sample(
+    const accepted = (
+      await fc.sample(
         fc.oneof(
           { weight: 3, arbitrary: plausibleModuleSettings },
           { weight: 1, arbitrary: moduleSettings }
         ),
         { numRuns: 1000, seed }
       )
+    )
       .map((generated) => {
         const settings = new Map([
           ...generated,

@@ -15,7 +15,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import * as core from '../__fixtures__/core.js'
 import { windows } from '../__fixtures__/platform.js'
 
